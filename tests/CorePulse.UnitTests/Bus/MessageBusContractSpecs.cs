@@ -185,6 +185,7 @@ public class MessageBusContractSpecs
         public SampleEvent Message { get; }
         public DateTimeOffset ReceiveTimestamp { get; }
         public int DeliveryAttempt => 1;
+        public int RedeliveryCount => 0;
         public bool IsSettled { get; private set; }
         public void Acknowledge() => IsSettled = true;
         public void Negate(string reason) { }
@@ -192,7 +193,16 @@ public class MessageBusContractSpecs
         public CorePulse.Transports.EndpointSpec Endpoint { get; }
         public MessageId MessageId { get; }
         public CorrelationId CorrelationId { get; }
-        public Headers Headers { get; }
+        public Headers Headers { get; private set; }
         public CancellationToken CancellationToken { get; }
+
+        public void SetHeader(string key, string value)
+        {
+            var b = new HeadersBuilder();
+            foreach (var kv in Headers)
+                if (!string.Equals(kv.Key, key, System.StringComparison.Ordinal))
+                    b.Add(kv.Key, kv.Value);
+            Headers = b.Add(key, value).Build();
+        }
     }
 }

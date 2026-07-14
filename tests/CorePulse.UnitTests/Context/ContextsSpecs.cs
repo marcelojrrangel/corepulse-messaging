@@ -98,18 +98,28 @@ internal sealed class FakeConsumeContext<T> : IConsumeContext<T> where T : Messa
     public T Message { get; }
     public DateTimeOffset ReceiveTimestamp { get; }
     public int DeliveryAttempt { get; }
+    public int RedeliveryCount { get; set; }
     public bool IsSettled { get; private set; }
     public string? NegationReason { get; private set; }
     public Exception? FaultException { get; private set; }
     public EndpointSpec Endpoint { get; }
     public MessageId MessageId { get; }
     public CorrelationId CorrelationId { get; }
-    public Headers Headers { get; }
+    public Headers Headers { get; private set; }
     public CancellationToken CancellationToken { get; set; }
 
     public void Acknowledge() => IsSettled = true;
     public void Negate(string reason) { NegationReason = reason; }
     public void Fault(Exception exception) { FaultException = exception; }
+
+    public void SetHeader(string key, string value)
+    {
+        var b = new HeadersBuilder();
+        foreach (var kv in Headers)
+            if (!string.Equals(kv.Key, key, System.StringComparison.Ordinal))
+                b.Add(kv.Key, kv.Value);
+        Headers = b.Add(key, value).Build();
+    }
 }
 
 internal sealed class FakeCapabilities : TransportCapabilities

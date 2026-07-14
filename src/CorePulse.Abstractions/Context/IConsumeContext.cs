@@ -21,6 +21,9 @@ namespace CorePulse.Context
         /// <summary>Quantidade de tentativas de entrega até agora (incluindo a atual).</summary>
         int DeliveryAttempt { get; }
 
+        /// <summary>Quantidade de redeliveries já ocorridas (0 = primeira entrega).</summary>
+        int RedeliveryCount { get; }
+
         /// <summary>Indica se a mensagem já foi processada com sucesso (settled).</summary>
         bool IsSettled { get; }
 
@@ -32,5 +35,8 @@ namespace CorePulse.Context
 
         /// <summary>Notifica falha para routing de DLQ (DLQ filter decide destino).</summary>
         void Fault(Exception exception);
+
+        /// <summary>Adiciona ou sobrescreve um cabeçalho neste contexto (uso interno de filtros como Retry/DLQ).</summary>
+        void SetHeader(string key, string value);
     }
 }

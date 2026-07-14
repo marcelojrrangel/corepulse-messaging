@@ -1,0 +1,22 @@
+@inherits LayoutComponentBase
+
+<div class="dashboard-layout">
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h2>CorePulse</h2>
+            <span class="subtitle">Dashboard</span>
+        </div>
+        <ul class="sidebar-nav">
+            <li><a href="/corepulse">Home</a></li>
+            <li><a href="/corepulse/timeline">Timeline</a></li>
+            <li><a href="/corepulse/outbox">Outbox</a></li>
+            <li><a href="/corepulse/dlq">DLQ</a></li>
+            <li><a href="/corepulse/metrics">Métricas</a></li>
+        </ul>
+    </nav>
+    <main class="main-content">
+        <div class="content-wrapper">
+            @Body
+        </div>
+    </main>
+</div>

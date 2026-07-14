@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CorePulse.Storage.EFCore</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>CorePulse.Storage.EFCore</PackageId>
+    <Description>CorePulse — provedor EF Core para Outbox e Inbox (SqlServer + Postgres com SKIP LOCKED/READPAST).</Description>
+    <PackageTags>messaging;outbox;efcore;corepulse</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <NoWarn>$(NoWarn);CA1510;CA1822;CA1859;CA1851;CA1854;CA1062;CA1716;CA1848;CA1873</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CorePulse.Abstractions\CorePulse.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
+  </ItemGroup>
+
+</Project>

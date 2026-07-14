@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>CorePulse.Dashboard</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>CorePulse.Dashboard</PackageId>
+    <Description>CorePulse Dashboard — Blazor Server RCL embarcável com observabilidade visual.</Description>
+    <PackageTags>corepulse;dashboard;blazor;observability</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <StaticWebAssetBasePath>corepulse</StaticWebAssetBasePath>
+    <NoWarn>$(NoWarn);CA1848;CA1873;CA1510</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CorePulse.Core\CorePulse.Core.csproj" />
+    <ProjectReference Include="..\CorePulse.Storage.EFCore\CorePulse.Storage.EFCore.csproj" />
+  </ItemGroup>
+
+</Project>

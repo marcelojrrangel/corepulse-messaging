@@ -1,0 +1,26 @@
+@page "/corepulse/timeline"
+
+<h2>Timeline</h2>
+
+<div class="search-bar">
+    <input @bind="searchQuery" placeholder="Buscar por MessageId ou CorrelationId..." />
+    <button @onclick="Search">Buscar</button>
+</div>
+
+@if (string.IsNullOrEmpty(searchQuery))
+{
+    <p class="info">Digite um MessageId ou CorrelationId para buscar.</p>
+}
+else
+{
+    <p class="info">Nenhum trace encontrado para "<strong>@searchQuery</strong>".</p>
+}
+
+@code {
+    private string searchQuery = string.Empty;
+
+    private void Search()
+    {
+        // Placeholder — connected service will be injected in E9-02
+    }
+}

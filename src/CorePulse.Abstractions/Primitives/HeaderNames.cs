@@ -23,5 +23,11 @@ namespace CorePulse.Primitives
 
         /// <summary>Chave de partição — roteia mensagens para a mesma partição/partition-key.</summary>
         public const string PartitionKey = "corepulse-partition-key";
+
+        /// <summary>Contagem de tentativas de retry (incrementado pelo RetryFilter).</summary>
+        public const string RetryAttempts = "x-cp-retry-attempts";
+
+        /// <summary>Contagem de redeliveries (incrementado pelo RedeliveryFilter).</summary>
+        public const string RedeliveryCount = "x-cp-redelivery-count";
     }
 }
