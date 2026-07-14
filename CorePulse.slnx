@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/CorePulse.Abstractions/CorePulse.Abstractions.csproj" />
+    <Project Path="src/CorePulse.Transports.InMemory/CorePulse.Transports.InMemory.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CorePulse.UnitTests/CorePulse.UnitTests.csproj" />

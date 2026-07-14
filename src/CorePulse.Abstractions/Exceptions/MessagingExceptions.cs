@@ -5,11 +5,19 @@ namespace CorePulse.Exceptions
     /// <summary>
     /// Base para erros CorePulse — semântica de falha transitória (pode ser retentada).
     /// </summary>
-    public abstract class TransientMessagingException : Exception
+    public class TransientMessagingException : Exception
     {
-        protected TransientMessagingException() { }
-        protected TransientMessagingException(string message) : base(message) { }
-        protected TransientMessagingException(string message, Exception innerException) : base(message, innerException) { }
+        public TransientMessagingException() { }
+        public TransientMessagingException(string message) : base(message) { }
+        public TransientMessagingException(string message, Exception innerException) : base(message, innerException) { }
+    }
+
+    /// <summary>Falha transitória genérica — para uso por fault-injectors e testes.</summary>
+    public sealed class TransientOperationException : TransientMessagingException
+    {
+        public TransientOperationException() { }
+        public TransientOperationException(string message) : base(message) { }
+        public TransientOperationException(string message, Exception innerException) : base(message, innerException) { }
     }
 
     /// <summary>Falha de domínio de negócio (não transiente — não deve ser retentada automaticamente).</summary>

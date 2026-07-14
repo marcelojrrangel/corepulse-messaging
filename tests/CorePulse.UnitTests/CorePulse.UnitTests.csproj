@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\CorePulse.Abstractions\CorePulse.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.InMemory\CorePulse.Transports.InMemory.csproj" />
   </ItemGroup>
 
 </Project>

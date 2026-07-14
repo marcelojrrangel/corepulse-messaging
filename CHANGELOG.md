@@ -8,6 +8,19 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Added
 
+- **E3-01 — Transporte InMemory + Clock Virtual**
+  - `InMemoryTransport : ITransport` (Capacidades: PubSub+DeferredDelivery+PublisherConfirms, 16MB max)
+  - `InMemoryOptions` (Latency, PrefetchCount, MaxConcurrentConsumers, PreserveOrderPerPartition, TrackRedeliveries)
+  - `InMemoryQueue` interno: backlog + DLQ + snapshots (para TestHarness)
+  - `ITestClock` + `SystemClock` (produção) + `VirtualClock` (testes) — abstrai o tempo
+  - `VirtualScheduler`: agendamentos postergados até `AdvanceBy/AdvanceTo` fired em ordem por instante (determinístico, sem Task.Delay)
+  - `IFaultInjector` + `TransientThrower` (injeta `TransientOperationException` N vezes) — para BDD de retry/redelivery
+  - `InMemoryConsumerChannel.DeliverOnceAsync` exposto para pull determinístico em testes
+  - `InMemoryTransport.DeliverOneAsync(channel, ct)` — helper público do TestHarness
+  - `TransientOperationException : TransientMessagingException` (concreta, para fault injection)
+  - `InternalsVisibleTo("CorePulse.UnitTests")` no InMemory — acesso a internals em testes
+  - 8 testes: publish/consume básico, virtual clock agenda/avança, DelayUntil completa após advance, ordem respeitada, fault injection depleta contador, DLQ move, topologia idempotente + DLQ, conflito topology
+
 - **E2-01 — SPI de Transporte (Ports)**
   - `ITransport`: raiz do provedor (Name, Capabilities, StartAsync, StopAsync, CreateProducerAsync, CreateConsumerAsync, CreateTopologyPlannerAsync) — implementado pelos adapters RabbitMQ/InMemory/…
   - `IProducer`: PublishAsync/SendAsync → `DeliveryReceipt` (com `DeliveryTag`)
