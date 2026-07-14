@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 
 namespace CorePulse.Primitives
 {
@@ -11,11 +12,17 @@ namespace CorePulse.Primitives
     /// </summary>
     [SuppressMessage("Design", "CA1710:IdentifiersShouldHaveCorrectSuffix",
         Justification = "Nome 'Headers' é idiomático em frameworks de mensageria (MassTransit/NServiceBus).")]
+    [JsonConverter(typeof(HeadersJsonConverter))]
     public sealed class Headers : IReadOnlyDictionary<string, string>
     {
+        private static readonly Headers _empty = new Headers(new Dictionary<string, string>(0, StringComparer.Ordinal));
+
         private readonly Dictionary<string, string> _values;
 
         internal Headers(Dictionary<string, string> values) => _values = values;
+
+        /// <summary>Instância vazia para uso idiomático (<c>Headers.Empty</c>).</summary>
+        public static Headers Empty => _empty;
 
         /// <inheritdoc />
         public string this[string key]

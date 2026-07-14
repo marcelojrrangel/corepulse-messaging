@@ -8,6 +8,13 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Added
 
+- **E1-02 — Contratos de mensagem**
+  - `Message` (abstract record) com `MessageId`, `CorrelationId`, `Headers`, `CreatedAt`, `SourceId` via init — defaults não-nulos gerados automaticamente
+  - Marker interfaces vazias: `ICommand`, `IEvent`, `IReply`, `IRequest<TReply> where TReply : IReply`
+  - `Headers.Empty` factory + `HeadersJsonConverter` (System.Text.Json) para round-trip de mensagens
+  - Polyfill `IsExternalInit` em netstandard2.0 (habilita `init` + records)
+  - 8 testes unitários (Command/Event/Request/Reply/Headers/CreatedAt/NewId)
+
 - **E1-01 — Primitivas base de Abstractions**
   - `MessageId`: readonly struct determinístico via `FromSource` (SHA256→Guid) + aleatório via `NewGuid`
   - `CorrelationId`: readonly struct propagável entre operações
