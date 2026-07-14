@@ -8,6 +8,15 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Added
 
+- **E4-01 — IFilter<TContext> e Pipeline Builder**
+  - `IFilter<TContext>` (`Send(TContext, IFilter, CancellationToken)`) — decorator-like, AOT-friendly (ADR-002)
+  - `IPublishFilter<T>`, `IConsumeFilter<T>`, `ISendFilter<T>` — markers por tipo de contexto
+  - `LeafFilter<TContext>` — filtro terminal abstrato
+  - `Pipeline<TContext>` — encadeamento invocado via `SendAsync`
+  - `PipelineBuilder<TContext>` — `Use(filter)` + `UseTerminal(filter)` + `Build()`
+  - `IPipelineConfigurator<TContext>` + `PipelineConfigurator<TContext>` — API fluente configurável
+  - 6 testes: ordem A.B.C in/out, short-circuit (skip downstream), empty noop, builder preserva ordem, configurator fluente, pipeline construído com 3 filtros
+
 - **E3-01 — Transporte InMemory + Clock Virtual**
   - `InMemoryTransport : ITransport` (Capacidades: PubSub+DeferredDelivery+PublisherConfirms, 16MB max)
   - `InMemoryOptions` (Latency, PrefetchCount, MaxConcurrentConsumers, PreserveOrderPerPartition, TrackRedeliveries)
