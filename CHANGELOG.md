@@ -8,6 +8,17 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Added
 
+- **E1-04 — Contexts + ITransportCapabilities**
+  - `IContextBase` (MessageId, CorrelationId, Headers, Endpoint, CancellationToken) — porta polimórfica p/ filtros genéricos
+  - `IPublishContext<T>` / `ISendContext<T>` (`SetHeader`, `ReplyTo`, `Destination`)
+  - `IConsumeContext<T>` (`Message`, `ReceiveTimestamp`, `DeliveryAttempt`, `Acknowledge`, `Negate`, `Fault`)
+  - `EndpointSpec` (record com `Name`, `Kind`, `Persistent`, `Temporary`), `EndpointKind` enum (Event/Command/Request/Reply/DeadLetter)
+  - `ITransportCapabilities` + `TransportCapabilities` base (SupportsPublisherConfirms, SupportsDeferredDelivery, SupportsPubSub, MaxMessageSizeBytes etc.)
+  - `DeliveryTag`/`DeliveryReceipt` readonly structs com equality
+  - `IMessageEnricher` hook (ponto de extensão para E7-03 telemetria)
+  - Polyfills `CompilerFeatureRequired`/`SetsRequiredMembers` (habilita `required` em netstandard2.0)
+  - 6 testes de conformance (consume metadata/publish headers/send routing/capabilities fallback/correlation compartilhada/ack-negate-fault)
+
 - **E1-02 — Contratos de mensagem**
   - `Message` (abstract record) com `MessageId`, `CorrelationId`, `Headers`, `CreatedAt`, `SourceId` via init — defaults não-nulos gerados automaticamente
   - Marker interfaces vazias: `ICommand`, `IEvent`, `IReply`, `IRequest<TReply> where TReply : IReply`
