@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
+    <RootNamespace>CorePulse.Transports.RabbitMQ</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>CorePulse.Transports.RabbitMQ</PackageId>
+    <Description>CorePulse — transporte RabbitMQ com publisher confirms, topologia por convenção, DLX/DLQ e reconexão automática.</Description>
+    <PackageTags>messaging;rabbitmq;transport;corepulse</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <NoWarn>$(NoWarn);CA1510;CA1822;CA1859;CA1848;CA1873;CA2016;CA1727;CS8601</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CorePulse.Abstractions\CorePulse.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="RabbitMQ.Client" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CorePulse.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>
