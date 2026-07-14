@@ -77,7 +77,9 @@ public sealed class RabbitMqTransport : ITransport, IAsyncDisposable
     public Task<IConsumerChannel> CreateConsumerAsync(EndpointSpec endpoint, CancellationToken cancellationToken = default)
     {
         EnsureStarted();
-        throw new NotImplementedException("Consumer implementation incoming in E2-03");
+        var consumerLogger = _loggerFactory.CreateLogger<RabbitMqConsumerChannel>();
+        var consumer = new RabbitMqConsumerChannel(_connection!, endpoint, _options, _naming, consumerLogger);
+        return Task.FromResult<IConsumerChannel>(consumer);
     }
 
     public Task<ITopologyPlanner> CreateTopologyPlannerAsync(CancellationToken cancellationToken = default)

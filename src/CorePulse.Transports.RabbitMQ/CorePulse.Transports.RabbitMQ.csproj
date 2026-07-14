@@ -10,7 +10,7 @@
     <PackageTags>messaging;rabbitmq;transport;corepulse</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <NoWarn>$(NoWarn);CA1510;CA1822;CA1859;CA1848;CA1873;CA2016;CA1727;CS8601</NoWarn>
+    <NoWarn>$(NoWarn);CA1510;CA1822;CA1859;CA1848;CA1873;CA2016;CA1727;CA1305;CS8601</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
