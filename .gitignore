@@ -1,0 +1,71 @@
+# ---------- .NET / Visual Studio ----------
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.cache
+*.vs/
+*.vscode/
+*.idea/
+
+# Build results
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]r[Ww]/
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+
+# NuGet
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/*.build.props
+.nuget/
+*.lock.json
+
+# .NET tools
+.tools/
+.dotnet/
+
+# Rider / VS for Mac
+.idea/
+
+# Test/bench results
+[Bb]enchmark[Aa]rtifacts/
+TestResults/
+coverage/
+*.coverage
+*.coveragexml
+coverage.*
+
+# ReSharper
+_ReSharper*/
+*.[Rr]e[Ss]harper
+
+# SonarQube
+.sonarqube/
+
+# DocFX output
+docs/_site/
+docs/api/
+
+# Logs
+*.log
+logs/
+.aiox/logs/
+.aiox/sessions/
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Env / secrets
+.env
+.env.*
+*.pfx
+*.key
+secrets.json
