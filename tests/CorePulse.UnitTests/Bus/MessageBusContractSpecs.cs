@@ -159,7 +159,7 @@ public class MessageBusContractSpecs
     {
         var consumer = new OrderConsumer();
         var evt = new SampleEvent("evt-1");
-        var endpoint = new Transports.EndpointSpec { Name = "sample-event", Kind = Transports.EndpointKind.Event };
+        var endpoint = new CorePulse.Transports.EndpointSpec { Name = "sample-event", Kind = CorePulse.Transports.EndpointKind.Event };
         var headers = evt.Headers;
 
         // use the FakeConsumeContext defined in Context\ContextsSpecs via reflection is not possible;
@@ -172,7 +172,7 @@ public class MessageBusContractSpecs
 
     private sealed class MinimalConsumeContext : IConsumeContext<SampleEvent>
     {
-        public MinimalConsumeContext(SampleEvent message, Transports.EndpointSpec endpoint)
+        public MinimalConsumeContext(SampleEvent message, CorePulse.Transports.EndpointSpec endpoint)
         {
             Message = message;
             Endpoint = endpoint;
@@ -189,7 +189,7 @@ public class MessageBusContractSpecs
         public void Acknowledge() => IsSettled = true;
         public void Negate(string reason) { }
         public void Fault(Exception exception) { }
-        public Transports.EndpointSpec Endpoint { get; }
+        public CorePulse.Transports.EndpointSpec Endpoint { get; }
         public MessageId MessageId { get; }
         public CorrelationId CorrelationId { get; }
         public Headers Headers { get; }

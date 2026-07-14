@@ -8,6 +8,16 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Added
 
+- **E2-01 — SPI de Transporte (Ports)**
+  - `ITransport`: raiz do provedor (Name, Capabilities, StartAsync, StopAsync, CreateProducerAsync, CreateConsumerAsync, CreateTopologyPlannerAsync) — implementado pelos adapters RabbitMQ/InMemory/…
+  - `IProducer`: PublishAsync/SendAsync → `DeliveryReceipt` (com `DeliveryTag`)
+  - `IConsumerChannel` (`IAsyncDisposable`): OnMessage (AsyncEvent), AcknowledgeAsync, NackAsync(requeue), StartAsync/StopAsync
+  - `ITopologyPlanner`: DeclareEndpointAsync (idempotente, lança `TopologyConflictException` em mismatch), DeclareDlqAsync, DeleteEndpointAsync
+  - `DeliveredMessage`: payload + Headers + DeliveryTag + Endpoint + RedeliveryCount + ReceivedAt
+  - `AsyncEvent<TEventArgs>`: helper para disparo assíncrono de handlers (`Func<T,Task>`) compatível netstandard2.0
+  - `TopologyConflictException`: conflito de `EndpointKind` ao re-declarar
+  - 7 testes de conformance (lifecycle/factories, producer receipt, OnMessage+ack, nack+requeue, DeclareEndpoint idempotente, DLQ associada, conflito topology)
+
 - **E1-03 — IMessageBus + IConsumer<T> + IRequestClient<T>**
   - `IMessageBus`: Publish<TEvent> (`where T : Message, IEvent`), Send<TCommand> (`where T : Message, ICommand`), CreateRequestClient<TReq,TReply> e CreateRequestClient<TReq>
   - `IConsumer<T>` (single method `Consume(IConsumeContext<T>, CancellationToken)`) + `IConsumer` non-generic marker para registro DI
