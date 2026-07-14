@@ -8,6 +8,14 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ### Added
 
+- **E1-03 — IMessageBus + IConsumer<T> + IRequestClient<T>**
+  - `IMessageBus`: Publish<TEvent> (`where T : Message, IEvent`), Send<TCommand> (`where T : Message, ICommand`), CreateRequestClient<TReq,TReply> e CreateRequestClient<TReq>
+  - `IConsumer<T>` (single method `Consume(IConsumeContext<T>, CancellationToken)`) + `IConsumer` non-generic marker para registro DI
+  - `IRequestClient<TRequest>` (não-tipado em resposta) + `IRequestClient<TRequest, TReply>` (tipado) com `RequestAsync`
+  - `RequestClientOptions` (Timeout, ExclusiveReplyQueue, ResponseCacheSize) — record imutável
+  - Exceções: `TransientMessagingException` (base abstract) + `RequestTimeoutException`, `BusinessDomainException`, `PoisonMessageException`
+  - 6 testes (Publish aceita IEvent, Send aceita ICommand, CreateRequestClient tipado, timeout lança RequestTimeoutException herda Transient, IConsumer interface exatamente 1 método, Consume invoca método com ctx)
+
 - **E1-04 — Contexts + ITransportCapabilities**
   - `IContextBase` (MessageId, CorrelationId, Headers, Endpoint, CancellationToken) — porta polimórfica p/ filtros genéricos
   - `IPublishContext<T>` / `ISendContext<T>` (`SetHeader`, `ReplyTo`, `Destination`)
