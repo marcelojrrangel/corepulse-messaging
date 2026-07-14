@@ -1,0 +1,20 @@
+# Changelog
+
+Todos os destaques notáveis do CorePulse serão documentados neste arquivo.
+
+O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere a [Semantic Versioning 2.0](https://semver.org/lang/pt-BR/).
+
+## [Unreleased]
+
+### Added
+
+- **E1-01 — Primitivas base de Abstractions**
+  - `MessageId`: readonly struct determinístico via `FromSource` (SHA256→Guid) + aleatório via `NewGuid`
+  - `CorrelationId`: readonly struct propagável entre operações
+  - `Headers` + `HeadersBuilder`: coleção imutável case-sensitive com chaves reservadas W3C (`traceparent`, `tracestate`, `baggage`) e CorePulse (`corepulse-message-id`, `corepulse-correlation-id`, `corepulse-tenant`, `corepulse-partition-key`)
+  - `IMessageIdGenerator` + `DefaultMessageIdGenerator`: estratégia trocável (DI-friendly)
+  - 17 testes unitários xUnit + FluentAssertions cobrindo os 5 cenários BDD da história E1-01
+- Infraestrutura de build: `Directory.Build.props` (SourceLink, deterministic, warnings-as-errors), `Directory.Packages.props` (Central Package Management), `.editorconfig`, `.gitattributes`, `.gitignore`
+- Solução `CorePulse.slnx` (.NET 10 SDK) com projetos `CorePulse.Abstractions` (netstandard2.0) e `CorePulse.UnitTests` (net10.0/net8.0)
+- Documentos de produto: `docs/prd.md`, `docs/architecture.md`, `docs/stories/` (27 histórias BDD executáveis Reqnroll)
+- `README.md`, `LICENSE` (Apache 2.0)

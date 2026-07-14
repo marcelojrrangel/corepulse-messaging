@@ -1,0 +1,32 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 4
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{md,markdown}]
+trim_trailing_whitespace = false
+
+[*.{csproj,props,targets,xml}]
+indent_size = 2
+
+[*.cs]
+# SA1200: Using directives should be placed correctly
+csharp_using_directive_placement = outside_namespace:warning
+# CA1303: string literals - allow in domain
+dotnet_diagnostic.CA1303.severity = none
+# CA1845: use span-based string methods (good)
+csharp_style_prefer_range_operator = true:suggestion
+csharp_new_line_before_open_brace = all
+csharp_new_line_before_else = true
+csharp_new_line_before_catch = true
+csharp_new_line_before_finally = true
+
+# Naming: readonly struct fields
+dotnet_naming_rule.private_readonly_fields.severity = suggestion
+dotnet_naming_rule.private_readonly_fields.symbols = private_readonly_fields
+dotnet_naming_rule.private_readonly_fields.style = camel_case_underscore

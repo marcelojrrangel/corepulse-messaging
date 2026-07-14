@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CorePulse.Abstractions/CorePulse.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CorePulse.UnitTests/CorePulse.UnitTests.csproj" />
+  </Folder>
+</Solution>
