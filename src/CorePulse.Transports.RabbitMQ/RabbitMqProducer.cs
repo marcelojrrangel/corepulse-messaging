@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
 using CorePulse.Primitives;
+using CorePulse.Serialization;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 
@@ -13,23 +13,19 @@ namespace CorePulse.Transports.RabbitMQ;
 
 public sealed class RabbitMqProducer : IProducer, IAsyncDisposable
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        WriteIndented = false
-    };
-
     private readonly IConnection _connection;
     private readonly RabbitMqOptions _options;
     private readonly NamingConvention _naming;
+    private readonly ISerializer _serializer;
     private readonly ILogger<RabbitMqProducer> _logger;
     private IChannel? _channel;
 
-    public RabbitMqProducer(IConnection connection, RabbitMqOptions options, NamingConvention naming, ILogger<RabbitMqProducer> logger)
+    public RabbitMqProducer(IConnection connection, RabbitMqOptions options, NamingConvention naming, ISerializer serializer, ILogger<RabbitMqProducer> logger)
     {
         _connection = connection ?? throw new ArgumentNullException(nameof(connection));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _naming = naming ?? throw new ArgumentNullException(nameof(naming));
+        _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
     }
 
@@ -40,7 +36,7 @@ public sealed class RabbitMqProducer : IProducer, IAsyncDisposable
         var exchange = _naming.ExchangeName(context.Destination.Name);
         var routingKey = context.Destination.Name;
 
-        var body = Serialize(context.Message);
+        var body = _serializer.Serialize(context.Message);
         var props = new BasicProperties
         {
             ContentType = "application/json",
@@ -80,7 +76,7 @@ public sealed class RabbitMqProducer : IProducer, IAsyncDisposable
         var exchange = _naming.ExchangeName(context.Destination.Name);
         var routingKey = context.Destination.Name;
 
-        var body = Serialize(context.Message);
+        var body = _serializer.Serialize(context.Message);
         var props = new BasicProperties
         {
             ContentType = "application/json",
@@ -125,11 +121,6 @@ public sealed class RabbitMqProducer : IProducer, IAsyncDisposable
 
         _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
         return _channel;
-    }
-
-    private static ReadOnlyMemory<byte> Serialize<T>(T message) where T : Message
-    {
-        return JsonSerializer.SerializeToUtf8Bytes(message, JsonOptions);
     }
 
     public async ValueTask DisposeAsync()

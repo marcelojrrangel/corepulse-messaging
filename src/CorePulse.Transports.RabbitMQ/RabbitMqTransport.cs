@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using CorePulse.Serialization;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
 
@@ -22,6 +23,7 @@ public sealed class RabbitMqTransport : ITransport, IAsyncDisposable
     private readonly RabbitMqConnectionManager _connectionManager;
     private readonly RabbitMqOptions _options;
     private readonly NamingConvention _naming;
+    private readonly ISerializer _serializer;
     private readonly ILogger<RabbitMqTransport> _logger;
     private readonly ILoggerFactory _loggerFactory;
 
@@ -32,12 +34,14 @@ public sealed class RabbitMqTransport : ITransport, IAsyncDisposable
         RabbitMqConnectionManager connectionManager,
         RabbitMqOptions options,
         NamingConvention naming,
+        ISerializer serializer,
         ILogger<RabbitMqTransport> logger,
         ILoggerFactory loggerFactory)
     {
         _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _naming = naming ?? throw new ArgumentNullException(nameof(naming));
+        _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _loggerFactory = loggerFactory ?? throw new ArgumentNullException(nameof(loggerFactory));
     }
@@ -70,7 +74,7 @@ public sealed class RabbitMqTransport : ITransport, IAsyncDisposable
     {
         EnsureStarted();
         var producerLogger = _loggerFactory.CreateLogger<RabbitMqProducer>();
-        var producer = new RabbitMqProducer(_connection!, _options, _naming, producerLogger);
+        var producer = new RabbitMqProducer(_connection!, _options, _naming, _serializer, producerLogger);
         return Task.FromResult<IProducer>(producer);
     }
 

@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
 using CorePulse.Primitives;
+using CorePulse.Serialization;
 using CorePulse.Transports;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -43,6 +42,7 @@ namespace CorePulse.Consumers
 
         private readonly ITransport _transport;
         private readonly ConsumerRegistry _registry;
+        private readonly ISerializer _serializer;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ConsumerHost> _logger;
         private readonly List<IConsumerChannel> _channels = new();
@@ -50,11 +50,13 @@ namespace CorePulse.Consumers
         public ConsumerHost(
             ITransport transport,
             ConsumerRegistry registry,
+            ISerializer serializer,
             IServiceScopeFactory scopeFactory,
             ILogger<ConsumerHost> logger)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
             _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         }
@@ -101,7 +103,9 @@ namespace CorePulse.Consumers
         {
             try
             {
-                var message = Deserialize(delivered.Body, messageType);
+                var message = _serializer.Deserialize(
+                    delivered.Body is byte[] arr ? arr : new List<byte>(delivered.Body).ToArray(),
+                    messageType);
                 if (message is null) return;
 
                 var messageId = Guid.TryParse(
@@ -145,12 +149,6 @@ namespace CorePulse.Consumers
                 _failed(_logger, messageType.Name, delivered.Endpoint.Name, ex);
                 await channel.NackAsync(delivered.Tag, requeue: true, reason: ex.Message, cancellationToken: stoppingToken);
             }
-        }
-
-        private static Message? Deserialize(IReadOnlyList<byte> body, Type messageType)
-        {
-            var json = Encoding.UTF8.GetString(body is byte[] arr ? arr : new List<byte>(body).ToArray());
-            return (Message?)JsonSerializer.Deserialize(json, messageType);
         }
 
         public override async Task StopAsync(CancellationToken cancellationToken)
