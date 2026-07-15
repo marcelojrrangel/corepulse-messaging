@@ -21,12 +21,13 @@ namespace CorePulse.Core.Serialization
 
         public T Deserialize<T>(byte[] body) where T : Message
         {
-            return JsonSerializer.Deserialize<T>(body, Options)!;
+            return JsonSerializer.Deserialize<T>(body, Options) ?? throw new InvalidOperationException($"Failed to deserialize {typeof(T).Name}: result was null");
         }
 
         public Message Deserialize(byte[] body, Type messageType)
         {
-            return (Message)JsonSerializer.Deserialize(body, messageType, Options)!;
+            return (Message?)JsonSerializer.Deserialize(body, messageType, Options)
+                ?? throw new InvalidOperationException($"Failed to deserialize {messageType.Name}: result was null");
         }
     }
 }

@@ -47,10 +47,11 @@ namespace CorePulse.Diagnostics
                             tracing.AddOtlpExporter(o => ConfigureOtlp(o, options));
                     });
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // OTel .NET 10 compatibility: exporter pode falhar silenciosamente.
-                    // O framework continua funcionando sem tracing/metrics externos.
+                    var loggerFactory = services.BuildServiceProvider().GetService<Microsoft.Extensions.Logging.ILoggerFactory>();
+                    var logger = loggerFactory?.CreateLogger("CorePulse.Telemetry");
+                    logger?.LogWarning(ex, "OpenTelemetry initialization failed — tracing/metrics exporters disabled. This is expected on .NET 10 with OTel 1.12.0.");
                 }
             }
 

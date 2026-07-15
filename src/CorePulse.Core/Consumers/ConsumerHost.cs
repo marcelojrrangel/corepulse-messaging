@@ -149,8 +149,16 @@ namespace CorePulse.Consumers
                     await (Task)consumeMethod.Invoke(consumer, new object?[] { context, stoppingToken })!;
                 }
 
-                await channel.AcknowledgeAsync(delivered.Tag, stoppingToken);
-                _processed(_logger, messageType.Name, delivered.Endpoint.Name, null);
+                var isSettled = (bool)contextType.GetProperty("IsSettled")!.GetValue(context)!;
+                if (isSettled)
+                {
+                    await channel.AcknowledgeAsync(delivered.Tag, stoppingToken);
+                    _processed(_logger, messageType.Name, delivered.Endpoint.Name, null);
+                }
+                else
+                {
+                    await channel.NackAsync(delivered.Tag, requeue: false, reason: "Consumer negated message", cancellationToken: stoppingToken);
+                }
             }
             catch (Exception ex)
             {

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,6 +14,7 @@ namespace CorePulse.Outbox
     internal static class OutboxDispatcher
     {
         private static readonly MethodInfo PublishAsyncMethod = typeof(IProducer).GetMethod("PublishAsync")!;
+        private static readonly ConcurrentDictionary<Type, MethodInfo> CachedMethods = new();
 
         public static async Task DispatchAsync(IProducer producer, byte[] payload, string messageTypeName, string endpointName, Headers headers, ISerializer serializer, CancellationToken ct)
         {
@@ -21,7 +23,7 @@ namespace CorePulse.Outbox
                 throw new InvalidOperationException($"Cannot resolve message type '{messageTypeName}'");
 
             var message = serializer.Deserialize(payload, messageType);
-            var genericMethod = PublishAsyncMethod.MakeGenericMethod(messageType);
+            var genericMethod = CachedMethods.GetOrAdd(messageType, t => PublishAsyncMethod.MakeGenericMethod(t));
             var context = CreatePublishContext(message, headers, endpointName);
             var resultTask = (Task)genericMethod.Invoke(producer, new object[] { context, ct })!;
             await resultTask;
@@ -30,7 +32,8 @@ namespace CorePulse.Outbox
         private static object CreatePublishContext(Message message, Headers headers, string endpointName)
         {
             var contextType = typeof(PublishContextImpl<>).MakeGenericType(message.GetType());
-            return Activator.CreateInstance(contextType, message, headers, endpointName)!;
+            return Activator.CreateInstance(contextType, message, headers, endpointName)
+                ?? throw new InvalidOperationException($"Failed to create PublishContext for {message.GetType().Name}");
         }
 
         private sealed class PublishContextImpl<T> : IPublishContext<T>
