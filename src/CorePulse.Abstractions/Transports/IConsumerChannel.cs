@@ -28,5 +28,12 @@ namespace CorePulse.Transports
 
         /// <summary>Para o canal de consume graciosamente.</summary>
         Task StopAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Entrega uma mensagem do backlog ao handler (chama OnMessage) se houver.
+        /// Para transports baseados em polling (InMemory). Para transports event-driven
+        /// (RabbitMQ) esta é uma operação vazia — mensagens chegam via OnMessage assíncrono.
+        /// </summary>
+        Task DeliverOnceAsync(CancellationToken cancellationToken = default);
     }
 }

@@ -10,14 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.InMemory\CorePulse.Transports.InMemory.csproj" />
-    <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\CorePulse.Transports.RabbitMQ.csproj" />
-    <ProjectReference Include="..\..\src\CorePulse.Storage.EFCore\CorePulse.Storage.EFCore.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Dashboard\CorePulse.Dashboard.csproj" />
-    <ProjectReference Include="..\..\src\CorePulse.Tools.Cli\CorePulse.Tools.Cli.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
 </Project>

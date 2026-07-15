@@ -53,11 +53,11 @@ namespace CorePulse.Storage.EFCore
             var entities = await ctx.OutboxMessages
                 .FromSqlInterpolated($@"
                     UPDATE cp_outbox_messages
-                    SET state = 1, dispatched_at = {now}
-                    WHERE id IN (
-                        SELECT id FROM cp_outbox_messages
-                        WHERE state = 0 AND (scheduled_for IS NULL OR scheduled_for <= {now})
-                        ORDER BY created_at
+                    SET ""State"" = 1, ""DispatchedAt"" = {now}
+                    WHERE ""Id"" IN (
+                        SELECT ""Id"" FROM cp_outbox_messages
+                        WHERE ""State"" = 0 AND (""ScheduledFor"" IS NULL OR ""ScheduledFor"" <= {now})
+                        ORDER BY ""CreatedAt""
                         FOR UPDATE SKIP LOCKED
                         LIMIT {batchSize}
                     )

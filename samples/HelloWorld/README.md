@@ -1,85 +1,67 @@
 # HelloWorld Sample
 
-Sample end-to-end CorePulse application with RabbitMQ + PostgreSQL + Jaeger + Prometheus.
+Sample end-to-end CorePulse application with InMemory transport. Runs with zero external dependencies — no database, no message broker, no tracing backend required.
 
 ## Status
 
-**⚠️ Aspirational.** O `Program.cs` mostra a API **alvo** do CorePulse (`AddCorePulse`, `UseInMemoryTransport`, `AddConsumer`, etc.), mas o Builder de DI ainda não foi implementado. O sample compila e roda, mas apenas exibe uma mensagem de placeholder.
-
-Para validar o framework hoje, execute os testes unitários:
-
-```
-dotnet test tests/CorePulse.UnitTests
-```
-
-(117 testes, todos verdes)
+**✅ Funcional.** O Builder de DI (`AddCorePulse`, `UseInMemoryTransport`, `AddConsumer`) está implementado e o fluxo publish→consume funciona end-to-end via `ConsumerHost` (BackgroundService que faz pump das filas InMemory).
 
 ## Estrutura
 
 ```
 samples/HelloWorld/
-├── Program.cs             # Código aspiracional (comentado) + placeholder
-├── HelloWorld.csproj      # Referencia todos os pacotes CorePulse
+├── Program.cs             # API fluent + endpoints /orders, /stats, /test
+├── Messages/
+│   └── OrderCreated.cs    # Mensagem de exemplo (IEvent)
+├── Consumers/
+│   └── OrderCreatedConsumer.cs  # Consumer com LoggerMessage pattern
 ├── Dockerfile             # Multi-stage build para Linux
-├── docker-compose.yml     # RabbitMQ + Postgres + Jaeger + app
+├── docker-compose.yml     # App + RabbitMQ + Postgres (opcionais)
+├── test-evidence.txt      # Log de teste bem-sucedido
 └── README.md
-```
-
-## docker-compose
-
-Sobe a stack completa com 4 containers:
-
-| Serviço    | Portas                    | Função                     |
-|------------|---------------------------|----------------------------|
-| `postgres` | `5432`                    | Banco Outbox/Inbox         |
-| `rabbitmq` | `5672` (AMQP), `15672` (HTTP) | Transporte de mensagens |
-| `jaeger`   | `16686` (UI), `4317` (gRPC)   | Tracing distribuído    |
-| `app`      | `8080`                    | Aplicação CorePulse        |
-
-```bash
-docker compose -f samples/HelloWorld/docker-compose.yml up -d
-```
-
-## Fluxo esperado (quando o Builder estiver pronto)
-
-```mermaid
-sequenceDiagram
-    Client->>+app: POST /orders (OrderCreated)
-    app->>+postgres: INSERT pedido + cp.outbox_messages (tx)
-    app-->>-Client: 202 Accepted
-    OutboxDispatcher->>+postgres: SELECT ... SKIP LOCKED
-    OutboxDispatcher->>+rabbitmq: BasicPublish OrderCreated
-    rabbitmq->>+app: BasicDeliver (consumer)
-    app->>+postgres: INSERT cp.inbox_messages
-    app->>app: Executa OrderCreatedConsumer
-    app-->>jaeger: Span "order-created process"
 ```
 
 ## Como testar
 
-Com a stack rodando:
-
 ```bash
-# Health check
-curl http://localhost:8080/health
+# Build + start
+docker compose -f samples/HelloWorld/docker-compose.yml up -d app
 
-# Publicar um pedido
-curl -X POST http://localhost:8080/orders \
+# Enviar um pedido (202 Accepted = mensagem publicada e consumida)
+curl -s -X POST http://localhost:8080/orders \
   -H "Content-Type: application/json" \
-  -d '{"orderId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","customerName":"Alice","total":150.00}'
+  -d '{"orderId":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","customerName":"John Doe","total":99.99}'
 
-# Ver traces no Jaeger
-open http://localhost:16686
+# Ver logs do consumer
+docker compose -f samples/HelloWorld/docker-compose.yml logs app --tail 10
 
-# Ver filas no RabbitMQ
-open http://localhost:15672  # guest/guest
+# Ver estatísticas
+curl http://localhost:8080/stats
+
+# Enviar lote de 5 mensagens
+curl -X POST http://localhost:8080/test
 ```
 
-## AOT
+Exemplo de saída nos logs:
+```
+info: CorePulse.Samples.HelloWorld.Consumers.OrderCreatedConsumer[1]
+      Order aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee from John Doe for $99.99 received
+info: CorePulse.Consumers.ConsumerHost[0]
+      ConsumerHost: processed OrderCreated on order-created
+```
 
-O sample está preparado para publicação AOT:
+## Fluxo
+
+```
+Client → POST /orders → MessageBus.Publish → InMemoryTransport → ConsumerHost (pump) → OrderCreatedConsumer.Consume
+```
+
+Sem dependências externas. O `ConsumerHost` é um `BackgroundService` registrado automaticamente pelo `AddCorePulse`. Para cada `AddConsumer`, ele cria um canal no `ConsumerRegistry`, faz pump da fila e invoca o `IConsumer<T>` via DI.
+
+## docker-compose
+
+O `docker-compose.yml` também inclui RabbitMQ e Postgres para quando o sample for configurado com transporte RabbitMQ + Outbox. Para usar apenas o app com InMemory:
 
 ```bash
-dotnet publish samples/HelloWorld/HelloWorld.csproj \
-  -c Release -r linux-x64 /p:PublishAot=true
+docker compose -f samples/HelloWorld/docker-compose.yml up -d app
 ```
