@@ -2,6 +2,7 @@ using CorePulse.Bus;
 using CorePulse.Consumers;
 using CorePulse.Core.Serialization;
 using CorePulse.Outbox;
+using CorePulse.Pipeline;
 using CorePulse.Primitives;
 using CorePulse.Serialization;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,7 @@ namespace CorePulse
             services.AddSingleton<ISerializer, SystemTextJsonSerializer>();
             services.AddSingleton<IMessageBus, MessageBus>();
             services.AddSingleton(new ConsumerRegistry(config.ConsumerRegistrations));
+            services.AddSingleton<ConsumePipelineFactory>();
             services.AddHostedService<ConsumerHost>();
 
             if (config.IsOutboxEnabled)

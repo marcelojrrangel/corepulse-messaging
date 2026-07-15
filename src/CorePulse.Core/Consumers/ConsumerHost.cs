@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
 using CorePulse.Inbox;
+using CorePulse.Pipeline;
 using CorePulse.Primitives;
 using CorePulse.Serialization;
 using CorePulse.Transports;
@@ -50,6 +51,7 @@ namespace CorePulse.Consumers
         private readonly ConsumerRegistry _registry;
         private readonly ISerializer _serializer;
         private readonly IInboxStorage? _inboxStorage;
+        private readonly ConsumePipelineFactory? _pipelineFactory;
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ConsumerHost> _logger;
         private readonly List<IConsumerChannel> _channels = new();
@@ -62,12 +64,14 @@ namespace CorePulse.Consumers
             IServiceScopeFactory scopeFactory,
             ILogger<ConsumerHost> logger,
             IInboxStorage? inboxStorage = null,
+            ConsumePipelineFactory? pipelineFactory = null,
             int maxDeliveryAttempts = 3)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
             _inboxStorage = inboxStorage;
+            _pipelineFactory = pipelineFactory;
             _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _maxDeliveryAttempts = maxDeliveryAttempts;
@@ -145,30 +149,42 @@ namespace CorePulse.Consumers
                     stoppingToken
                 })!;
 
-                if (_inboxStorage is not null)
+                if (_pipelineFactory is not null)
                 {
-                    var endpointName = delivered.Endpoint.Name;
-                    var msgIdStr = messageId.ToString();
-                    if (await _inboxStorage.AlreadyHandledAsync(msgIdStr, endpointName, cancellationToken: stoppingToken))
+                    var pipelineType = typeof(Pipeline<>).MakeGenericType(contextType);
+                    var getPipelineMethod = typeof(ConsumePipelineFactory).GetMethod("GetOrCreate")?.MakeGenericMethod(messageType);
+                    var pipeline = getPipelineMethod?.Invoke(_pipelineFactory, null);
+                    var sendAsyncMethod = pipelineType.GetMethod("SendAsync");
+                    if (sendAsyncMethod is not null)
+                        await (Task)sendAsyncMethod.Invoke(pipeline, new object?[] { context, stoppingToken })!;
+                }
+                else
+                {
+                    if (_inboxStorage is not null)
                     {
-                        await channel.AcknowledgeAsync(delivered.Tag, stoppingToken);
-                        return;
+                        var endpointName = delivered.Endpoint.Name;
+                        var msgIdStr = messageId.ToString();
+                        if (await _inboxStorage.AlreadyHandledAsync(msgIdStr, endpointName, cancellationToken: stoppingToken))
+                        {
+                            await channel.AcknowledgeAsync(delivered.Tag, stoppingToken);
+                            return;
+                        }
                     }
-                }
 
-                var consumeContextType = typeof(IConsumeContext<>).MakeGenericType(messageType);
-                var consumeMethod = consumerInterfaceType.GetMethod("Consume",
-                    new[] { consumeContextType, typeof(CancellationToken) });
-                if (consumeMethod is not null)
-                {
-                    await (Task)consumeMethod.Invoke(consumer, new object?[] { context, stoppingToken })!;
-                }
+                    var consumeContextType = typeof(IConsumeContext<>).MakeGenericType(messageType);
+                    var consumeMethod = consumerInterfaceType.GetMethod("Consume",
+                        new[] { consumeContextType, typeof(CancellationToken) });
+                    if (consumeMethod is not null)
+                    {
+                        await (Task)consumeMethod.Invoke(consumer, new object?[] { context, stoppingToken })!;
+                    }
 
-                if (_inboxStorage is not null)
-                {
-                    var endpointName = delivered.Endpoint.Name;
-                    var msgIdStr = messageId.ToString();
-                    await _inboxStorage.MarkHandledAsync(msgIdStr, endpointName, cancellationToken: stoppingToken);
+                    if (_inboxStorage is not null)
+                    {
+                        var endpointName = delivered.Endpoint.Name;
+                        var msgIdStr = messageId.ToString();
+                        await _inboxStorage.MarkHandledAsync(msgIdStr, endpointName, cancellationToken: stoppingToken);
+                    }
                 }
 
                 var isSettled = (bool)contextType.GetProperty("IsSettled")!.GetValue(context)!;
