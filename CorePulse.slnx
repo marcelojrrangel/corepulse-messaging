@@ -9,6 +9,9 @@
     <Project Path="src/CorePulse.Transports.RabbitMQ/CorePulse.Transports.RabbitMQ.csproj" />
     <Project Path="src/CorePulse.Storage.Marten/CorePulse.Storage.Marten.csproj" />
   </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/HelloWorld/HelloWorld.csproj" />
+  </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CorePulse.UnitTests/CorePulse.UnitTests.csproj" />
   </Folder>
