@@ -8,7 +8,9 @@ using CorePulse.Context;
 using CorePulse.Contracts;
 using CorePulse.Clients;
 using CorePulse.Diagnostics;
+using CorePulse.Outbox;
 using CorePulse.Primitives;
+using CorePulse.Serialization;
 using CorePulse.Transports;
 
 namespace CorePulse.Bus
@@ -17,15 +19,19 @@ namespace CorePulse.Bus
     {
         private readonly ITransport _transport;
         private readonly IMessageIdGenerator _idGenerator;
+        private readonly IOutboxStorage? _outboxStorage;
+        private readonly ISerializer? _serializer;
         private readonly ConcurrentDictionary<string, EndpointSpec> _endpointCache = new();
         private IProducer? _producer;
         private readonly object _producerLock = new();
         private bool _producerCreated;
 
-        public MessageBus(ITransport transport, IMessageIdGenerator idGenerator)
+        public MessageBus(ITransport transport, IMessageIdGenerator idGenerator, IOutboxStorage? outboxStorage = null, ISerializer? serializer = null)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _idGenerator = idGenerator ?? throw new ArgumentNullException(nameof(idGenerator));
+            _outboxStorage = outboxStorage;
+            _serializer = serializer;
         }
 
         public async Task Publish<TEvent>(TEvent message, CancellationToken cancellationToken = default)
@@ -35,9 +41,27 @@ namespace CorePulse.Bus
             activity?.SetTag("messaging.operation", "publish");
             activity?.SetTag("messaging.message_type", typeof(TEvent).FullName);
 
-            var producer = await GetOrCreateProducerAsync(cancellationToken);
             var context = CreatePublishContext(message);
-            await producer.PublishAsync(context, cancellationToken);
+
+            if (_outboxStorage is not null && _serializer is not null)
+            {
+                var outboxMessage = new OutboxMessage(
+                    Guid.NewGuid(),
+                    context.MessageId.ToString(),
+                    context.Destination.Name,
+                    typeof(TEvent).FullName ?? typeof(TEvent).Name,
+                    _serializer.Serialize(context.Message),
+                    DateTimeOffset.UtcNow)
+                {
+                    CorrelationId = context.CorrelationId.ToString(),
+                };
+                await _outboxStorage.EnqueueAsync(outboxMessage, transaction: null, cancellationToken);
+            }
+            else
+            {
+                var producer = await GetOrCreateProducerAsync(cancellationToken);
+                await producer.PublishAsync(context, cancellationToken);
+            }
         }
 
         public async Task Send<TCommand>(TCommand message, CancellationToken cancellationToken = default)
@@ -47,9 +71,27 @@ namespace CorePulse.Bus
             activity?.SetTag("messaging.operation", "send");
             activity?.SetTag("messaging.message_type", typeof(TCommand).FullName);
 
-            var producer = await GetOrCreateProducerAsync(cancellationToken);
             var context = CreateSendContext(message);
-            await producer.SendAsync(context, cancellationToken);
+
+            if (_outboxStorage is not null && _serializer is not null)
+            {
+                var outboxMessage = new OutboxMessage(
+                    Guid.NewGuid(),
+                    context.MessageId.ToString(),
+                    context.Destination.Name,
+                    typeof(TCommand).FullName ?? typeof(TCommand).Name,
+                    _serializer.Serialize(context.Message),
+                    DateTimeOffset.UtcNow)
+                {
+                    CorrelationId = context.CorrelationId.ToString(),
+                };
+                await _outboxStorage.EnqueueAsync(outboxMessage, transaction: null, cancellationToken);
+            }
+            else
+            {
+                var producer = await GetOrCreateProducerAsync(cancellationToken);
+                await producer.SendAsync(context, cancellationToken);
+            }
         }
 
         public IRequestClient<TRequest, TReply> CreateRequestClient<TRequest, TReply>(
