@@ -30,10 +30,15 @@ namespace CorePulse.Consumers
                 LogLevel.Information, 0,
                 "ConsumerHost: processed {MessageType} on {Endpoint}");
 
-        private static readonly Action<ILogger, string, string, Exception?> _failed =
+        private static readonly Action<ILogger, string, string, int, Exception?> _retrying =
+            LoggerMessage.Define<string, string, int>(
+                LogLevel.Warning, 0,
+                "ConsumerHost: retrying {MessageType} on {Endpoint} (attempt {Attempt})");
+
+        private static readonly Action<ILogger, string, string, Exception?> _dead =
             LoggerMessage.Define<string, string>(
                 LogLevel.Error, 0,
-                "ConsumerHost: failed to process {MessageType} on {Endpoint}");
+                "ConsumerHost: moved {MessageType} on {Endpoint} to DLQ (max attempts exceeded)");
 
         private static readonly Action<ILogger, Exception?> _stopping =
             LoggerMessage.Define(
@@ -46,19 +51,22 @@ namespace CorePulse.Consumers
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly ILogger<ConsumerHost> _logger;
         private readonly List<IConsumerChannel> _channels = new();
+        private readonly int _maxDeliveryAttempts;
 
         public ConsumerHost(
             ITransport transport,
             ConsumerRegistry registry,
             ISerializer serializer,
             IServiceScopeFactory scopeFactory,
-            ILogger<ConsumerHost> logger)
+            ILogger<ConsumerHost> logger,
+            int maxDeliveryAttempts = 3)
         {
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
             _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
             _scopeFactory = scopeFactory ?? throw new ArgumentNullException(nameof(scopeFactory));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+            _maxDeliveryAttempts = maxDeliveryAttempts;
         }
 
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -128,7 +136,7 @@ namespace CorePulse.Consumers
                     delivered.Headers,
                     delivered.Endpoint,
                     delivered.ReceivedAt,
-                    1,
+                    delivered.RedeliveryCount + 1,
                     delivered.RedeliveryCount,
                     stoppingToken
                 })!;
@@ -146,8 +154,20 @@ namespace CorePulse.Consumers
             }
             catch (Exception ex)
             {
-                _failed(_logger, messageType.Name, delivered.Endpoint.Name, ex);
-                await channel.NackAsync(delivered.Tag, requeue: true, reason: ex.Message, cancellationToken: stoppingToken);
+                var attempt = delivered.RedeliveryCount + 1;
+                if (attempt < _maxDeliveryAttempts)
+                {
+                    _retrying(_logger, messageType.Name, delivered.Endpoint.Name, attempt, ex);
+                    await channel.NackAsync(delivered.Tag, requeue: true,
+                        reason: ex.Message, cancellationToken: stoppingToken);
+                }
+                else
+                {
+                    _dead(_logger, messageType.Name, delivered.Endpoint.Name, ex);
+                    await channel.NackAsync(delivered.Tag, requeue: false,
+                        reason: $"Max attempts ({_maxDeliveryAttempts}) exceeded: {ex.Message}",
+                        cancellationToken: stoppingToken);
+                }
             }
         }
 
