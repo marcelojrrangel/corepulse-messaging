@@ -1,7 +1,9 @@
 using System;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using CorePulse;
+using CorePulse.Outbox;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -28,9 +30,50 @@ namespace CorePulse.Dashboard
                 });
             });
 
+            group.MapGet("/outbox", async context =>
+            {
+                var storage = context.RequestServices.GetService(typeof(IOutboxStorage)) as IOutboxStorage;
+                if (storage is null)
+                {
+                    context.Response.StatusCode = 404;
+                    await context.Response.WriteAsJsonAsync(new { error = "Outbox not configured" });
+                    return;
+                }
+                var pending = await storage.LeaseAsync(100, context.RequestAborted);
+                await context.Response.WriteAsJsonAsync(new
+                {
+                    count = pending.Count,
+                    messages = pending.Select(m => new
+                    {
+                        m.Id, m.MessageId, m.Endpoint, m.Type,
+                        m.State, m.DispatchAttempts, m.CreatedAt
+                    })
+                });
+            });
+
+            group.MapPost("/outbox/replay/{id:guid}", async (Guid id, HttpContext context) =>
+            {
+                var storage = context.RequestServices.GetService(typeof(IOutboxStorage)) as IOutboxStorage;
+                if (storage is null)
+                {
+                    context.Response.StatusCode = 404;
+                    await context.Response.WriteAsJsonAsync(new { error = "Outbox not configured" });
+                    return;
+                }
+                await storage.MarkDeadAsync(id, context.RequestAborted);
+                await context.Response.WriteAsJsonAsync(new { replayed = true, id });
+            });
+
             group.MapGet("/", async context =>
             {
                 var config = context.RequestServices.GetService(typeof(CorePulseConfig)) as CorePulseConfig;
+                var storage = context.RequestServices.GetService(typeof(IOutboxStorage)) as IOutboxStorage;
+                var pendingCount = 0;
+                if (storage is not null)
+                {
+                    var pending = await storage.LeaseAsync(1, context.RequestAborted);
+                    pendingCount = pending.Count;
+                }
                 var html = new StringBuilder();
                 html.AppendLine("""
                 <!DOCTYPE html>
@@ -46,7 +89,7 @@ namespace CorePulse.Dashboard
                 html.AppendLine($"<tr><td>Service</td><td>CorePulse</td></tr>");
                 html.AppendLine($"<tr><td>Version</td><td>1.0.0-preview.1</td></tr>");
                 html.AppendLine($"<tr><td>Transport</td><td>{(config?.TransportType.ToString() ?? "unknown")}</td></tr>");
-                html.AppendLine($"<tr><td>Outbox</td><td>{(config?.IsOutboxEnabled == true ? "<span class='ok'>enabled</span>" : "<span class='warn'>disabled</span>")}</td></tr>");
+                html.AppendLine($"<tr><td>Outbox</td><td>{(config?.IsOutboxEnabled == true ? $"<span class='ok'>enabled</span> ({pendingCount} pending)" : "<span class='warn'>disabled</span>")}</td></tr>");
                 html.AppendLine($"<tr><td>Inbox</td><td>{(config?.IsInboxEnabled == true ? "<span class='ok'>enabled</span>" : "<span class='warn'>disabled</span>")}</td></tr>");
                 html.AppendLine("</table></div></body></html>");
                 context.Response.ContentType = "text/html; charset=utf-8";
