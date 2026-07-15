@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using RabbitMQ.Client;
@@ -31,15 +32,6 @@ public sealed class RabbitMqTopologyPlanner : ITopologyPlanner
 
         await using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-        try
-        {
-            await channel.ExchangeDeclarePassiveAsync(exchangeName, cancellationToken);
-        }
-        catch (OperationInterruptedException ex) when (ex.ShutdownReason?.ReplyCode == 404)
-        {
-            // Exchange does not exist yet — safe to declare
-        }
-
         var durable = spec.Persistent && !spec.Temporary;
         var autoDelete = spec.Temporary;
 
@@ -48,6 +40,30 @@ public sealed class RabbitMqTopologyPlanner : ITopologyPlanner
             type: exchangeType,
             durable: durable,
             autoDelete: autoDelete,
+            cancellationToken: cancellationToken);
+
+        var consumerId = "default";
+        var queueName = _naming.QueueName(spec.Name, consumerId);
+        var dlxName = _naming.DlqExchangeName(spec.Name, consumerId);
+
+        var args = new Dictionary<string, object?>
+        {
+            ["x-dead-letter-exchange"] = dlxName
+        };
+
+        await channel.QueueDeclareAsync(
+            queue: queueName,
+            durable: durable,
+            exclusive: false,
+            autoDelete: autoDelete,
+            arguments: args,
+            cancellationToken: cancellationToken);
+
+        var routingKey = spec.Kind is EndpointKind.Event ? $"{exchangeName}.#" : exchangeName;
+        await channel.QueueBindAsync(
+            queue: queueName,
+            exchange: exchangeName,
+            routingKey: routingKey,
             cancellationToken: cancellationToken);
     }
 
@@ -84,13 +100,16 @@ public sealed class RabbitMqTopologyPlanner : ITopologyPlanner
     public async Task DeleteEndpointAsync(EndpointSpec spec, bool includeDlq = true, CancellationToken cancellationToken = default)
     {
         var exchangeName = _naming.ExchangeName(spec.Name);
+        var consumerId = "default";
+        var queueName = _naming.QueueName(spec.Name, consumerId);
 
         await using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
+
+        await channel.QueueDeleteAsync(queueName, cancellationToken: cancellationToken);
         await channel.ExchangeDeleteAsync(exchangeName, cancellationToken: cancellationToken);
 
         if (includeDlq)
         {
-            var consumerId = "default";
             var dlxName = _naming.DlqExchangeName(spec.Name, consumerId);
             var dlqQueueName = _naming.DlqQueueName(spec.Name, consumerId);
 

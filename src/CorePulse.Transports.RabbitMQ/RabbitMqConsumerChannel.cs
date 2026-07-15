@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Events;
@@ -40,6 +41,20 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
     {
         _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
+        var queueName = _naming.QueueName(Endpoint.Name, "default");
+        var dlxName = _naming.DlqExchangeName(Endpoint.Name, "default");
+
+        await _channel.QueueDeclareAsync(
+            queue: queueName,
+            durable: true,
+            exclusive: false,
+            autoDelete: false,
+            arguments: new Dictionary<string, object?>
+            {
+                ["x-dead-letter-exchange"] = dlxName
+            },
+            cancellationToken: cancellationToken);
+
         await _channel.BasicQosAsync(
             prefetchSize: 0,
             prefetchCount: (ushort)_options.PrefetchCount,
@@ -49,7 +64,6 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
         var consumer = new AsyncEventingBasicConsumer(_channel);
         consumer.ReceivedAsync += OnMessageReceivedAsync;
 
-        var queueName = _naming.QueueName(Endpoint.Name, "default");
         _consumerTag = await _channel.BasicConsumeAsync(
             queue: queueName,
             autoAck: false,
