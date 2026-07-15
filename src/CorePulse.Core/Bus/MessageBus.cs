@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Concurrent;
+using System.Diagnostics;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
 using CorePulse.Clients;
+using CorePulse.Diagnostics;
 using CorePulse.Primitives;
 using CorePulse.Transports;
 
@@ -28,6 +31,10 @@ namespace CorePulse.Bus
         public async Task Publish<TEvent>(TEvent message, CancellationToken cancellationToken = default)
             where TEvent : Message, IEvent
         {
+            using var activity = CorePulseDiagnostics.Messaging.StartActivity("Publish");
+            activity?.SetTag("messaging.operation", "publish");
+            activity?.SetTag("messaging.message_type", typeof(TEvent).FullName);
+
             var producer = await GetOrCreateProducerAsync(cancellationToken);
             var context = CreatePublishContext(message);
             await producer.PublishAsync(context, cancellationToken);
@@ -36,6 +43,10 @@ namespace CorePulse.Bus
         public async Task Send<TCommand>(TCommand message, CancellationToken cancellationToken = default)
             where TCommand : Message, ICommand
         {
+            using var activity = CorePulseDiagnostics.Messaging.StartActivity("Send");
+            activity?.SetTag("messaging.operation", "send");
+            activity?.SetTag("messaging.message_type", typeof(TCommand).FullName);
+
             var producer = await GetOrCreateProducerAsync(cancellationToken);
             var context = CreateSendContext(message);
             await producer.SendAsync(context, cancellationToken);
@@ -123,7 +134,16 @@ namespace CorePulse.Bus
             var name = messageType.Name;
             if (name.EndsWith("Event", StringComparison.Ordinal) && name.Length > 5)
                 name = name[..^5];
-            return name;
+            return ConvertToKebabCase(name);
+        }
+
+        private static string ConvertToKebabCase(string pascalCase)
+        {
+            if (string.IsNullOrEmpty(pascalCase)) return pascalCase;
+            return string.Concat(pascalCase.Select((c, i) =>
+                i > 0 && char.IsUpper(c)
+                    ? "-" + char.ToLowerInvariant(c).ToString()
+                    : char.ToLowerInvariant(c).ToString()));
         }
 
         public async ValueTask DisposeAsync()

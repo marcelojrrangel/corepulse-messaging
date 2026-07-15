@@ -123,6 +123,9 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
         }
     }
 
+    public Task DeliverOnceAsync(CancellationToken cancellationToken = default)
+        => Task.CompletedTask;
+
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
         if (_consumerTag is not null && _channel is { IsOpen: true })

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
@@ -138,8 +140,9 @@ namespace CorePulse.Transports.InMemory
 
         private static byte[] Serialize<T>(T message) where T : Message
         {
-            var str = message?.ToString() ?? string.Empty;
-            return System.Text.Encoding.UTF8.GetBytes(str);
+            var type = message?.GetType() ?? typeof(T);
+            var json = JsonSerializer.Serialize(message, type);
+            return Encoding.UTF8.GetBytes(json);
         }
     }
 

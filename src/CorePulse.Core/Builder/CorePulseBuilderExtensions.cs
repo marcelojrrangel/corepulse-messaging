@@ -1,3 +1,4 @@
+using System.Linq;
 using CorePulse.Bus;
 using CorePulse.Consumers;
 using CorePulse.Outbox;
@@ -27,6 +28,8 @@ namespace CorePulse
             services.AddSingleton(config);
             services.AddSingleton<IMessageIdGenerator, DefaultMessageIdGenerator>();
             services.AddSingleton<IMessageBus, MessageBus>();
+            services.AddSingleton(new ConsumerRegistry(config.ConsumerRegistrations));
+            services.AddHostedService<ConsumerHost>();
 
             if (config.IsOutboxEnabled)
             {
@@ -45,6 +48,8 @@ namespace CorePulse
         {
             config.Services.AddScoped<TConsumer>();
             config.Services.AddScoped<IConsumer<TMessage>>(sp => sp.GetRequiredService<TConsumer>());
+            if (config is CorePulseConfig cfg)
+                cfg.ConsumerRegistrations.Add((endpoint, typeof(TMessage), typeof(TConsumer)));
             return config;
         }
     }

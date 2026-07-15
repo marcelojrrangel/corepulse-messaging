@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
+using OpenTelemetry.Trace;
 
 namespace CorePulse.Diagnostics
 {
@@ -18,10 +19,13 @@ namespace CorePulse.Diagnostics
             services.TryAddSingleton<IMessageEnricher, DefaultMessageEnricher>();
             services.AddSingleton(options);
 
-            if (options.EnableMetrics)
+            if (options.EnableMetrics || options.EnableMessagingSource || options.EnableOutboxSource || options.EnableInboxSource)
             {
-                services.AddOpenTelemetry()
-                    .WithMetrics(metrics =>
+                var openTelemetry = services.AddOpenTelemetry();
+
+                if (options.EnableMetrics)
+                {
+                    openTelemetry.WithMetrics(metrics =>
                     {
                         metrics.AddMeter(CorePulseDiagnostics.MeterName);
 
@@ -42,6 +46,23 @@ namespace CorePulse.Diagnostics
                             });
                         }
                     });
+                }
+
+                openTelemetry.WithTracing(tracing =>
+                {
+                    tracing.AddSource(CorePulseDiagnostics.MessagingSourceName);
+                    tracing.AddSource(CorePulseDiagnostics.OutboxSourceName);
+                    tracing.AddSource(CorePulseDiagnostics.InboxSourceName);
+
+                    if (!string.IsNullOrEmpty(options.OtlpEndpoint))
+                    {
+                        tracing.AddOtlpExporter(o =>
+                        {
+                            o.Endpoint = new Uri(options.OtlpEndpoint);
+                            o.Protocol = OtlpExportProtocol.Grpc;
+                        });
+                    }
+                });
             }
 
             return services;

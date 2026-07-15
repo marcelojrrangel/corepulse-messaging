@@ -30,8 +30,7 @@ namespace CorePulse.Storage.EFCore
                 entity.Property(e => e.Payload)
                     .IsRequired();
 
-                entity.Property(e => e.HeadersJson)
-                    .HasColumnType("nvarchar(max)");
+                entity.Property(e => e.HeadersJson);
 
                 entity.Property(e => e.LastError)
                     .HasMaxLength(4000);
