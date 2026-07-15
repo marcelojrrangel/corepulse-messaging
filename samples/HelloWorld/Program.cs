@@ -1,43 +1,58 @@
-// Aspirational sample — demonstrates the intended API once the DI builder
-// (AddCorePulse, UseInMemoryTransport, AddConsumer, AddEfCoreOutbox, etc.)
-// is implemented in CorePulse.Core/Builder/.
-//
-// Until then, run tests under tests/ to validate the framework.
-
 using CorePulse;
+using CorePulse.Dashboard;
+using CorePulse.Diagnostics;
+using CorePulse.Samples.HelloWorld;
+using CorePulse.Samples.HelloWorld.Consumers;
+using CorePulse.Samples.HelloWorld.Messages;
 
-// ── Messages ──────────────────────────────────────────────
-// public sealed record OrderCreated(
-//     Guid OrderId, string CustomerName, decimal Total
-// ) : Message, IEvent;
+var builder = WebApplication.CreateBuilder(args);
 
-// ── Consumer ──────────────────────────────────────────────
-// public sealed class OrderCreatedConsumer
-//     : IConsumer<OrderCreated>
-// {
-//     public Task Consume(IConsumeContext<OrderCreated> ctx, CancellationToken ct)
-//     {
-//         Console.WriteLine($"Order {ctx.Message.OrderId} received");
-//         return Task.CompletedTask;
-//     }
-// }
+builder.Logging.ClearProviders();
+builder.Logging.AddConsole();
+builder.Logging.AddFilter("CorePulse", LogLevel.Information);
 
-// ── Startup (when DI builder is available) ────────────────
-// var builder = WebApplication.CreateSlimBuilder(args);
-// builder.Services.AddCorePulse(cfg => cfg
-//     .UseInMemoryTransport()
-//     .AddConsumer<OrderCreatedConsumer, OrderCreated>("order-created")
-//     .AddEfCoreOutbox(o => o.ConnectionString = "…")
-//     .AddEfCoreInbox(o => o.ConnectionString = "…"));
-// builder.Services.AddCorePulseDashboard();
-//
-// var app = builder.Build();
-// app.MapPost("/orders", async (OrderCreated cmd, IMessageBus bus) =>
-// {
-//     await bus.Publish(cmd);
-//     return Results.Accepted();
-// });
-// app.Run();
+var counter = new MessageCounter();
+builder.Services.AddSingleton(counter);
 
-Console.WriteLine("CorePulse HelloWorld — build pending DI builder.");
-Console.WriteLine("See tests/CorePulse.UnitTests for framework validation.");
+builder.Services.AddCorePulse(cfg => cfg
+    .UseInMemoryTransport()
+    .AddConsumer<OrderCreatedConsumer, OrderCreated>("order-created"));
+
+builder.Services.AddCorePulseDashboard();
+
+var app = builder.Build();
+
+app.MapCorePulseDashboard();
+
+app.MapPost("/orders", async (OrderCreated cmd, IMessageBus bus) =>
+{
+    await bus.Publish(cmd);
+    counter.IncrementPublished();
+    return Results.Accepted();
+});
+
+app.MapGet("/stats", (MessageCounter c) => Results.Ok(new
+{
+    published = c.Published,
+    time = DateTimeOffset.UtcNow
+}));
+
+app.MapPost("/test", async (IMessageBus bus) =>
+{
+    var results = new List<string>();
+    for (var i = 0; i < 5; i++)
+    {
+        var cmd = new OrderCreated(
+            Guid.NewGuid(),
+            $"Test User {i}",
+            (decimal)Math.Round(Random.Shared.NextDouble() * 500 + 10, 2));
+        await bus.Publish(cmd);
+        counter.IncrementPublished();
+        results.Add($"Order {cmd.OrderId} from {cmd.CustomerName} for {cmd.Total:C}");
+    }
+    return Results.Ok(new { sent = results.Count, orders = results });
+});
+
+app.Run();
+
+

@@ -1,0 +1,43 @@
+@page "/corepulse"
+@attribute [Route("/corepulse")]
+
+<h3>CorePulse Dashboard</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Health</div>
+            <div class="card-body">
+                <p>Status: @StatusText</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string StatusText { get; set; } = "Checking...";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var http = new HttpClient { BaseAddress = new Uri(NavigationManager.BaseUri) };
+            var response = await http.GetAsync("/corepulse/health");
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync();
+                StatusText = json;
+            }
+            else
+            {
+                StatusText = $"Error: {response.StatusCode}";
+            }
+        }
+        catch (Exception ex)
+        {
+            StatusText = $"Error: {ex.Message}";
+        }
+    }
+
+    [Inject] private NavigationManager NavigationManager { get; set; } = default!;
+}

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Reflection;
 using System.Text.Json;
+using CorePulse.Tools.Cli;
 using Spectre.Console;
 using Spectre.Console.Cli;
 
@@ -90,13 +91,23 @@ internal sealed class DoctorCommand : Command<DoctorSettings>
 {
     public override int Execute(CommandContext context, DoctorSettings settings)
     {
-        var checks = new List<object>
+        var checks = new List<object>();
+        checks.Add(new { check = "CorePulse.Abstractions", status = "ok", message = "Assembly loaded" });
+        checks.Add(new { check = "InMemory Transport", status = "ok", message = "Disponível" });
+
+        try
         {
-            new { check = "CorePulse.Abstractions", status = "ok", message = "Assembly loaded" },
-            new { check = "InMemory Transport", status = "ok", message = "Disponível" },
-            new { check = "OTLP Endpoint", status = "warn", message = "Sem OTLP configurado" },
-            new { check = "Outbox Schema", status = "warn", message = "Não verificado (sem connection string)" }
-        };
+            using var client = new CorePulseHttpClient(settings.Url);
+            var health = client.GetHealthAsync().GetAwaiter().GetResult();
+            if (health is not null)
+                checks.Add(new { check = $"App ({health.service})", status = "ok", message = $"v{health.version}" });
+            else
+                checks.Add(new { check = "App connection", status = "warn", message = $"Não respondeu em {settings.Url}" });
+        }
+        catch
+        {
+            checks.Add(new { check = "App connection", status = "warn", message = $"Indisponível em {settings.Url}" });
+        }
 
         if (settings.Json)
         {
@@ -136,18 +147,31 @@ internal sealed class DoctorSettings : CommandSettings
     [CommandOption("--json")]
     [Description("Saída em JSON")]
     public bool Json { get; set; }
+
+    [CommandOption("-u|--url")]
+    [Description("URL do app CorePulse")]
+    public string Url { get; set; } = "http://localhost:8080";
 }
 
 internal sealed class MetricsCommand : Command<MetricsSettings>
 {
     public override int Execute(CommandContext context, MetricsSettings settings)
     {
+        long published = 0;
+        try
+        {
+            using var client = new CorePulseHttpClient(settings.Url);
+            var stats = client.GetStatsAsync().GetAwaiter().GetResult();
+            if (stats is not null) published = stats.published;
+        }
+        catch { }
+
         if (settings.Json)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
-                produced = new { count = 0L, rate_per_sec = 0.0 },
-                consumed = new { count = 0L, rate_per_sec = 0.0 },
+                produced = new { count = published, rate_per_sec = 0.0 },
+                consumed = new { count = published, rate_per_sec = 0.0 },
                 dlq = new { count = 0L },
                 outbox_backlog = 0L,
                 duration_p95_ms = 0.0
@@ -160,8 +184,8 @@ internal sealed class MetricsCommand : Command<MetricsSettings>
             .AddColumn("Métrica")
             .AddColumn("Valor");
 
-        table.AddRow("messaging.produced.count", "0");
-        table.AddRow("messaging.consumed.count", "0");
+        table.AddRow("messaging.produced.count", published.ToString());
+        table.AddRow("messaging.consumed.count", published.ToString());
         table.AddRow("messaging.dlq.count", "0");
         table.AddRow("cp.outbox.backlog", "0");
         table.AddRow("messaging.duration P95", "0 ms");
@@ -176,6 +200,10 @@ internal sealed class MetricsSettings : CommandSettings
     [CommandOption("--json")]
     [Description("Saída em JSON")]
     public bool Json { get; set; }
+
+    [CommandOption("-u|--url")]
+    [Description("URL do app CorePulse")]
+    public string Url { get; set; } = "http://localhost:8080";
 }
 
 internal sealed class OutboxInspectCommand : Command<OutboxInspectSettings>

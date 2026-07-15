@@ -105,6 +105,8 @@ internal sealed class FakeConsumerChannel : IConsumerChannel
     }
 
     public ValueTask DisposeAsync() { Stopped = true; return default; }
+
+    public Task DeliverOnceAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 }
 
 internal sealed class FakeTopologyPlanner : ITopologyPlanner

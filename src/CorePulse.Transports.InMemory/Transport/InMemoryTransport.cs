@@ -8,6 +8,7 @@ using CorePulse.Contracts;
 using CorePulse.Diagnostics;
 using CorePulse.Events;
 using CorePulse.Primitives;
+using CorePulse.Serialization;
 using CorePulse.Transports;
 using MessageHeaders = CorePulse.Primitives.Headers;
 
@@ -25,13 +26,15 @@ namespace CorePulse.Transports.InMemory
 
         private readonly InMemoryOptions _options;
         private readonly ITestClock _clock;
+        internal readonly ISerializer _serializer;
         private readonly ConcurrentDictionary<string, InMemoryQueue> _queues = new ConcurrentDictionary<string, InMemoryQueue>(StringComparer.Ordinal);
         private readonly List<IFaultInjector> _faults = new List<IFaultInjector>();
         private int _deliveryTagSeq;
 
         /// <summary>Constrói um transporte InMemory.</summary>
-        public InMemoryTransport(InMemoryOptions? options = null, ITestClock? clock = null)
+        public InMemoryTransport(ISerializer serializer, InMemoryOptions? options = null, ITestClock? clock = null)
         {
+            _serializer = serializer ?? throw new ArgumentNullException(nameof(serializer));
             _options = options ?? new InMemoryOptions();
             _clock = clock ?? SystemClock.Instance;
         }
@@ -120,7 +123,7 @@ namespace CorePulse.Transports.InMemory
         {
             var endpoint = context.Destination ?? context.Endpoint;
             var tag = _transport.NextDeliveryTag();
-            var body = Serialize(context.Message);
+            var body = _transport._serializer.Serialize(context.Message);
             var delivered = new DeliveredMessage(body, context.Headers, tag, endpoint, redeliveryCount: 0);
             _transport.Deliver(endpoint, delivered);
             return Task.FromResult(new DeliveryReceipt(tag, confirmed: true));
@@ -130,16 +133,10 @@ namespace CorePulse.Transports.InMemory
         {
             var endpoint = context.Destination ?? context.Endpoint;
             var tag = _transport.NextDeliveryTag();
-            var body = Serialize(context.Message);
+            var body = _transport._serializer.Serialize(context.Message);
             var delivered = new DeliveredMessage(body, context.Headers, tag, endpoint, redeliveryCount: 0);
             _transport.Deliver(endpoint, delivered);
             return Task.FromResult(new DeliveryReceipt(tag, confirmed: true));
-        }
-
-        private static byte[] Serialize<T>(T message) where T : Message
-        {
-            var str = message?.ToString() ?? string.Empty;
-            return System.Text.Encoding.UTF8.GetBytes(str);
         }
     }
 
