@@ -4,9 +4,11 @@ using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
+using CorePulse.Core.Serialization;
 using CorePulse.Diagnostics;
 using CorePulse.Events;
 using CorePulse.Primitives;
+using CorePulse.Serialization;
 using CorePulse.Transports;
 using CorePulse.Transports.InMemory;
 using FluentAssertions;
@@ -22,7 +24,7 @@ public class InMemoryTransportSpecs
     public async Task Publish_consume_basico_sem_latencia()
     {
         var clock = new VirtualClock();
-        var transport = new InMemoryTransport(new InMemoryOptions { Latency = TimeSpan.Zero }, clock);
+        var transport = new InMemoryTransport(new SystemTextJsonSerializer(), new InMemoryOptions { Latency = TimeSpan.Zero }, clock);
         await transport.StartAsync();
         var producer = await transport.CreateProducerAsync();
         var endpoint = new EndpointSpec { Name = "orders", Kind = EndpointKind.Event };
@@ -95,7 +97,7 @@ public class InMemoryTransportSpecs
     public async Task Fault_injection_transient_lanca_e_decrementa()
     {
         var clock = new VirtualClock();
-        var transport = new InMemoryTransport(clock: clock);
+        var transport = new InMemoryTransport(new SystemTextJsonSerializer(), clock: clock);
         await transport.StartAsync();
         var producer = await transport.CreateProducerAsync();
         var endpoint = new EndpointSpec { Name = "faults", Kind = EndpointKind.Event };
@@ -135,7 +137,7 @@ public class InMemoryTransportSpecs
     [Fact]
     public async Task TopologyPlanner_DeclareEndpoint_idempotente_e_DLQ()
     {
-        var transport = new InMemoryTransport();
+        var transport = new InMemoryTransport(new SystemTextJsonSerializer());
         var planner = await transport.CreateTopologyPlannerAsync();
         var endpoint = new EndpointSpec { Name = "orders", Kind = EndpointKind.Event };
 
@@ -151,7 +153,7 @@ public class InMemoryTransportSpecs
     [Fact]
     public async Task TopologyPlanner_conflict_throws()
     {
-        var transport = new InMemoryTransport();
+        var transport = new InMemoryTransport(new SystemTextJsonSerializer());
         var planner = await transport.CreateTopologyPlannerAsync();
 
         await planner.DeclareEndpointAsync(new EndpointSpec { Name = "orders", Kind = EndpointKind.Event });

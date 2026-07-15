@@ -1,6 +1,7 @@
 using System;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using OpenTelemetry.Exporter;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -21,51 +22,46 @@ namespace CorePulse.Diagnostics
 
             if (options.EnableMetrics || options.EnableMessagingSource || options.EnableOutboxSource || options.EnableInboxSource)
             {
-                var openTelemetry = services.AddOpenTelemetry();
-
-                if (options.EnableMetrics)
+                try
                 {
-                    openTelemetry.WithMetrics(metrics =>
+                    var openTelemetry = services.AddOpenTelemetry();
+
+                    if (options.EnableMetrics)
                     {
-                        metrics.AddMeter(CorePulseDiagnostics.MeterName);
-
-                        if (!string.IsNullOrEmpty(options.OtlpEndpoint))
+                        openTelemetry.WithMetrics(metrics =>
                         {
-                            metrics.AddOtlpExporter(o =>
-                            {
-                                o.Endpoint = new Uri(options.OtlpEndpoint);
-                                o.Protocol = OtlpExportProtocol.Grpc;
-                            });
-                        }
-
-                        if (!string.IsNullOrEmpty(options.PrometheusEndpoint))
-                        {
-                            metrics.AddPrometheusExporter(o =>
-                            {
-                                o.ScrapeEndpointPath = options.PrometheusEndpoint;
-                            });
-                        }
-                    });
-                }
-
-                openTelemetry.WithTracing(tracing =>
-                {
-                    tracing.AddSource(CorePulseDiagnostics.MessagingSourceName);
-                    tracing.AddSource(CorePulseDiagnostics.OutboxSourceName);
-                    tracing.AddSource(CorePulseDiagnostics.InboxSourceName);
-
-                    if (!string.IsNullOrEmpty(options.OtlpEndpoint))
-                    {
-                        tracing.AddOtlpExporter(o =>
-                        {
-                            o.Endpoint = new Uri(options.OtlpEndpoint);
-                            o.Protocol = OtlpExportProtocol.Grpc;
+                            metrics.AddMeter(CorePulseDiagnostics.MeterName);
+                            if (!string.IsNullOrEmpty(options.OtlpEndpoint))
+                                metrics.AddOtlpExporter(o => ConfigureOtlp(o, options));
+                            if (!string.IsNullOrEmpty(options.PrometheusEndpoint))
+                                metrics.AddPrometheusExporter(o => { o.ScrapeEndpointPath = options.PrometheusEndpoint; });
                         });
                     }
-                });
+
+                    openTelemetry.WithTracing(tracing =>
+                    {
+                        tracing.AddSource(CorePulseDiagnostics.MessagingSourceName);
+                        tracing.AddSource(CorePulseDiagnostics.OutboxSourceName);
+                        tracing.AddSource(CorePulseDiagnostics.InboxSourceName);
+                        if (!string.IsNullOrEmpty(options.OtlpEndpoint))
+                            tracing.AddOtlpExporter(o => ConfigureOtlp(o, options));
+                    });
+                }
+                catch (Exception ex)
+                {
+                    var loggerFactory = services.BuildServiceProvider().GetService<Microsoft.Extensions.Logging.ILoggerFactory>();
+                    var logger = loggerFactory?.CreateLogger("CorePulse.Telemetry");
+                    logger?.LogWarning(ex, "OpenTelemetry initialization failed — tracing/metrics exporters disabled. This is expected on .NET 10 with OTel 1.12.0.");
+                }
             }
 
             return services;
+        }
+
+        private static void ConfigureOtlp(OtlpExporterOptions o, TelemetryOptions options)
+        {
+            o.Endpoint = new Uri(options.OtlpEndpoint!);
+            o.Protocol = OtlpExportProtocol.Grpc;
         }
     }
 }

@@ -1,0 +1,182 @@
+================================================================================
+ TEST EVIDENCE — CorePulse Fases 1-5 (feature/serializer-abstraction)
+================================================================================
+ Date:       2026-07-15
+ Branch:     feature/serializer-abstraction
+ Commit:     fe0d431 (HEAD)
+ Environment: .NET 10.0, Windows 64-bit
+================================================================================
+
+BUILD RESULT
+--------------------------------------------------------------------------------
+ Project: samples/HelloWorld/HelloWorld.csproj (net10.0)
+ Result:  Compilação com êxito — 0 Aviso(s), 0 Erro(s)
+ Time:    00:00:03.89
+
+TEST RESULT
+--------------------------------------------------------------------------------
+ Assembly:  tests/CorePulse.UnitTests (net10.0)
+ Result:    Aprovado! — Failed: 0, Passed: 132, Skipped: 0, Total: 132
+ Duration:  7.36s
+ Runner:    xUnit.net VSTest Adapter v3.0.2 (64-bit .NET 10.0.10)
+
+TEST LIST (132 passed)
+--------------------------------------------------------------------------------
+
+[Builder]
+  ✓ AddCorePulse_WithoutTransport_ThrowsInvalidOperationException
+  ✓ AddCorePulse_WithNullConfigure_ThrowsArgumentNullException
+  ✓ AddCorePulse_WithInMemoryTransport_RegistersTransport
+  ✓ AddCorePulse_WithRabbitMqTransport_RegistersTransport
+  ✓ AddConsumer_RegistersConsumerInDi
+  ✓ AddCorePulse_WithOutboxEnabled_RegistersHostedServices
+  ✓ AddEfCoreOutbox_RegistersStorage
+  ✓ AddEfCoreOutbox_WithoutConnectionString_Throws
+  ✓ AddEfCoreInbox_RegistersStorage
+  ✓ AddEfCoreInbox_WithoutConnectionString_Throws
+
+[Bus]
+  ✓ Publish_DelegatesToTransport
+  ✓ Send_DelegatesToTransport
+  ✓ CreateRequestClient_ThrowsNotSupportedException
+  ✓ CreateUntypedRequestClient_ThrowsNotSupportedException
+  ✓ AddCorePulse_RegistersMessageBus
+  ✓ Publish_accepts_event_and_returns_completed_task
+  ✓ Send_accepts_command_and_returns_completed_task
+  ✓ CreateRequestClient_returns_typed_IRequestClient
+  ✓ Consumer_consume_invokes_method_with_context
+  ✓ Consumer_interface_exposes_only_Consume_method
+  ✓ RequestClient_timeout_throws_RequestTimeoutException_inheriting_Transient
+
+[Context]
+  ✓ PublishContext_supports_adding_headers_before_transport
+  ✓ SendContext_requires_command_endpoint_and_persistent_destination
+  ✓ ConsumeContext_exposes_message_metadata_and_W3C_header
+  ✓ ConsumeContext_Acknowledge_Negate_Fault_track_state
+  ✓ Contexts_share_MessageId_and_CorrelationId_within_same_operation
+  ✓ TransportCapabilities_consulted_for_deferred_delivery_fallback
+
+[Contracts]
+  ✓ Message_NewId_T_generates_per_call_distinct_ids
+  ✓ Message_CreatedAt_defaults_to_UtcNow_within_1s_tolerance
+  ✓ Command_inherits_Message_and_assigns_MessageId_Headers
+  ✓ Command_MessageId_can_be_overridden_via_init
+  ✓ Event_is_json_round_trippable_via_SystemTextJson
+  ✓ Headers_are_never_null_by_default
+  ✓ Reply_propagates_headers_from_request
+  ✓ Request_typed_reply_and_reply_inherits_marker
+
+[Diagnostics]
+  ✓ Publish_filter_creates_span_with_semconv
+  ✓ Publish_filter_sets_traceparent_header
+  ✓ Send_filter_creates_span_with_send_operation
+  ✓ Consume_filter_creates_process_span
+  ✓ Consume_filter_records_exception_on_error
+  ✓ Duration_records_on_publish
+  ✓ ProducedCount_increments_on_publish
+  ✓ ConsumedCount_increments_on_consume
+  ✓ InflightCount_returns_to_zero_after_publish
+  ✓ RetryCount_increments_on_transient_failure
+  ✓ DlqCount_increments_on_DLQ_route
+
+[Inbox]
+  ✓ Inbox_filter_calls_handler_for_first_arrival
+  ✓ Inbox_filter_skips_handler_when_already_handled
+  ✓ Inbox_filter_marks_handled_only_on_success
+  ✓ Inbox_filter_marks_handled_on_retry_then_success
+  ✓ Poison_does_not_mark_inbox
+  ✓ AlreadyHandledAsync_returns_false_for_first_arrival
+  ✓ AlreadyHandledAsync_returns_true_after_mark
+  ✓ MarkHandledAsync_persists_message
+  ✓ Same_messageId_different_endpoints_do_not_collide
+  ✓ ConsumerId_distinguishes_consumers_on_same_endpoint
+  ✓ PurgeAsync_removes_only_processed_expired
+
+[Outbox]
+  ✓ Dispatcher_processes_pending_messages
+  ✓ Dispatcher_respects_max_concurrency
+  ✓ Dispatcher_marks_dead_after_max_attempts
+  ✓ Retention_cleanup_removes_expired
+  ✓ Dispatcher_polls_on_empty_queue
+  ✓ EnqueueAsync_persists_message
+  ✓ LeaseAsync_respects_batchSize
+  ✓ LeaseAsync_returns_disjoint_batches
+  ✓ MarkDispatchedAsync_updates_state_and_timestamp
+  ✓ IncrementAttemptAsync_records_error
+  ✓ MarkDeadAsync_sets_dead_state
+  ✓ PurgeAsync_removes_only_dispatched_expired
+
+[Pipeline]
+  ✓ Filters_execute_in_declared_order_pre_post
+  ✓ Short_circuit_filter_skips_subsequent_filters
+  ✓ PipelineConfigurator_builds_pipeline_with_filters_chained
+  ✓ PipelineConfigurator_fluent_API_accepts_filters_and_preserves_order
+  ✓ Empty_pipeline_throws_builds_noop_successfully
+  ✓ Empty_pipeline_noop_completes_immediately
+  ✓ Closed_circuit_allows_calls
+  ✓ Open_circuit_rejects_calls_immediately
+  ✓ Circuit_opens_after_threshold_failures
+  ✓ Half_open_transitions_to_closed_on_success
+  ✓ Half_open_transitions_back_to_open_on_failure
+  ✓ Rate_limiter_allows_calls_within_rate
+  ✓ Burst_allows_initial_burst
+  ✓ Transient_exception_retries_up_to_max_attempts
+  ✓ MaxAttempts_reached_throws_last_exception
+  ✓ Poison_message_bypasses_retry_immediately
+  ✓ Business_domain_exception_does_not_retry
+  ✓ Custom_exception_classifier_allows_transient_override
+  ✓ RetryPolicy_constant_delay_fixed
+  ✓ RetryPolicy_exponential_delays_are_monotonic
+  ✓ RetryPolicy_exponential_respects_max_delay_cap
+  ✓ RetryPolicy_jitter_factor_produces_variation
+  ✓ RedeliveryFilter_schedules_redelivery_on_failure_within_policy
+  ✓ RedeliveryFilter_uses_delay_based_on_current_redelivery_count
+  ✓ RedeliveryFilter_lets_exception_propagate_after_max_redeliveries
+  ✓ DlqFilter_routes_to_DLQ_on_exception
+  ✓ DlqFilter_does_not_route_on_success
+  ✓ DlqFilter_sets_redelivery_header_on_context
+  ✓ DlqFilter_settled_context_still_propagates_exception
+  ✓ Full_chain_exhausts_redelivery_then_DLQ
+  ✓ Retry_plus_redelivery_plus_DLQ_compose_end_to_end
+
+[Primitives]
+  ✓ New_produces_non_empty_guid
+  ✓ FromGuid_round_trips
+  ✓ When_absent_a_new_correlation_id_is_assigned_and_inherited_by_children
+  ✓ NewGuid_produces_distinct_values_and_exposes_underlying_guid
+  ✓ FromGuid_round_trips_to_string_D_format
+  ✓ FromSource_same_input_produces_equal_value_and_tostring_returns_source
+  ✓ FromSource_different_input_produces_different_value
+  ✓ FromSource_null_throws_ArgumentNullException
+  ✓ Equality_operators_and_gethashcode_behave_consistently
+  ✓ Headers_are_case_sensitive
+  ✓ Empty_headers_indexer_returns_null_for_missing_key
+  ✓ Headers_immutable_accept_reserved_traceparent_and_exposes_value
+  ✓ Builder_helpers_attach_known_headers
+  ✓ Builder_freezes_after_build_and_subsequent_add_throws
+  ✓ Duplicate_keys_throw_ArgumentException
+  ✓ Null_args_throw_ArgumentNullException
+  ✓ Enumerator_iterates_add_order_keys
+
+[Transport — InMemory]
+  ✓ Publish_consume_basico_sem_latencia
+  ✓ VirtualClock_avanca_o_tempo_disparando_agendamentos
+  ✓ VirtualClock_DelayUntil_completa_apenas_apos_advance
+  ✓ VirtualScheduler_respeita_ordem_de_disparo_por_instante
+  ✓ Fault_injection_transient_lanca_e_decrementa
+  ✓ InMemoryQueue_move_para_DLQ
+  ✓ TopologyPlanner_DeclareEndpoint_idempotente_e_DLQ
+  ✓ TopologyPlanner_conflict_throws
+
+[Transport — SPI]
+  ✓ ITransport_exposes_lifecycle_and_factories
+  ✓ IProducer_returns_DeliveryReceipt_with_non_empty_tag
+  ✓ IConsumerChannel_fires_OnMessage_and_calls_Ack
+  ✓ IConsumerChannel_Nack_with_requeue_returns_to_queue
+  ✓ ITopologyPlanner_DeclareEndpoint_is_idempotent
+  ✓ ITopologyPlanner_declares_DLQ_associated
+  ✓ ITopologyPlanner_conflict_throws_TopologyConflictException
+
+================================================================================
+ END OF TEST EVIDENCE
+================================================================================

@@ -1,8 +1,9 @@
-using System.Linq;
 using CorePulse.Bus;
 using CorePulse.Consumers;
+using CorePulse.Core.Serialization;
 using CorePulse.Outbox;
 using CorePulse.Primitives;
+using CorePulse.Serialization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
@@ -27,6 +28,7 @@ namespace CorePulse
 
             services.AddSingleton(config);
             services.AddSingleton<IMessageIdGenerator, DefaultMessageIdGenerator>();
+            services.AddSingleton<ISerializer, SystemTextJsonSerializer>();
             services.AddSingleton<IMessageBus, MessageBus>();
             services.AddSingleton(new ConsumerRegistry(config.ConsumerRegistrations));
             services.AddHostedService<ConsumerHost>();
