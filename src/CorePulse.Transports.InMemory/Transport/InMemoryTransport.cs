@@ -149,6 +149,7 @@ namespace CorePulse.Transports.InMemory
         private readonly InMemoryOptions _options;
         private readonly List<IFaultInjector> _faults;
         private readonly ITestClock _clock;
+        private DeliveredMessage? _lastDelivered;
         private int _consumed;
 
         public InMemoryConsumerChannel(EndpointSpec endpoint, InMemoryQueue queue, InMemoryOptions options, List<IFaultInjector> faults, ITestClock clock)
@@ -172,13 +173,18 @@ namespace CorePulse.Transports.InMemory
 
         public Task NackAsync(DeliveryTag tag, bool requeue, string? reason = null, CancellationToken cancellationToken = default)
         {
-            // localiza mensagem; se requeue, volta ao backlog (cabeca da fila); senao DLQ.
-            var snap = _queue.SnapshotBacklog();
-            // Para teste simplificado: alocamos ao DLQ quando nao requeue.
-            if (!requeue)
+            var msg = _lastDelivered;
+            if (msg is null) return Task.CompletedTask;
+
+            if (requeue)
             {
-                var dlq = _queue;
-                if (snap.Count > 0) dlq.MoveToDlq(snap[0]);
+                var redelivered = new DeliveredMessage(msg.Body, msg.Headers, msg.Tag, msg.Endpoint,
+                    redeliveryCount: msg.RedeliveryCount + 1, receivedAt: _clock.Now);
+                _queue.Enqueue(redelivered);
+            }
+            else
+            {
+                _queue.MoveToDlq(msg);
             }
             return Task.CompletedTask;
         }
@@ -200,7 +206,9 @@ namespace CorePulse.Transports.InMemory
                 return;
             }
 
+            _lastDelivered = msg;
             await OnMessage.InvokeAsync(msg);
+            _lastDelivered = null;
         }
 
         private Exception? FindFault(DeliveredMessage msg)
