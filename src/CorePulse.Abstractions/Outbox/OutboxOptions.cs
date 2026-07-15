@@ -4,6 +4,9 @@ namespace CorePulse.Outbox
 {
     public sealed class OutboxOptions
     {
+        /// <summary>Connection string do banco de dados para armazenamento outbox.</summary>
+        public string? ConnectionString { get; set; }
+
         /// <summary>Intervalo entre polls quando vazio (default 250ms).</summary>
         public TimeSpan PollInterval { get; set; } = TimeSpan.FromMilliseconds(250);
 
