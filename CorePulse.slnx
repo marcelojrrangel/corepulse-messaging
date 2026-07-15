@@ -7,6 +7,7 @@
     <Project Path="src/CorePulse.Tools.Cli/CorePulse.Tools.Cli.csproj" />
     <Project Path="src/CorePulse.Dashboard/CorePulse.Dashboard.csproj" />
     <Project Path="src/CorePulse.Transports.RabbitMQ/CorePulse.Transports.RabbitMQ.csproj" />
+    <Project Path="src/CorePulse.Storage.Marten/CorePulse.Storage.Marten.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CorePulse.UnitTests/CorePulse.UnitTests.csproj" />
