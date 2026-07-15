@@ -22,7 +22,7 @@ builder.Services.AddCorePulseDashboard();
 
 var app = builder.Build();
 
-// app.MapCorePulseDashboard(); // TODO: implementar em E9-02
+app.MapCorePulseDashboard();
 
 app.MapPost("/orders", async (OrderCreated cmd, IMessageBus bus) =>
 {
