@@ -210,9 +210,12 @@ internal sealed class OutboxInspectCommand : Command<OutboxInspectSettings>
 {
     public override int Execute(CommandContext context, OutboxInspectSettings settings)
     {
+        using var client = new CorePulseHttpClient(settings.Url);
+        var outbox = client.GetOutboxAsync().GetAwaiter().GetResult();
+
         if (settings.Json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(Array.Empty<object>()));
+            Console.WriteLine(JsonSerializer.Serialize(outbox));
             return 0;
         }
 
@@ -224,8 +227,20 @@ internal sealed class OutboxInspectCommand : Command<OutboxInspectSettings>
             .AddColumn("Tentativas")
             .AddColumn("Criado em");
 
+        if (outbox?.messages is not null)
+        {
+            foreach (var m in outbox.messages)
+            {
+                var state = m.state switch { 0 => "pending", 1 => "dispatched", 2 => "dead", _ => "unknown" };
+                table.AddRow(m.id.ToString()[..8], m.endpoint, state, m.dispatchAttempts.ToString(), m.createdAt.ToString("HH:mm:ss"));
+            }
+        }
+        else
+        {
+            AnsiConsole.MarkupLine("[yellow]Nenhuma mensagem encontrada.[/]");
+        }
+
         AnsiConsole.Write(table);
-        AnsiConsole.MarkupLine("[yellow]Nenhuma mensagem encontrada.[/]");
         return 0;
     }
 }
@@ -239,20 +254,36 @@ internal sealed class OutboxInspectSettings : CommandSettings
     [CommandOption("--state")]
     [Description("Estado (pending, dispatched, dead)")]
     public string? State { get; set; }
+
+    [CommandOption("-u|--url")]
+    [Description("URL do app CorePulse")]
+    public string Url { get; set; } = "http://localhost:8080";
 }
 
 internal sealed class OutboxReplayCommand : Command<OutboxReplaySettings>
 {
     public override int Execute(CommandContext context, OutboxReplaySettings settings)
     {
+        using var client = new CorePulseHttpClient(settings.Url);
+        var parsed = Guid.TryParse(settings.Id, out var id);
+        if (!parsed)
+        {
+            AnsiConsole.MarkupLine($"[red]Invalid ID: {settings.Id}[/]");
+            return 1;
+        }
+        var ok = client.ReplayOutboxAsync(id).GetAwaiter().GetResult();
+
         if (settings.Json)
         {
-            Console.WriteLine(JsonSerializer.Serialize(new { replayed = true, dispatched = true }));
-            return 0;
+            Console.WriteLine(JsonSerializer.Serialize(new { replayed = ok, id }));
+            return ok ? 0 : 1;
         }
 
-        AnsiConsole.MarkupLine($"[green]Requeued id={settings.Id}; dispatch=success[/]");
-        return 0;
+        if (ok)
+            AnsiConsole.MarkupLine($"[green]Requeued id={settings.Id}; dispatch=success[/]");
+        else
+            AnsiConsole.MarkupLine($"[red]Failed to replay id={settings.Id}[/]");
+        return ok ? 0 : 1;
     }
 }
 
@@ -265,6 +296,10 @@ internal sealed class OutboxReplaySettings : CommandSettings
     [CommandArgument(0, "<ID>")]
     [Description("ID da mensagem")]
     public string Id { get; set; } = string.Empty;
+
+    [CommandOption("-u|--url")]
+    [Description("URL do app CorePulse")]
+    public string Url { get; set; } = "http://localhost:8080";
 }
 
 internal sealed class NewConsumerCommand : Command<NewConsumerSettings>

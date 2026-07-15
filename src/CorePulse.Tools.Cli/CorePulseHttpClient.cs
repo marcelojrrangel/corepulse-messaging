@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -34,8 +35,30 @@ internal sealed class CorePulseHttpClient : IDisposable
         catch { return null; }
     }
 
+    public async Task<OutboxResponse?> GetOutboxAsync()
+    {
+        try
+        {
+            var json = await _http.GetStringAsync("/corepulse/outbox");
+            return JsonSerializer.Deserialize<OutboxResponse>(json);
+        }
+        catch { return null; }
+    }
+
+    public async Task<bool> ReplayOutboxAsync(Guid id)
+    {
+        try
+        {
+            var response = await _http.PostAsync($"/corepulse/outbox/replay/{id}", null);
+            return response.IsSuccessStatusCode;
+        }
+        catch { return false; }
+    }
+
     public void Dispose() => _http.Dispose();
 
     public sealed record HealthResponse(string status, string service, string version);
     public sealed record StatsResponse(long published, string time);
+    public sealed record OutboxResponse(int count, List<OutboxMessage>? messages);
+    public sealed record OutboxMessage(Guid id, string messageId, string endpoint, string type, int state, int dispatchAttempts, DateTime createdAt);
 }
