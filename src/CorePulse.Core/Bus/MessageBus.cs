@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
@@ -195,33 +196,83 @@ namespace CorePulse.Bus
             await Task.CompletedTask;
         }
 
-        private sealed class PublishContext<T>(T message, MessageId messageId, CorrelationId correlationId, Headers headers, EndpointSpec endpoint, EndpointSpec destination) : IPublishContext<T>
+        private sealed class PublishContext<T> : IPublishContext<T>
             where T : Message
         {
-            public T Message { get; } = message;
-            public EndpointSpec Destination { get; } = destination;
-            public MessageId MessageId { get; } = messageId;
-            public CorrelationId CorrelationId { get; } = correlationId;
-            public Headers Headers { get; } = headers;
-            public EndpointSpec Endpoint { get; } = endpoint;
+            private readonly Dictionary<string, string> _extraHeaders = new();
+
+            public T Message { get; }
+            public EndpointSpec Destination { get; }
+            public MessageId MessageId { get; }
+            public CorrelationId CorrelationId { get; }
+            public Headers Headers { get; private set; }
+            public EndpointSpec Endpoint { get; }
             public CancellationToken CancellationToken { get; }
 
-            public void SetHeader(string key, string value) { }
+            public PublishContext(T message, MessageId messageId, CorrelationId correlationId, Headers headers, EndpointSpec endpoint, EndpointSpec destination)
+            {
+                Message = message;
+                MessageId = messageId;
+                CorrelationId = correlationId;
+                Endpoint = endpoint;
+                Destination = destination;
+                Headers = headers;
+            }
+
+            public void SetHeader(string key, string value)
+            {
+                _extraHeaders[key] = value;
+                Headers = RebuildHeaders();
+            }
+
+            private Headers RebuildHeaders()
+            {
+                if (_extraHeaders.Count == 0) return Headers;
+                var all = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var k in Headers.Keys) all[k] = Headers.GetOrNull(k)!;
+                foreach (var (k, v) in _extraHeaders) all[k] = v;
+                return Headers.FromDictionary(all);
+            }
         }
 
-        private sealed class SendContext<T>(T message, MessageId messageId, CorrelationId correlationId, Headers headers, EndpointSpec endpoint, EndpointSpec destination) : ISendContext<T>
+        private sealed class SendContext<T> : ISendContext<T>
             where T : Message
         {
-            public T Message { get; } = message;
+            private readonly Dictionary<string, string> _extraHeaders = new();
+
+            public T Message { get; }
             public EndpointSpec? ReplyTo { get; set; }
-            public EndpointSpec Destination { get; } = destination;
-            public MessageId MessageId { get; } = messageId;
-            public CorrelationId CorrelationId { get; } = correlationId;
-            public Headers Headers { get; } = headers;
-            public EndpointSpec Endpoint { get; } = endpoint;
+            public EndpointSpec Destination { get; }
+            public MessageId MessageId { get; }
+            public CorrelationId CorrelationId { get; }
+            public Headers Headers { get; private set; }
+            public EndpointSpec Endpoint { get; }
             public CancellationToken CancellationToken { get; }
 
-            public void SetHeader(string key, string value) { }
+            public SendContext(T message, MessageId messageId, CorrelationId correlationId, Headers headers, EndpointSpec endpoint, EndpointSpec destination)
+            {
+                Message = message;
+                MessageId = messageId;
+                CorrelationId = correlationId;
+                Endpoint = endpoint;
+                Destination = destination;
+                Headers = headers;
+            }
+
+            public void SetHeader(string key, string value)
+            {
+                _extraHeaders[key] = value;
+                Headers = RebuildHeaders();
+            }
+
+            private Headers RebuildHeaders()
+            {
+                if (_extraHeaders.Count == 0) return Headers;
+                var all = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var k in Headers.Keys) all[k] = Headers.GetOrNull(k)!;
+                foreach (var (k, v) in _extraHeaders) all[k] = v;
+                return Headers.FromDictionary(all);
+            }
         }
     }
 }

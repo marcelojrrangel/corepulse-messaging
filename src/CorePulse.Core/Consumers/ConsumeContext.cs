@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using CorePulse.Context;
 using CorePulse.Contracts;
@@ -10,12 +11,14 @@ namespace CorePulse.Consumers
     public sealed class ConsumeContext<T> : IConsumeContext<T>
         where T : Message
     {
+        private readonly Dictionary<string, string> _extraHeaders = new();
         private bool _settled;
+        private Headers _headers;
 
         public T Message { get; }
         public MessageId MessageId { get; }
         public CorrelationId CorrelationId { get; }
-        public Headers Headers { get; }
+        public Headers Headers => _headers;
         public EndpointSpec Endpoint { get; }
         public DateTimeOffset ReceiveTimestamp { get; }
         public int DeliveryAttempt { get; }
@@ -37,7 +40,7 @@ namespace CorePulse.Consumers
             Message = message ?? throw new ArgumentNullException(nameof(message));
             MessageId = messageId;
             CorrelationId = correlationId;
-            Headers = headers ?? Headers.Empty;
+            _headers = headers ?? Headers.Empty;
             Endpoint = endpoint ?? throw new ArgumentNullException(nameof(endpoint));
             ReceiveTimestamp = receiveTimestamp;
             DeliveryAttempt = deliveryAttempt;
@@ -62,6 +65,14 @@ namespace CorePulse.Consumers
 
         public void SetHeader(string key, string value)
         {
+            _extraHeaders[key] = value;
+            if (_extraHeaders.Count > 0)
+            {
+                var all = new Dictionary<string, string>(StringComparer.Ordinal);
+                foreach (var k in _headers.Keys) all[k] = _headers.GetOrNull(k)!;
+                foreach (var (k, v) in _extraHeaders) all[k] = v;
+                _headers = Headers.FromDictionary(all);
+            }
         }
     }
 }

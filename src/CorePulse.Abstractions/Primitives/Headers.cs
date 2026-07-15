@@ -24,6 +24,10 @@ namespace CorePulse.Primitives
         /// <summary>Instância vazia para uso idiomático (<c>Headers.Empty</c>).</summary>
         public static Headers Empty => _empty;
 
+        /// <summary>Cria um <see cref="Headers"/> a partir de um dicionário mutável (cópia interna).</summary>
+        public static Headers FromDictionary(Dictionary<string, string> values)
+            => new Headers(new Dictionary<string, string>(values ?? new Dictionary<string, string>(), StringComparer.Ordinal));
+
         /// <inheritdoc />
         public string this[string key]
         {
