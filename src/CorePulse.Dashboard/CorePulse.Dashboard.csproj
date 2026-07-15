@@ -11,7 +11,7 @@
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
     <StaticWebAssetBasePath>corepulse</StaticWebAssetBasePath>
-    <NoWarn>$(NoWarn);CA1848;CA1873;CA1510</NoWarn>
+    <NoWarn>$(NoWarn);CA1848;CA1873;CA1510;CA1305</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
