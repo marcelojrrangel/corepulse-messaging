@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
+using CorePulse.Diagnostics;
 
 namespace CorePulse.Pipeline
 {
@@ -24,6 +25,9 @@ namespace CorePulse.Pipeline
             catch (Exception ex) when (!context.IsSettled)
             {
                 context.Fault(ex);
+                var destName = context.Endpoint?.Name ?? "unknown";
+                CorePulseDiagnostics.DlqCount.Add(1,
+                    new KeyValuePair<string, object?>("messaging.destination.name", destName));
                 await _router.RouteToDlqAsync(context, ex, cancellationToken);
             }
         }

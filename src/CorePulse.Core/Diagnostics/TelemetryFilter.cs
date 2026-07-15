@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
 using CorePulse.Pipeline;
+using CorePulse.Primitives;
 
 namespace CorePulse.Diagnostics
 {
@@ -22,8 +23,20 @@ namespace CorePulse.Diagnostics
                 activity.SetTag("messaging.message.id", context.MessageId.ToString());
 
                 if (Activity.Current?.Id is not null)
-                    context.SetHeader("traceparent", Activity.Current.Id);
+                    context.SetHeader(HeaderNames.Traceparent, Activity.Current.Id);
+
+                if (Activity.Current?.TraceStateString is not null)
+                    context.SetHeader(HeaderNames.Tracestate, Activity.Current.TraceStateString);
+
+                var baggageActivity = Activity.Current?.Baggage;
+                if (baggageActivity is not null)
+                {
+                    var parts = baggageActivity.Select(kvp => $"{kvp.Key}={kvp.Value}");
+                    context.SetHeader(HeaderNames.Baggage, string.Join(",", parts));
+                }
             }
+
+            CorePulseDiagnostics.InflightCount.Add(1);
 
             var sw = Stopwatch.StartNew();
             try
@@ -40,6 +53,7 @@ namespace CorePulse.Diagnostics
             finally
             {
                 sw.Stop();
+                CorePulseDiagnostics.InflightCount.Add(-1);
                 activity?.Dispose();
                 CorePulseDiagnostics.ProducedCount.Add(1,
                     new KeyValuePair<string, object?>("messaging.system", "corepulse"),
@@ -64,8 +78,20 @@ namespace CorePulse.Diagnostics
                 activity.SetTag("messaging.message.id", context.MessageId.ToString());
 
                 if (Activity.Current?.Id is not null)
-                    context.SetHeader("traceparent", Activity.Current.Id);
+                    context.SetHeader(HeaderNames.Traceparent, Activity.Current.Id);
+
+                if (Activity.Current?.TraceStateString is not null)
+                    context.SetHeader(HeaderNames.Tracestate, Activity.Current.TraceStateString);
+
+                var baggageActivity = Activity.Current?.Baggage;
+                if (baggageActivity is not null)
+                {
+                    var parts = baggageActivity.Select(kvp => $"{kvp.Key}={kvp.Value}");
+                    context.SetHeader(HeaderNames.Baggage, string.Join(",", parts));
+                }
             }
+
+            CorePulseDiagnostics.InflightCount.Add(1);
 
             var sw = Stopwatch.StartNew();
             try
@@ -82,6 +108,7 @@ namespace CorePulse.Diagnostics
             finally
             {
                 sw.Stop();
+                CorePulseDiagnostics.InflightCount.Add(-1);
                 activity?.Dispose();
                 CorePulseDiagnostics.ProducedCount.Add(1,
                     new KeyValuePair<string, object?>("messaging.system", "corepulse"),
@@ -97,6 +124,20 @@ namespace CorePulse.Diagnostics
     {
         public async Task Send(IConsumeContext<T> context, IFilter<IConsumeContext<T>> next, CancellationToken cancellationToken)
         {
+            var traceparent = context.Headers.GetOrNull(HeaderNames.Traceparent);
+            var tracestate = context.Headers.GetOrNull(HeaderNames.Tracestate);
+            var baggageStr = context.Headers.GetOrNull(HeaderNames.Baggage);
+
+            if (baggageStr is not null && Activity.Current is not null)
+            {
+                foreach (var part in baggageStr.Split(','))
+                {
+                    var eq = part.IndexOf('=');
+                    if (eq > 0)
+                        Activity.Current.AddBaggage(part[..eq].Trim(), part[(eq + 1)..].Trim());
+                }
+            }
+
             var activity = CorePulseDiagnostics.Messaging.StartActivity($"{context.Endpoint.Name} process");
             if (activity is not null)
             {
@@ -105,12 +146,14 @@ namespace CorePulse.Diagnostics
                 activity.SetTag("messaging.operation.type", "process");
                 activity.SetTag("messaging.message.id", context.MessageId.ToString());
 
-                var traceparent = context.Headers.GetOrNull("traceparent");
                 if (traceparent is not null && Activity.Current is not null)
-                {
                     activity.SetParentId(traceparent);
-                }
+
+                if (tracestate is not null)
+                    activity.TraceStateString = tracestate;
             }
+
+            CorePulseDiagnostics.InflightCount.Add(1);
 
             var sw = Stopwatch.StartNew();
             try
@@ -130,6 +173,7 @@ namespace CorePulse.Diagnostics
             finally
             {
                 sw.Stop();
+                CorePulseDiagnostics.InflightCount.Add(-1);
                 activity?.Dispose();
                 CorePulseDiagnostics.Duration.Record(sw.Elapsed.TotalMilliseconds,
                     new KeyValuePair<string, object?>("messaging.operation.type", "process"));

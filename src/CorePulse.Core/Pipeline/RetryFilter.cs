@@ -3,6 +3,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
+using CorePulse.Diagnostics;
 
 namespace CorePulse.Pipeline
 {
@@ -33,6 +34,11 @@ namespace CorePulse.Pipeline
                     var category = _classifier.Classify(ex);
                     if (category != ExceptionCategory.Transient)
                         throw;
+
+                    var destName = context.Endpoint?.Name ?? "unknown";
+                    CorePulseDiagnostics.RetryCount.Add(1,
+                        new KeyValuePair<string, object?>("messaging.destination.name", destName),
+                        new KeyValuePair<string, object?>("messaging.retry.attempt", attempt));
 
                     var delay = _policy.GetDelay(attempt);
                     if (delay > TimeSpan.Zero)

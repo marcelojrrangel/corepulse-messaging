@@ -1,6 +1,8 @@
 using System;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using CorePulse.Diagnostics;
 using CorePulse.Outbox;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -31,6 +33,8 @@ namespace CorePulse.Outbox
                 {
                     var leased = await _storage.LeaseAsync(_options.BatchSize, stoppingToken);
 
+                    CorePulseDiagnostics.OutboxBacklog.Add(leased.Count);
+
                     if (leased.Count == 0)
                     {
                         await Task.Delay(_options.PollInterval, stoppingToken);
@@ -43,13 +47,26 @@ namespace CorePulse.Outbox
                         CancellationToken = stoppingToken
                     }, async (msg, ct) =>
                     {
+                        using var activity = CorePulseDiagnostics.Outbox.StartActivity("outbox.dispatch");
+                        if (activity is not null)
+                        {
+                            activity.SetTag("messaging.outbox.message_id", msg.MessageId.ToString());
+                            activity.SetTag("messaging.outbox.endpoint", msg.Endpoint);
+                        }
+
+                        var sw = Stopwatch.StartNew();
                         try
                         {
                             await _storage.MarkDispatchedAsync(msg.Id, ct);
+                            sw.Stop();
+                            activity?.SetStatus(ActivityStatusCode.Ok);
                             _logger.LogDebug("Dispatched outbox msg {MessageId} ({Id})", msg.MessageId, msg.Id);
                         }
                         catch (Exception ex)
                         {
+                            sw.Stop();
+                            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                            activity?.AddException(ex);
                             _logger.LogWarning(ex, "Failed to dispatch outbox msg {MessageId} ({Id}), attempt {Attempt}",
                                 msg.MessageId, msg.Id, msg.DispatchAttempts + 1);
                             await _storage.IncrementAttemptAsync(msg.Id, ex.Message, ct);
@@ -57,9 +74,17 @@ namespace CorePulse.Outbox
                             if (msg.DispatchAttempts + 1 >= _options.MaxAttempts)
                             {
                                 await _storage.MarkDeadAsync(msg.Id, ct);
+                                CorePulseDiagnostics.OutboxDeadCount.Add(1,
+                                    new KeyValuePair<string, object?>("messaging.outbox.endpoint", msg.Endpoint));
                                 _logger.LogError("Outbox msg {MessageId} ({Id}) marked dead after {MaxAttempts} attempts",
                                     msg.MessageId, msg.Id, _options.MaxAttempts);
                             }
+                        }
+                        finally
+                        {
+                            CorePulseDiagnostics.OutboxBacklog.Add(-1);
+                            CorePulseDiagnostics.OutboxDispatchDuration.Record(sw.Elapsed.TotalMilliseconds,
+                                new KeyValuePair<string, object?>("messaging.outbox.endpoint", msg.Endpoint));
                         }
                     });
                 }
