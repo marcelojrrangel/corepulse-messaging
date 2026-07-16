@@ -13,7 +13,8 @@
 //   Requer: docker run -p 9092:9092 apache/kafka:latest
 //
 // == Azure Service Bus (transport = "azuresb") ==
-//   Requer: docker run -p 5672:5672 mcr.microsoft.com/azure-messaging/servicebus-emulator
+//   Requer: docker compose up mssql azure-sb (SQL Server + emulator)
+//   Ou: connection string do Azure Service Bus na nuvem
 //
 // Para testar:
 //   $env:TRANSPORT="azuresb"

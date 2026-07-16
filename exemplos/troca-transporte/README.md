@@ -78,25 +78,26 @@ curl -X POST http://localhost:5000/pedidos \
 | Variável de ambiente | `TRANSPORT=rabbitmq` | `TRANSPORT=kafka` | `TRANSPORT=azuresb` |
 | Código (Program.cs) | `"rabbitmq"` | `"kafka"` | `"azuresb"` |
 
-### Testando com Azure Service Bus Emulator
+### Testando com Azure Service Bus
 
-O docker-compose inclui SQL Server + emulator prontos:
+O Azure Service Bus Emulator da Microsoft requer SQL Server. O `docker-compose.yml` inclui ambos.
 
 ```bash
-# Edite docker-compose.yml:
-#   TRANSPORT: azuresb
+# 1. Edite exemplos/troca-transporte/docker-compose.yml:
+#    TRANSPORT: azuresb
 
+# 2. Suba SQL Server + emulator + app
 docker compose -f exemplos/troca-transporte/docker-compose.yml up -d
-```
 
-Aguarde ~2min (SQL Server + emulator demoram para iniciar).
-
-```bash
+# 3. Teste (após ~2min de inicialização)
 curl -X POST http://localhost:8080/pedidos -H "Content-Type: application/json" \
   -d '{"pedidoId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","cliente":"Maria","total":199.90}'
 ```
 
-**Alternativa:** Testar diretamente contra Azure SB na nuvem:
+**Nota:** O emulator ASB depende de SQL Server e pode levar vários minutos para iniciar.
+Para testes rápidos, use RabbitMQ ou Kafka.
+
+**Alternativa direta na nuvem:**
 
 ```bash
 $env:TRANSPORT="azuresb"

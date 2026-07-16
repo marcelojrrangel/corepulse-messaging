@@ -11,8 +11,9 @@
 # Para testar Kafka:
 #   docker compose up -d kafka zookeeper
 #
-# Para testar Azure Service Bus:
-#   docker compose up -d azure-sb
+# Para testar Azure Service Bus (requer SQL Server):
+#   docker compose up -d mssql azure-sb
+#   (edite TRANSPORT para azuresb acima)
 # ============================================================================
 
 services:
@@ -30,12 +31,8 @@ services:
       # Kafka
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       # Azure Service Bus (emulator)
-      AZURE_SB_CONNECTION_STRING: "Endpoint=sb://azure-sb;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
+      AZURE_SB_CONNECTION_STRING: "Endpoint=sb://azure-sb:5672;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
     depends_on:
-      rabbitmq:
-        condition: service_healthy
-      kafka:
-        condition: service_healthy
       azure-sb:
         condition: service_started
     restart: unless-stopped
@@ -83,7 +80,7 @@ services:
   azure-sb:
     image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
     ports:
-      - "5672:5672"
+      - "5673:5672"
     environment:
       ACCEPT_EULA: Y
       SQL_SERVER_CONNECTION_STRING: "Server=mssql;Database=AzureServiceBusEmulator;User Id=sa;Password=CorePulse@2026!;TrustServerCertificate=true;"
