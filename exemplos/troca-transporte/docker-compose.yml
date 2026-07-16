@@ -1,17 +1,18 @@
 # ============================================================================
 # CorePulse - Exemplo de Troca de Transporte
 # ============================================================================
-#
 # Uso:
-#   docker compose up -d                # Sobe app + RabbitMQ + Kafka
-#   docker compose logs app              # Ver logs do app
+#   docker compose up -d                # Sobe app + todos os brokers
 #   curl http://localhost:8080/pedidos   # Testar
 #
 # Para testar RabbitMQ:
 #   docker compose up -d rabbitmq
 #
 # Para testar Kafka:
-#   docker compose up -d kafka
+#   docker compose up -d kafka zookeeper
+#
+# Para testar Azure Service Bus:
+#   docker compose up -d azure-sb
 # ============================================================================
 
 services:
@@ -23,17 +24,19 @@ services:
       - "8080:8080"
     environment:
       ASPNETCORE_URLS: http://0.0.0.0:8080
-      # Altere para "rabbitmq" ou "kafka" conforme o transporte desejado
-      TRANSPORT: kafka
-      # Enderecos dos brokers dentro da rede Docker
-      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      TRANSPORT: rabbitmq
+      # RabbitMQ
       RABBITMQ_HOST: rabbitmq
+      # Kafka
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      # Azure Service Bus (emulator)
+      AZURE_SB_CONNECTION_STRING: "Endpoint=sb://azure-sb;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;"
     depends_on:
       rabbitmq:
         condition: service_healthy
       kafka:
         condition: service_healthy
-      zookeeper:
+      azure-sb:
         condition: service_started
     restart: unless-stopped
 
@@ -76,3 +79,12 @@ services:
     environment:
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
+
+  azure-sb:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    ports:
+      - "5672:5672"
+    environment:
+      ACCEPT_EULA: Y
+    volumes:
+      - ./azure-sb-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json

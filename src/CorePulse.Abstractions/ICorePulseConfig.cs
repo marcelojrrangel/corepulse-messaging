@@ -16,5 +16,6 @@ namespace CorePulse
         InMemory,
         RabbitMQ,
         Kafka,
+        AzureServiceBus,
     }
 }

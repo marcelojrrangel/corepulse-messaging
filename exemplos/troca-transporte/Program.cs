@@ -2,23 +2,24 @@
 // Exemplo: Trocando de Transporte com CorePulse
 // ============================================================================
 // 
-// Este arquivo mostra como é simples alternar entre RabbitMQ e Kafka
-// no CorePulse. A ÚNICA linha que muda é a chamada de transporte.
+// Este arquivo mostra como é simples alternar entre RabbitMQ, Kafka e
+// Azure Service Bus no CorePulse. A ÚNICA linha que muda é a string
+// `transport` (linha 49).
 // 
-// == RabbitMQ (linha 26 descomentada) ==
-//   ...cfg.UseRabbitMqTransport()...
+// == RabbitMQ (transport = "rabbitmq") ==
 //   Requer: docker run -p 5672:5672 -p 15672:15672 rabbitmq:3-management
 //
-// == Kafka (linha 29 descomentada, linha 26 comentada) ==
-//   ...cfg.UseKafkaTransport()...
-//   Requer: docker run -p 9092:9092 apache/kafka
+// == Kafka (transport = "kafka") ==
+//   Requer: docker run -p 9092:9092 apache/kafka:latest
 //
-// TODO: Para testar:
-//   1. Escolha um transporte (descomente a linha correspondente)
-//   2. Inicie o broker com Docker
-//   3. dotnet run
-//   4. curl -X POST http://localhost:5000/pedidos -H "Content-Type: application/json" \
-//        -d '{"pedidoId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","cliente":"Maria","total":199.90}'
+// == Azure Service Bus (transport = "azuresb") ==
+//   Requer: docker run -p 5672:5672 mcr.microsoft.com/azure-messaging/servicebus-emulator
+//
+// Para testar:
+//   $env:TRANSPORT="azuresb"
+//   dotnet run --project exemplos/troca-transporte
+//   curl -X POST http://localhost:5000/pedidos -H "Content-Type: application/json" \
+//     -d '{"pedidoId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","cliente":"Maria","total":199.90}'
 // ============================================================================
 
 using CorePulse;
@@ -44,28 +45,31 @@ builder.Logging.AddFilter("CorePulse", LogLevel.Information);
  // --- Opcao: variavel de ambiente (usado pelo docker-compose) ----------
  // docker compose up -d  → usa o valor da env TRANSPORT
  //
- // Valores: "rabbitmq" ou "kafka" (default: rabbitmq)
+ // Valores: "rabbitmq", "kafka" ou "azuresb" (default: rabbitmq)
  // =======================================================================
- var transport = builder.Configuration["TRANSPORT"] ?? "rabbitmq";
+  var transport = builder.Configuration["TRANSPORT"] ?? "rabbitmq";
 
  // --- Nao mexa daqui para baixo ---------------------------------------
- // O codigo abaixo funciona IDENTICAMENTE com RabbitMQ ou Kafka.
- // A unica diferenca e a string `transport` acima.
+ // O codigo abaixo funciona IDENTICAMENTE com RabbitMQ, Kafka ou
+ // Azure Service Bus. A unica diferenca e a string `transport` acima.
  // =======================================================================
 
  builder.Services.AddCorePulse(cfg =>
  {
      var kafkaBootstrap = builder.Configuration["KAFKA_BOOTSTRAP_SERVERS"] ?? "localhost:9092";
      var rabbitHost = builder.Configuration["RABBITMQ_HOST"] ?? "localhost";
+     var azureSbConnectionString = builder.Configuration["AZURE_SB_CONNECTION_STRING"]
+         ?? "Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
 
      // --- Configuracao do transporte -----------------------------------
-     // Esta e a UNICA linha que muda entre RabbitMQ e Kafka.
-     // O resto do codigo (mensagens, consumers, endpoints) e IDENTICO.
+     // Esta e a UNICA linha que muda. O resto e IDENTICO.
      // ===================================================================
      if (transport == "rabbitmq")
          cfg.UseRabbitMqTransport(o => o.Connections[0].Host = rabbitHost);
-     else
+     else if (transport == "kafka")
          cfg.UseKafkaTransport(o => o.BootstrapServers = kafkaBootstrap);
+     else
+         cfg.UseAzureServiceBusTransport(o => o.ConnectionString = azureSbConnectionString);
 
      // --- Consumer ------------------------------------------------------
      // Registra o consumer para processar PedidoCriado.
@@ -121,8 +125,8 @@ public sealed class PedidoConsumer : IConsumer<PedidoCriado>
 
     public Task Consume(IConsumeContext<PedidoCriado> context, CancellationToken cancellationToken)
     {
-        // Esta mensagem chegou via RabbitMQ OU Kafka — voce nao precisa saber qual.
-        // O CorePulse abstrai o transporte completamente.
+        // Esta mensagem chegou via RabbitMQ, Kafka ou Azure Service Bus
+        // — voce nao precisa saber qual. O CorePulse abstrai o transporte.
         Log.PedidoRecebido(_logger, context.Message.PedidoId, context.Message.Cliente, context.Message.Total);
 
         // IMPORTANTE: Acknowledge() informa ao CorePulse que a mensagem foi

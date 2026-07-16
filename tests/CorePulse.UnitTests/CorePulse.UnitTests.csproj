@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\src\CorePulse.Transports.InMemory\CorePulse.Transports.InMemory.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\CorePulse.Transports.RabbitMQ.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.Kafka\CorePulse.Transports.Kafka.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.AzureServiceBus\CorePulse.Transports.AzureServiceBus.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Storage.EFCore\CorePulse.Storage.EFCore.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
   </ItemGroup>

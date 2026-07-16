@@ -72,11 +72,23 @@ curl -X POST http://localhost:5000/pedidos \
 
 ### Trocando o Transporte
 
-| Método | RabbitMQ | Kafka |
-|--------|----------|-------|
-| `docker-compose.yml` | `TRANSPORT: rabbitmq` | `TRANSPORT: kafka` |
-| Variável de ambiente | `TRANSPORT=rabbitmq` | `TRANSPORT=kafka` |
-| Código (Program.cs) | `"rabbitmq"` | `"kafka"` |
+| Método | RabbitMQ | Kafka | Azure Service Bus |
+|--------|----------|-------|-------------------|
+| `docker-compose.yml` | `TRANSPORT: rabbitmq` | `TRANSPORT: kafka` | `TRANSPORT: azuresb` |
+| Variável de ambiente | `TRANSPORT=rabbitmq` | `TRANSPORT=kafka` | `TRANSPORT=azuresb` |
+| Código (Program.cs) | `"rabbitmq"` | `"kafka"` | `"azuresb"` |
+
+### Testando com Azure Service Bus Emulator
+
+```bash
+# O docker-compose ja inclui o emulator (azure-sb)
+# Basta alterar a env TRANSPORT e reiniciar
+
+# docker-compose.yml:
+#   TRANSPORT: azuresb
+
+docker compose -f exemplos/troca-transporte/docker-compose.yml up -d
+```
 
 ## Estrutura do Projeto
 
@@ -89,17 +101,17 @@ troca-transporte/
 
 ## O que o CorePulse Faz por Voce
 
-| Aspecto | RabbitMQ | Kafka | CorePulse |
-|---------|----------|-------|-----------|
-| Topologia | Declara fila, exchange, binding | Cria tópico | Automático via `ITopologyPlanner` |
-| Publicação | `channel.BasicPublish` | `producer.ProduceAsync` | `IMessageBus.Publish()` |
-| Consumo | `BasicConsume` | `consumer.Subscribe` | `IConsumer<T>.Consume()` |
-| ACK | `basicAck` | `consumer.Commit()` | `channel.AcknowledgeAsync()` |
-| DLQ | DLX + dead letter queue | Tópico `-dead` | Automático via configuração |
-| Headers | `IBasicProperties.Headers` | `Message.Headers` | `IPublishContext.SetHeader()` |
-| Serialização | JSON manual | JSON manual | `ISerializer` (JSON default) |
-| Health checks | Conexão e canal | AdminClient + producer | `/health/ready` e `/health/live` |
-| DI | Registro manual | Registro manual | `AddCorePulse()` |
+| Aspecto | RabbitMQ | Kafka | Azure SB | CorePulse |
+|---------|----------|-------|----------|-----------|
+| Topologia | Declara fila, exchange, binding | Cria tópico | Cria topic + subscription | Automático via `ITopologyPlanner` |
+| Publicação | `channel.BasicPublish` | `producer.ProduceAsync` | `sender.SendMessageAsync` | `IMessageBus.Publish()` |
+| Consumo | `BasicConsume` | `consumer.Subscribe` | `processor.StartProcessing` | `IConsumer<T>.Consume()` |
+| ACK | `basicAck` | `consumer.Commit()` | `CompleteMessageAsync` | `channel.AcknowledgeAsync()` |
+| DLQ | DLX + dead letter | Tópico `-dead` | Built-in (`$DeadLetterQueue`) | Automático via configuração |
+| Headers | `IBasicProperties` | `Message.Headers` | `ApplicationProperties` | `IPublishContext.SetHeader()` |
+| Serialização | JSON | JSON | JSON | `ISerializer` (JSON default) |
+| Health checks | Conexão | AdminClient | Cliente + admin | `/health/ready` e `/health/live` |
+| Registro DI | Manual | Manual | Manual | `AddCorePulse()` |
 
 ## Dependências
 
@@ -110,6 +122,7 @@ O `.csproj` referencia apenas os projetos necessários:
     <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\..." />
     <ProjectReference Include="..\..\src\CorePulse.Transports.Kafka\..." />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.AzureServiceBus\..." />
 </ItemGroup>
 ```
 
@@ -121,12 +134,14 @@ Para remover um transporte, basta deletar a linha do `.csproj` e a chamada
 Em produção, a escolha do transporte pode vir de configuração:
 
 ```csharp
-var transport = builder.Configuration["Messaging:Transport"]; // "rabbitmq" ou "kafka"
+var transport = builder.Configuration["Messaging:Transport"]; // "rabbitmq", "kafka" ou "azuresb"
 
 builder.Services.AddCorePulse(cfg =>
 {
     if (transport == "kafka")
         cfg.UseKafkaTransport();
+    else if (transport == "azuresb")
+        cfg.UseAzureServiceBusTransport();
     else
         cfg.UseRabbitMqTransport();
 });
