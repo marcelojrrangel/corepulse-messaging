@@ -10,9 +10,10 @@
     <Project Path="src/CorePulse.Transports.Kafka/CorePulse.Transports.Kafka.csproj" />
     <Project Path="src/CorePulse.Storage.Marten/CorePulse.Storage.Marten.csproj" />
   </Folder>
-  <Folder Name="/samples/">
-    <Project Path="samples/HelloWorld/HelloWorld.csproj" />
-    <Project Path="samples/HelloWorldKafka/HelloWorldKafka.csproj" />
+  <Folder Name="/exemplos/">
+    <Project Path="exemplos/HelloWorld/HelloWorld.csproj" />
+    <Project Path="exemplos/HelloWorldKafka/HelloWorldKafka.csproj" />
+    <Project Path="exemplos/troca-transporte/troca-transporte.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CorePulse.UnitTests/CorePulse.UnitTests.csproj" />

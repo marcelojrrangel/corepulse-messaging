@@ -1,0 +1,57 @@
+# ============================================================================
+# CorePulse - Exemplo de Troca de Transporte
+# ============================================================================
+#
+# Uso:
+#   docker compose up -d                # Sobe app + RabbitMQ + Kafka
+#   docker compose logs app              # Ver logs do app
+#   curl http://localhost:8080/pedidos   # Testar
+#
+# Para testar RabbitMQ:
+#   docker compose up -d rabbitmq
+#
+# Para testar Kafka:
+#   docker compose up -d kafka
+# ============================================================================
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: exemplos/troca-transporte/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      ASPNETCORE_URLS: http://0.0.0.0:8080
+      # Altere para "rabbitmq" ou "kafka" conforme o transporte desejado
+      TRANSPORT: kafka
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      kafka:
+        condition: service_started
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+  kafka:
+    image: apache/kafka:latest
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_MIN_INSYNC_REPLICAS: 1

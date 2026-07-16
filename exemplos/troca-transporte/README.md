@@ -27,41 +27,56 @@ cfg.UseKafkaTransport();
 
 ## Como Testar
 
-### 1. Com RabbitMQ
+### Usando Docker Compose (recomendado)
+
+O projeto inclui `docker-compose.yml` com RabbitMQ, Kafka e o app.
 
 ```bash
-# Terminal 1 - Inicie o RabbitMQ
-docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+# Sobe tudo (app + rabbitmq + kafka)
+docker compose -f exemplos/troca-transporte/docker-compose.yml up -d
 
-# Terminal 2 - Execute o exemplo
-# Edite Program.cs: deixe `var transport = "rabbitmq";`
-dotnet run
+# Testar (funciona com qualquer transporte)
+curl -X POST http://localhost:8080/pedidos \
+  -H "Content-Type: application/json" \
+  -d '{"pedidoId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","cliente":"Maria","total":199.90}'
+
+# Ver logs
+docker compose -f exemplos/troca-transporte/docker-compose.yml logs app
+
+# Para trocar o transporte, edite docker-compose.yml ou use env:
+# environment:
+#   TRANSPORT: rabbitmq   # ou kafka
 ```
 
+Saída esperada:
+```
+info: Pedido 3fa85f64-5717-4562-b3fc-2c963f66afa6 de Maria no valor R$ 199,90 recebido com sucesso!
+```
+
+### Testando Localmente (sem Docker)
+
 ```bash
-# Terminal 3 - Envie um pedido
+# Requer: Docker para o broker + dotnet run para o app
+
+# Terminal 1 - Broker
+docker run -d --name kafka -p 9092:9092 apache/kafka
+
+# Terminal 2 - App
+TRANSPORT=kafka dotnet run --project exemplos/troca-transporte
+
+# Terminal 3 - Teste
 curl -X POST http://localhost:5000/pedidos \
   -H "Content-Type: application/json" \
   -d '{"pedidoId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","cliente":"Maria","total":199.90}'
 ```
 
-Saída esperada no console:
-```
-info: Pedido 3fa85f64-5717-4562-b3fc-2c963f66afa6 de Maria no valor R$ 199,90 recebido com sucesso!
-```
+### Trocando o Transporte
 
-### 2. Com Kafka
-
-```bash
-# Terminal 1 - Inicie o Kafka
-docker run -d --name kafka -p 9092:9092 apache/kafka
-
-# Terminal 2 - Execute o exemplo
-# Edite Program.cs: deixe `var transport = "kafka";`
-dotnet run
-```
-
-O mesmo comando curl produz o mesmo resultado. Zero alterações no código além da string.
+| Método | RabbitMQ | Kafka |
+|--------|----------|-------|
+| `docker-compose.yml` | `TRANSPORT: rabbitmq` | `TRANSPORT: kafka` |
+| Variável de ambiente | `TRANSPORT=rabbitmq` | `TRANSPORT=kafka` |
+| Código (Program.cs) | `"rabbitmq"` | `"kafka"` |
 
 ## Estrutura do Projeto
 

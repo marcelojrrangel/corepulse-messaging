@@ -41,15 +41,12 @@ builder.Logging.AddFilter("CorePulse", LogLevel.Information);
  // headers, DLQ, health checks, etc.
  // =======================================================================
 
- // --- Opcao A: RabbitMQ ------------------------------------------------
- // docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+ // --- Opcao: variavel de ambiente (usado pelo docker-compose) ----------
+ // docker compose up -d  → usa o valor da env TRANSPORT
  //
- // var transport = "rabbitmq";
-
- // --- Opcao B: Kafka ---------------------------------------------------
- // docker run -d --name kafka -p 9092:9092 apache/kafka
- //
- var transport = "kafka";
+ // Valores: "rabbitmq" ou "kafka" (default: rabbitmq)
+ // =======================================================================
+ var transport = builder.Configuration["TRANSPORT"] ?? "rabbitmq";
 
  // --- Nao mexa daqui para baixo ---------------------------------------
  // O codigo abaixo funciona IDENTICAMENTE com RabbitMQ ou Kafka.
