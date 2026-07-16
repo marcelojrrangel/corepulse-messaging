@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CorePulse.Samples.HelloWorldKafka</RootNamespace>
+    <NoWarn>$(NoWarn);CA1050;CA1725;CA1848;CA1873</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.Kafka\CorePulse.Transports.Kafka.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Dashboard\CorePulse.Dashboard.csproj" />
+  </ItemGroup>
+
+</Project>

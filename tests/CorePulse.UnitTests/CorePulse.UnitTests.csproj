@@ -20,12 +20,14 @@
     <PackageReference Include="FluentAssertions" />
     <PackageReference Include="NSubstitute" />
     <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Testcontainers.Kafka" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\CorePulse.Abstractions\CorePulse.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.InMemory\CorePulse.Transports.InMemory.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\CorePulse.Transports.RabbitMQ.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.Kafka\CorePulse.Transports.Kafka.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Storage.EFCore\CorePulse.Storage.EFCore.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
   </ItemGroup>

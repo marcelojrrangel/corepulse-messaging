@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net8.0</TargetFrameworks>
+    <RootNamespace>CorePulse.Transports.Kafka</RootNamespace>
+    <IsPackable>true</IsPackable>
+    <PackageId>CorePulse.Transports.Kafka</PackageId>
+    <Description>CorePulse — transporte Apache Kafka com producer/consumer, topologia por convenção, DLQ e consumer groups.</Description>
+    <PackageTags>messaging;kafka;transport;corepulse</PackageTags>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <NoWarn>$(NoWarn);CA1510;CA1848;CA1873;CA1305;CS8601</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CorePulse.Abstractions\CorePulse.Abstractions.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Confluent.Kafka" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CorePulse.UnitTests" />
+  </ItemGroup>
+
+</Project>

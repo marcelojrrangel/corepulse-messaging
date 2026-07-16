@@ -15,5 +15,6 @@ namespace CorePulse
         None,
         InMemory,
         RabbitMQ,
+        Kafka,
     }
 }
