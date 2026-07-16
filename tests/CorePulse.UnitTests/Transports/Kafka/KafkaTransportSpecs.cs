@@ -15,9 +15,36 @@ using Xunit;
 
 namespace CorePulse.UnitTests.Transports.Kafka;
 
+public sealed class RequiresDockerFact : FactAttribute
+{
+    public RequiresDockerFact()
+    {
+        var isDockerRunning = IsDockerRunning();
+        if (!isDockerRunning)
+            Skip = "Docker is not running. Install Docker to run this test.";
+    }
+
+    private static bool IsDockerRunning()
+    {
+        try
+        {
+            using var process = new System.Diagnostics.Process();
+            process.StartInfo.FileName = "docker";
+            process.StartInfo.Arguments = "info";
+            process.StartInfo.RedirectStandardOutput = true;
+            process.StartInfo.RedirectStandardError = true;
+            process.StartInfo.UseShellExecute = false;
+            process.StartInfo.CreateNoWindow = true;
+            process.Start();
+            var exited = process.WaitForExit(3000);
+            return exited && process.ExitCode == 0;
+        }
+        catch { return false; }
+    }
+}
+
 public sealed record KafkaTestEvent(string Data) : Message, IEvent;
 
-    [Trait("RequiresDocker", "true")]
     public class KafkaTransportSpecs : IAsyncLifetime
 {
     private readonly KafkaContainer _container = new KafkaBuilder()
@@ -46,7 +73,7 @@ public sealed record KafkaTestEvent(string Data) : Message, IEvent;
         await _transport.StartAsync();
     }
 
-    [Fact]
+    [RequiresDockerFact]
     public async Task Producer_publishes_and_consumer_receives()
     {
         var planner = await _transport!.CreateTopologyPlannerAsync();
@@ -80,7 +107,7 @@ public sealed record KafkaTestEvent(string Data) : Message, IEvent;
         ((KafkaTestEvent)body).Data.Should().Be("hello-kafka");
     }
 
-    [Fact]
+    [RequiresDockerFact]
     public async Task Topology_creates_topic_and_dlq()
     {
         var planner = await _transport!.CreateTopologyPlannerAsync();

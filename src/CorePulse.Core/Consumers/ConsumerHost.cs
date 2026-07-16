@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
@@ -46,6 +48,8 @@ namespace CorePulse.Consumers
             LoggerMessage.Define(
                 LogLevel.Information, 0,
                 "ConsumerHost stopping");
+
+        private static readonly ConcurrentDictionary<Type, ConsumerReflectionCache> ReflectionCache = new();
 
         private readonly ITransport _transport;
         private readonly ConsumerRegistry _registry;
@@ -119,9 +123,10 @@ namespace CorePulse.Consumers
         {
             try
             {
-                var message = _serializer.Deserialize(
-                    delivered.Body is byte[] arr ? arr : new List<byte>(delivered.Body).ToArray(),
-                    messageType);
+                var bodyBytes = delivered.Body is byte[] arr
+                    ? arr
+                    : System.Linq.Enumerable.ToArray(delivered.Body);
+                var message = _serializer.Deserialize(bodyBytes, messageType);
                 if (message is null) return;
 
                 var messageId = Guid.TryParse(
@@ -132,11 +137,10 @@ namespace CorePulse.Consumers
                     ? CorrelationId.FromGuid(parsedCid) : CorrelationId.New();
 
                 using var scope = _scopeFactory.CreateScope();
-                var consumerInterfaceType = typeof(IConsumer<>).MakeGenericType(messageType);
-                var consumer = scope.ServiceProvider.GetRequiredService(consumerInterfaceType);
+                var cache = ReflectionCache.GetOrAdd(messageType, t => new ConsumerReflectionCache(t));
+                var consumer = scope.ServiceProvider.GetRequiredService(cache.ConsumerInterfaceType);
 
-                var contextType = typeof(ConsumeContext<>).MakeGenericType(messageType);
-                var context = Activator.CreateInstance(contextType, new object?[]
+                var context = Activator.CreateInstance(cache.ContextType, new object?[]
                 {
                     message,
                     messageId,
@@ -151,10 +155,9 @@ namespace CorePulse.Consumers
 
                 if (_pipelineFactory is not null)
                 {
-                    var pipelineType = typeof(Pipeline<>).MakeGenericType(contextType);
                     var getPipelineMethod = typeof(ConsumePipelineFactory).GetMethod("GetOrCreate")?.MakeGenericMethod(messageType);
                     var pipeline = getPipelineMethod?.Invoke(_pipelineFactory, null);
-                    var sendAsyncMethod = pipelineType.GetMethod("SendAsync");
+                    var sendAsyncMethod = typeof(Pipeline<>).MakeGenericType(cache.ContextType).GetMethod("SendAsync");
                     if (sendAsyncMethod is not null)
                         await (Task)sendAsyncMethod.Invoke(pipeline, new object?[] { context, stoppingToken })!;
                 }
@@ -171,12 +174,9 @@ namespace CorePulse.Consumers
                         }
                     }
 
-                    var consumeContextType = typeof(IConsumeContext<>).MakeGenericType(messageType);
-                    var consumeMethod = consumerInterfaceType.GetMethod("Consume",
-                        new[] { consumeContextType, typeof(CancellationToken) });
-                    if (consumeMethod is not null)
+                    if (cache.ConsumeMethod is not null)
                     {
-                        await (Task)consumeMethod.Invoke(consumer, new object?[] { context, stoppingToken })!;
+                        await (Task)cache.ConsumeMethod.Invoke(consumer, new object?[] { context, stoppingToken })!;
                     }
 
                     if (_inboxStorage is not null)
@@ -187,7 +187,7 @@ namespace CorePulse.Consumers
                     }
                 }
 
-                var isSettled = (bool)contextType.GetProperty("IsSettled")!.GetValue(context)!;
+                var isSettled = (bool)cache.ContextType.GetProperty("IsSettled")!.GetValue(context)!;
                 if (isSettled)
                 {
                     await channel.AcknowledgeAsync(delivered.Tag, stoppingToken);
@@ -215,6 +215,14 @@ namespace CorePulse.Consumers
                         cancellationToken: stoppingToken);
                 }
             }
+        }
+
+        private sealed record ConsumerReflectionCache(Type MessageType)
+        {
+            public Type ConsumerInterfaceType { get; } = typeof(IConsumer<>).MakeGenericType(MessageType);
+            public Type ContextType { get; } = typeof(ConsumeContext<>).MakeGenericType(MessageType);
+            public MethodInfo? ConsumeMethod { get; } = typeof(IConsumer<>).MakeGenericType(MessageType)
+                .GetMethod("Consume", new[] { typeof(IConsumeContext<>).MakeGenericType(MessageType), typeof(CancellationToken) });
         }
 
         public override async Task StopAsync(CancellationToken cancellationToken)
