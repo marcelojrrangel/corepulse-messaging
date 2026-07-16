@@ -72,11 +72,23 @@ curl -X POST http://localhost:5000/pedidos \
 
 ### Trocando o Transporte
 
-| Método | RabbitMQ | Kafka |
-|--------|----------|-------|
-| `docker-compose.yml` | `TRANSPORT: rabbitmq` | `TRANSPORT: kafka` |
-| Variável de ambiente | `TRANSPORT=rabbitmq` | `TRANSPORT=kafka` |
-| Código (Program.cs) | `"rabbitmq"` | `"kafka"` |
+| Método | RabbitMQ | Kafka | Azure Service Bus |
+|--------|----------|-------|-------------------|
+| `docker-compose.yml` | `TRANSPORT: rabbitmq` | `TRANSPORT: kafka` | `TRANSPORT: azuresb` |
+| Variável de ambiente | `TRANSPORT=rabbitmq` | `TRANSPORT=kafka` | `TRANSPORT=azuresb` |
+| Código (Program.cs) | `"rabbitmq"` | `"kafka"` | `"azuresb"` |
+
+### Testando com Azure Service Bus Emulator
+
+```bash
+# O docker-compose ja inclui o emulator (azure-sb)
+# Basta alterar a env TRANSPORT e reiniciar
+
+# docker-compose.yml:
+#   TRANSPORT: azuresb
+
+docker compose -f exemplos/troca-transporte/docker-compose.yml up -d
+```
 
 ## Estrutura do Projeto
 
