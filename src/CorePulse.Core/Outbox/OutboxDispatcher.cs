@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
@@ -39,10 +40,13 @@ namespace CorePulse.Outbox
         private sealed class PublishContextImpl<T> : IPublishContext<T>
             where T : Message
         {
+            private readonly Dictionary<string, string> _extraHeaders = new();
+            private Headers _headers;
+
             public T Message { get; }
             public MessageId MessageId { get; }
             public CorrelationId CorrelationId { get; }
-            public Headers Headers { get; }
+            public Headers Headers => _headers;
             public EndpointSpec Endpoint { get; }
             public EndpointSpec Destination { get; }
             public CancellationToken CancellationToken { get; }
@@ -50,7 +54,7 @@ namespace CorePulse.Outbox
             public PublishContextImpl(T message, Headers headers, string endpointName)
             {
                 Message = message;
-                Headers = headers;
+                _headers = headers;
                 Destination = new EndpointSpec { Name = endpointName, Kind = EndpointKind.Event, Persistent = true };
                 Endpoint = Destination;
                 MessageId = MessageId.FromGuid(Guid.Parse(
@@ -59,7 +63,17 @@ namespace CorePulse.Outbox
                     headers.GetOrNull(HeaderNames.CorrelationId) ?? Guid.NewGuid().ToString()));
             }
 
-            public void SetHeader(string key, string value) { }
+            public void SetHeader(string key, string value)
+            {
+                _extraHeaders[key] = value;
+                if (_extraHeaders.Count > 0)
+                {
+                    var all = new Dictionary<string, string>(StringComparer.Ordinal);
+                    foreach (var k in _headers.Keys) all[k] = _headers.GetOrNull(k)!;
+                    foreach (var (k, v) in _extraHeaders) all[k] = v;
+                    _headers = Headers.FromDictionary(all);
+                }
+            }
         }
     }
 }

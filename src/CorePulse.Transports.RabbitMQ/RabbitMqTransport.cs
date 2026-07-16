@@ -28,6 +28,7 @@ public sealed class RabbitMqTransport : ITransport, IAsyncDisposable
     private readonly ILoggerFactory _loggerFactory;
 
     private IConnection? _connection;
+    private IProducer? _cachedProducer;
     private bool _started;
 
     public RabbitMqTransport(
@@ -73,9 +74,12 @@ public sealed class RabbitMqTransport : ITransport, IAsyncDisposable
     public Task<IProducer> CreateProducerAsync(CancellationToken cancellationToken = default)
     {
         EnsureStarted();
-        var producerLogger = _loggerFactory.CreateLogger<RabbitMqProducer>();
-        var producer = new RabbitMqProducer(_connection!, _options, _naming, _serializer, producerLogger);
-        return Task.FromResult<IProducer>(producer);
+        if (_cachedProducer is null)
+        {
+            var producerLogger = _loggerFactory.CreateLogger<RabbitMqProducer>();
+            _cachedProducer = new RabbitMqProducer(_connection!, _options, _naming, _serializer, producerLogger);
+        }
+        return Task.FromResult(_cachedProducer);
     }
 
     public Task<IConsumerChannel> CreateConsumerAsync(EndpointSpec endpoint, CancellationToken cancellationToken = default)
