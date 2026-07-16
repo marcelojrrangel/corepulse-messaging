@@ -1,8 +1,10 @@
 using System;
+using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Confluent.Kafka;
+using Confluent.Kafka.Admin;
 using CorePulse.Events;
 using CorePulse.Transports;
 using Microsoft.Extensions.Logging;
@@ -22,6 +24,9 @@ namespace CorePulse.Transports.Kafka
         private Task? _consumeLoop;
         private CancellationTokenSource? _cts;
 
+        private readonly KafkaOptions _options;
+        private readonly KafkaConnectionManager _connectionManager;
+
         public KafkaConsumerChannel(
             KafkaConnectionManager connectionManager,
             EndpointSpec endpoint,
@@ -29,22 +34,56 @@ namespace CorePulse.Transports.Kafka
             KafkaOptions options,
             ILogger<KafkaConsumerChannel> logger)
         {
+            _connectionManager = connectionManager ?? throw new ArgumentNullException(nameof(connectionManager));
+            _options = options ?? throw new ArgumentNullException(nameof(options));
             Endpoint = endpoint ?? throw new ArgumentNullException(nameof(endpoint));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _topic = naming.TopicName(endpoint.Name);
 
             var consumerConfig = connectionManager.CreateConsumerConfig(options.ConsumerGroupId);
             _consumer = new ConsumerBuilder<Ignore, byte[]>(consumerConfig).Build();
-            _consumer.Subscribe(_topic);
         }
 
-        public Task StartAsync(CancellationToken cancellationToken = default)
+        public async Task StartAsync(CancellationToken cancellationToken = default)
         {
-            if (_running) return Task.CompletedTask;
+            if (_running) return;
+            await EnsureTopicAsync(cancellationToken);
+            _consumer.Subscribe(_topic);
             _running = true;
             _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             _consumeLoop = Task.Run(() => ConsumeLoopAsync(_cts.Token), cancellationToken);
-            return Task.CompletedTask;
+        }
+
+        private async Task EnsureTopicAsync(CancellationToken ct)
+        {
+            try
+            {
+                using var admin = _connectionManager.AdminClient;
+                var metadata = admin.GetMetadata(_topic, TimeSpan.FromSeconds(5));
+                var exists = metadata.Topics.Any(t =>
+                    t.Topic == _topic && t.Error.Code == ErrorCode.NoError);
+                if (exists) return;
+            }
+            catch { }
+
+            try
+            {
+                using var admin = _connectionManager.AdminClient;
+                await admin.CreateTopicsAsync(new[]
+                {
+                    new Confluent.Kafka.Admin.TopicSpecification
+                    {
+                        Name = _topic,
+                        NumPartitions = _options.TopicNumPartitions ?? 1,
+                        ReplicationFactor = _options.TopicReplicationFactor ?? 1,
+                    }
+                });
+                _logger.LogInformation("Created topic {Topic} for consumer", _topic);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not create topic {Topic}", _topic);
+            }
         }
 
         public async Task StopAsync(CancellationToken cancellationToken = default)
@@ -84,6 +123,7 @@ namespace CorePulse.Transports.Kafka
 
         private async Task ConsumeLoopAsync(CancellationToken ct)
         {
+            var retryDelay = TimeSpan.FromSeconds(5);
             while (!ct.IsCancellationRequested)
             {
                 try
@@ -110,6 +150,7 @@ namespace CorePulse.Transports.Kafka
                         endpoint: endpoint);
 
                     await OnMessage.InvokeAsync(delivered);
+                    retryDelay = TimeSpan.FromSeconds(1);
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
@@ -117,7 +158,8 @@ namespace CorePulse.Transports.Kafka
                 }
                 catch (ConsumeException ex)
                 {
-                    _logger.LogError(ex, "Kafka consume error on topic {Topic}", _topic);
+                    _logger.LogError(ex, "Kafka consume error on topic {Topic}, retrying in {Delay}s", _topic, retryDelay.TotalSeconds);
+                    try { await Task.Delay(retryDelay, ct); } catch { break; }
                 }
             }
         }
