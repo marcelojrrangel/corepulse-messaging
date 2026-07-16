@@ -80,13 +80,20 @@ curl -X POST http://localhost:5000/pedidos \
 
 ### Testando com Azure Service Bus Emulator
 
-O emulator requer SQL Server. O `docker-compose.yml` inclui o serviço `azure-sb`.
+O docker-compose inclui SQL Server + emulator prontos:
 
 ```bash
-# docker-compose.yml:
+# Edite docker-compose.yml:
 #   TRANSPORT: azuresb
 
-docker compose -f exemplos/troca-transporte/docker-compose.yml up -d app
+docker compose -f exemplos/troca-transporte/docker-compose.yml up -d
+```
+
+Aguarde ~2min (SQL Server + emulator demoram para iniciar).
+
+```bash
+curl -X POST http://localhost:8080/pedidos -H "Content-Type: application/json" \
+  -d '{"pedidoId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","cliente":"Maria","total":199.90}'
 ```
 
 **Alternativa:** Testar diretamente contra Azure SB na nuvem:

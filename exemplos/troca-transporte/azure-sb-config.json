@@ -3,12 +3,61 @@
     "Namespaces": [
       {
         "Name": "cp",
-        "Queues": [],
-        "Topics": []
+        "Queues": [
+          {
+            "Name": "pedido-criado",
+            "Properties": {
+              "LockDuration": "PT30S",
+              "MaxSizeInMegabytes": 1024,
+              "RequiresDuplicateDetection": false,
+              "RequiresSession": false,
+              "DefaultMessageTimeToLive": "P14D",
+              "DeadLetteringOnMessageExpiration": false,
+              "EnableDeadLetteringOnMessageExpiration": false,
+              "DuplicateDetectionHistoryTimeWindow": "PT10M",
+              "MaxDeliveryCount": 10,
+              "EnableBatchedOperations": true,
+              "AutoDeleteOnIdle": "P14D",
+              "EnablePartitioning": false
+            }
+          }
+        ],
+        "Topics": [
+          {
+            "Name": "pedido-criado",
+            "Properties": {
+              "DefaultMessageTimeToLive": "P14D",
+              "MaxSizeInMegabytes": 1024,
+              "RequiresDuplicateDetection": false,
+              "DuplicateDetectionHistoryTimeWindow": "PT10M",
+              "EnableBatchedOperations": true,
+              "AutoDeleteOnIdle": "P14D",
+              "EnablePartitioning": false,
+              "SupportOrdering": false
+            },
+            "Subscriptions": [
+              {
+                "Name": "default",
+                "Properties": {
+                  "LockDuration": "PT30S",
+                  "RequiresSession": false,
+                  "DefaultMessageTimeToLive": "P14D",
+                  "DeadLetteringOnMessageExpiration": false,
+                  "MaxDeliveryCount": 10,
+                  "EnableBatchedOperations": true,
+                  "AutoDeleteOnIdle": "P14D"
+                }
+              }
+            ]
+          }
+        ]
       }
     ],
     "Logging": {
       "Type": "File"
+    },
+    "SqlServer": {
+      "ConnectionString": "Server=mssql;Database=AzureServiceBusEmulator;User Id=sa;Password=CorePulse@2026!;TrustServerCertificate=true;"
     }
   }
 }

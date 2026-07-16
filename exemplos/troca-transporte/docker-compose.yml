@@ -86,5 +86,23 @@ services:
       - "5672:5672"
     environment:
       ACCEPT_EULA: Y
+      SQL_SERVER_CONNECTION_STRING: "Server=mssql;Database=AzureServiceBusEmulator;User Id=sa;Password=CorePulse@2026!;TrustServerCertificate=true;"
     volumes:
       - ./azure-sb-config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
+    depends_on:
+      mssql:
+        condition: service_healthy
+
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    ports:
+      - "1433:1433"
+    environment:
+      ACCEPT_EULA: Y
+      MSSQL_SA_PASSWORD: "CorePulse@2026!"
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "CorePulse@2026!" -C -Q "SELECT 1"
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
