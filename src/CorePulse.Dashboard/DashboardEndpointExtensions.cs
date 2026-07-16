@@ -7,6 +7,7 @@ using CorePulse.Outbox;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace CorePulse.Dashboard
 {
@@ -15,6 +16,16 @@ namespace CorePulse.Dashboard
         public static IEndpointConventionBuilder MapCorePulseDashboard(this IEndpointRouteBuilder endpoints)
         {
             var group = endpoints.MapGroup("/corepulse");
+
+            group.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+            {
+                Predicate = _ => true
+            });
+
+            group.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+            {
+                Predicate = check => check.Name == "self"
+            });
 
             group.MapGet("/health", async context =>
             {
