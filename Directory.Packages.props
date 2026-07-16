@@ -62,6 +62,7 @@
     <PackageVersion Include="StackExchange.Redis" Version="2.8.24" />
     <PackageVersion Include="Confluent.Kafka" Version="2.6.1" />
     <PackageVersion Include="Azure.Messaging.ServiceBus" Version="7.19.0" />
+    <PackageVersion Include="BenchmarkDotNet" Version="0.14.0" />
 
     <!-- UI / CLI -->
     <PackageVersion Include="Spectre.Console" Version="0.50.0" />
