@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -79,30 +80,56 @@ namespace CorePulse.Dashboard
             {
                 var config = context.RequestServices.GetService(typeof(CorePulseConfig)) as CorePulseConfig;
                 var storage = context.RequestServices.GetService(typeof(IOutboxStorage)) as IOutboxStorage;
+                var health = context.RequestServices.GetService(typeof(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService)) as Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService;
                 var pendingCount = 0;
                 if (storage is not null)
                 {
                     var pending = await storage.LeaseAsync(1, context.RequestAborted);
                     pendingCount = pending.Count;
                 }
+
+                var healthResult = health is not null ? await health.CheckHealthAsync() : null;
+
                 var html = new StringBuilder();
                 html.AppendLine("""
                 <!DOCTYPE html>
                 <html><head><title>CorePulse Dashboard</title>
+                <meta http-equiv="refresh" content="10">
                 <style>body{font-family:sans-serif;margin:2em;background:#f5f5f5}
                 .card{background:#fff;border-radius:8px;padding:1.5em;margin:1em 0;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-                h1{color:#333}table{width:100%;border-collapse:collapse}
+                .card-header{font-size:1.2em;font-weight:bold;margin-bottom:1em}
+                h1{color:#333}h2{color:#555;font-size:1.1em}
+                table{width:100%;border-collapse:collapse}
                 td,th{padding:.5em;text-align:left;border-bottom:1px solid #ddd}
-                .ok{color:green}.warn{color:orange}</style></head><body>
-                <h1>CorePulse Dashboard</h1>
+                .healthy{color:green}.degraded{color:orange}.unhealthy{color:red}
+                .badge{display:inline-block;padding:.2em .6em;border-radius:4px;color:#fff;font-size:.85em}
+                .badge-green{background:#28a745}.badge-red{background:#dc3545}.badge-orange{background:#fd7e14}
+                </style></head><body>
+                <h1>CorePulse Dashboard <small style="font-size:.5em;color:#999">auto-refresh 10s</small></h1>
                 """);
-                html.AppendLine("<div class='card'><h2>Status</h2><table>");
+
+                html.AppendLine("<div class='card'>");
+                html.AppendLine("<div class='card-header'>System Status</div><table>");
                 html.AppendLine($"<tr><td>Service</td><td>CorePulse</td></tr>");
                 html.AppendLine($"<tr><td>Version</td><td>1.0.0-preview.1</td></tr>");
                 html.AppendLine($"<tr><td>Transport</td><td>{(config?.TransportType.ToString() ?? "unknown")}</td></tr>");
-                html.AppendLine($"<tr><td>Outbox</td><td>{(config?.IsOutboxEnabled == true ? $"<span class='ok'>enabled</span> ({pendingCount} pending)" : "<span class='warn'>disabled</span>")}</td></tr>");
-                html.AppendLine($"<tr><td>Inbox</td><td>{(config?.IsInboxEnabled == true ? "<span class='ok'>enabled</span>" : "<span class='warn'>disabled</span>")}</td></tr>");
-                html.AppendLine("</table></div></body></html>");
+                html.AppendLine($"<tr><td>Outbox</td><td>{(config?.IsOutboxEnabled == true ? $"<span class='badge badge-green'>enabled</span> ({pendingCount} pending)" : "<span class='badge badge-orange'>disabled</span>")}</td></tr>");
+                html.AppendLine($"<tr><td>Inbox</td><td>{(config?.IsInboxEnabled == true ? "<span class='badge badge-green'>enabled</span>" : "<span class='badge badge-orange'>disabled</span>")}</td></tr>");
+                html.AppendLine("</table></div>");
+
+                if (healthResult is not null)
+                {
+                    html.AppendLine("<div class='card'>");
+                    html.AppendLine($"<div class='card-header'>Health <span class='{healthResult.Status.ToString().ToLowerInvariant()}'>({healthResult.Status})</span></div><table>");
+                    foreach (var entry in healthResult.Entries)
+                    {
+                        var statusClass = entry.Value.Status.ToString().ToLowerInvariant();
+                        html.AppendLine($"<tr><td>{entry.Key}</td><td><span class='{statusClass}'>{entry.Value.Status}</span></td><td>{entry.Value.Description ?? string.Empty}</td></tr>");
+                    }
+                    html.AppendLine("</table></div>");
+                }
+
+                html.AppendLine("</body></html>");
                 context.Response.ContentType = "text/html; charset=utf-8";
                 await context.Response.WriteAsync(html.ToString());
             });
