@@ -25,10 +25,15 @@ services:
       ASPNETCORE_URLS: http://0.0.0.0:8080
       # Altere para "rabbitmq" ou "kafka" conforme o transporte desejado
       TRANSPORT: kafka
+      # Enderecos dos brokers dentro da rede Docker
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      RABBITMQ_HOST: rabbitmq
     depends_on:
       rabbitmq:
         condition: service_healthy
       kafka:
+        condition: service_started
+      zookeeper:
         condition: service_started
     restart: unless-stopped
 
@@ -44,7 +49,7 @@ services:
       retries: 5
 
   kafka:
-    image: apache/kafka:latest
+    image: confluentinc/cp-kafka:7.7.0
     ports:
       - "9092:9092"
     environment:
@@ -55,3 +60,12 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_MIN_INSYNC_REPLICAS: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+    depends_on:
+      - zookeeper
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.7.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000

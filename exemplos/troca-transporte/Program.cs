@@ -55,14 +55,17 @@ builder.Logging.AddFilter("CorePulse", LogLevel.Information);
 
  builder.Services.AddCorePulse(cfg =>
  {
+     var kafkaBootstrap = builder.Configuration["KAFKA_BOOTSTRAP_SERVERS"] ?? "localhost:9092";
+     var rabbitHost = builder.Configuration["RABBITMQ_HOST"] ?? "localhost";
+
      // --- Configuracao do transporte -----------------------------------
      // Esta e a UNICA linha que muda entre RabbitMQ e Kafka.
      // O resto do codigo (mensagens, consumers, endpoints) e IDENTICO.
      // ===================================================================
      if (transport == "rabbitmq")
-         cfg.UseRabbitMqTransport();  // <-- RabbitMQ (comente se for Kafka)
+         cfg.UseRabbitMqTransport(o => o.Connections[0].Host = rabbitHost);
      else
-         cfg.UseKafkaTransport();     // <-- Kafka (comente se for RabbitMQ)
+         cfg.UseKafkaTransport(o => o.BootstrapServers = kafkaBootstrap);
 
      // --- Consumer ------------------------------------------------------
      // Registra o consumer para processar PedidoCriado.
