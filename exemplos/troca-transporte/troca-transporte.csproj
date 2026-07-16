@@ -14,6 +14,7 @@
       1. CorePulse.Core (framework principal + DI)
       2. CorePulse.Transports.RabbitMQ (se for usar RabbitMQ)
       3. CorePulse.Transports.Kafka (se for usar Kafka)
+      4. CorePulse.Transports.AzureServiceBus (se for usar Azure SB)
 
     Nao precisa de mais nada. O CorePulse cuida do resto.
     =========================================================================
@@ -22,6 +23,7 @@
     <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\CorePulse.Transports.RabbitMQ.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.Kafka\CorePulse.Transports.Kafka.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.AzureServiceBus\CorePulse.Transports.AzureServiceBus.csproj" />
   </ItemGroup>
 
 </Project>
