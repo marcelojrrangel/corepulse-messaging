@@ -1,0 +1,135 @@
+// ============================================================================
+// Exemplo: Trocando de Transporte com CorePulse
+// ============================================================================
+// 
+// Este arquivo mostra como é simples alternar entre RabbitMQ e Kafka
+// no CorePulse. A ÚNICA linha que muda é a chamada de transporte.
+// 
+// == RabbitMQ (linha 26 descomentada) ==
+//   ...cfg.UseRabbitMqTransport()...
+//   Requer: docker run -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+//
+// == Kafka (linha 29 descomentada, linha 26 comentada) ==
+//   ...cfg.UseKafkaTransport()...
+//   Requer: docker run -p 9092:9092 apache/kafka
+//
+// TODO: Para testar:
+//   1. Escolha um transporte (descomente a linha correspondente)
+//   2. Inicie o broker com Docker
+//   3. dotnet run
+//   4. curl -X POST http://localhost:5000/pedidos -H "Content-Type: application/json" \
+//        -d '{"pedidoId":"3fa85f64-5717-4562-b3fc-2c963f66afa6","cliente":"Maria","total":199.90}'
+// ============================================================================
+
+using CorePulse;
+using CorePulse.Consumers;
+using CorePulse.Context;
+using CorePulse.Contracts;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Logging.AddConsole();
+builder.Logging.AddFilter("CorePulse", LogLevel.Information);
+
+// =======================================================================
+ // PASSO 1: Configure o CorePulse com o transporte desejado
+ // =======================================================================
+ // A VARIAVEL `transport` abaixo é a UNICA coisa que voce precisa mudar
+ // para trocar de RabbitMQ para Kafka (ou vice-versa).
+ //
+ // CorePulse cuida de todo o resto: topologia, consumo, serializacao,
+ // headers, DLQ, health checks, etc.
+ // =======================================================================
+
+ // --- Opcao A: RabbitMQ ------------------------------------------------
+ // docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+ //
+ // var transport = "rabbitmq";
+
+ // --- Opcao B: Kafka ---------------------------------------------------
+ // docker run -d --name kafka -p 9092:9092 apache/kafka
+ //
+ var transport = "kafka";
+
+ // --- Nao mexa daqui para baixo ---------------------------------------
+ // O codigo abaixo funciona IDENTICAMENTE com RabbitMQ ou Kafka.
+ // A unica diferenca e a string `transport` acima.
+ // =======================================================================
+
+ builder.Services.AddCorePulse(cfg =>
+ {
+     // --- Configuracao do transporte -----------------------------------
+     // Esta e a UNICA linha que muda entre RabbitMQ e Kafka.
+     // O resto do codigo (mensagens, consumers, endpoints) e IDENTICO.
+     // ===================================================================
+     if (transport == "rabbitmq")
+         cfg.UseRabbitMqTransport();  // <-- RabbitMQ (comente se for Kafka)
+     else
+         cfg.UseKafkaTransport();     // <-- Kafka (comente se for RabbitMQ)
+
+     // --- Consumer ------------------------------------------------------
+     // Registra o consumer para processar PedidoCriado.
+     // Funciona igual nos dois transportes.
+     // ===================================================================
+     cfg.AddConsumer<PedidoConsumer, PedidoCriado>("pedidos");
+ });
+
+ var app = builder.Build();
+
+ // =======================================================================
+ // PASSO 2: Endpoint HTTP que publica a mensagem
+ // =======================================================================
+ // Nao importa se o transporte e RabbitMQ ou Kafka — voce chama
+ // sempre `IMessageBus.Publish()` e o CorePulse roteia corretamente.
+ // =======================================================================
+
+ app.MapPost("/pedidos", async (PedidoCriado cmd, IMessageBus bus) =>
+ {
+     await bus.Publish(cmd);
+     return Results.Accepted();
+ });
+
+ app.Run();
+
+// ============================================================================
+// PASSO 3: Defina a mensagem e o consumer
+// ============================================================================
+// Estes tipos sao 100% independentes do transporte escolhido.
+// A mesma mensagem e o mesmo consumer funcionam com RabbitMQ, Kafka
+// ou InMemory sem alteracao.
+// ============================================================================
+
+/// <summary>
+/// Mensagem de exemplo: representa um pedido criado.
+/// Herda de <see cref="Message"/> e implementa <see cref="IEvent"/>.
+/// </summary>
+public sealed record PedidoCriado(
+    Guid PedidoId,     // Identificador unico do pedido
+    string Cliente,    // Nome do cliente
+    decimal Total      // Valor total do pedido
+) : Message, IEvent;
+
+/// <summary>
+/// Consumer que processa PedidoCriado.
+/// O mesmo consumer funciona com RabbitMQ, Kafka ou InMemory.
+/// </summary>
+public sealed class PedidoConsumer : IConsumer<PedidoCriado>
+{
+    private readonly ILogger<PedidoConsumer> _logger;
+
+    public PedidoConsumer(ILogger<PedidoConsumer> logger) => _logger = logger;
+
+    public Task Consume(IConsumeContext<PedidoCriado> context, CancellationToken cancellationToken)
+    {
+        // Esta mensagem chegou via RabbitMQ OU Kafka — voce nao precisa saber qual.
+        // O CorePulse abstrai o transporte completamente.
+        Log.PedidoRecebido(_logger, context.Message.PedidoId, context.Message.Cliente, context.Message.Total);
+        return Task.CompletedTask;
+    }
+}
+
+internal static partial class Log
+{
+    [LoggerMessage(LogLevel.Information, "Pedido {PedidoId} de {Cliente} no valor {Total} recebido com sucesso!")]
+    internal static partial void PedidoRecebido(ILogger logger, Guid PedidoId, string Cliente, decimal Total);
+}

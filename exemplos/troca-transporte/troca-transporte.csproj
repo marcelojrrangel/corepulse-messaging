@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CorePulse.Exemplos.TrocaTransporte</RootNamespace>
+    <NoWarn>$(NoWarn);CA1050;CA1848</NoWarn>
+  </PropertyGroup>
+
+  <!--
+    =========================================================================
+    Dependencias: voce so precisa referenciar:
+      1. CorePulse.Core (framework principal + DI)
+      2. CorePulse.Transports.RabbitMQ (se for usar RabbitMQ)
+      3. CorePulse.Transports.Kafka (se for usar Kafka)
+
+    Nao precisa de mais nada. O CorePulse cuida do resto.
+    =========================================================================
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\CorePulse.Transports.RabbitMQ.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.Kafka\CorePulse.Transports.Kafka.csproj" />
+  </ItemGroup>
+
+</Project>
