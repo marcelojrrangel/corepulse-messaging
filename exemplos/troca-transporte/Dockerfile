@@ -15,6 +15,7 @@ COPY src/CorePulse.Abstractions/ src/CorePulse.Abstractions/
 COPY src/CorePulse.Core/ src/CorePulse.Core/
 COPY src/CorePulse.Transports.RabbitMQ/ src/CorePulse.Transports.RabbitMQ/
 COPY src/CorePulse.Transports.Kafka/ src/CorePulse.Transports.Kafka/
+COPY src/CorePulse.Transports.AzureServiceBus/ src/CorePulse.Transports.AzureServiceBus/
 COPY exemplos/troca-transporte/ exemplos/troca-transporte/
 
 RUN dotnet restore exemplos/troca-transporte/troca-transporte.csproj

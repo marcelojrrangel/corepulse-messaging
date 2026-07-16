@@ -57,15 +57,18 @@ builder.Logging.AddFilter("CorePulse", LogLevel.Information);
  {
      var kafkaBootstrap = builder.Configuration["KAFKA_BOOTSTRAP_SERVERS"] ?? "localhost:9092";
      var rabbitHost = builder.Configuration["RABBITMQ_HOST"] ?? "localhost";
+     var azureSbConnectionString = builder.Configuration["AZURE_SB_CONNECTION_STRING"]
+         ?? "Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;";
 
      // --- Configuracao do transporte -----------------------------------
-     // Esta e a UNICA linha que muda entre RabbitMQ e Kafka.
-     // O resto do codigo (mensagens, consumers, endpoints) e IDENTICO.
+     // Esta e a UNICA linha que muda. O resto e IDENTICO.
      // ===================================================================
      if (transport == "rabbitmq")
          cfg.UseRabbitMqTransport(o => o.Connections[0].Host = rabbitHost);
-     else
+     else if (transport == "kafka")
          cfg.UseKafkaTransport(o => o.BootstrapServers = kafkaBootstrap);
+     else
+         cfg.UseAzureServiceBusTransport(o => o.ConnectionString = azureSbConnectionString);
 
      // --- Consumer ------------------------------------------------------
      // Registra o consumer para processar PedidoCriado.
