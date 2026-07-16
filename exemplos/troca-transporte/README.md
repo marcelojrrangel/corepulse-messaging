@@ -80,14 +80,21 @@ curl -X POST http://localhost:5000/pedidos \
 
 ### Testando com Azure Service Bus Emulator
 
-```bash
-# O docker-compose ja inclui o emulator (azure-sb)
-# Basta alterar a env TRANSPORT e reiniciar
+O emulator requer SQL Server. O `docker-compose.yml` inclui o serviço `azure-sb`.
 
+```bash
 # docker-compose.yml:
 #   TRANSPORT: azuresb
 
-docker compose -f exemplos/troca-transporte/docker-compose.yml up -d
+docker compose -f exemplos/troca-transporte/docker-compose.yml up -d app
+```
+
+**Alternativa:** Testar diretamente contra Azure SB na nuvem:
+
+```bash
+$env:TRANSPORT="azuresb"
+$env:AZURE_SB_CONNECTION_STRING="Endpoint=sb://seunamespace.servicebus.windows.net;..."
+dotnet run --project exemplos/troca-transporte
 ```
 
 ## Estrutura do Projeto
