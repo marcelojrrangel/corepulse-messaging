@@ -56,33 +56,33 @@ namespace CorePulse.Transports.Kafka
 
         private async Task EnsureTopicAsync(CancellationToken ct)
         {
-            try
+            for (var attempt = 0; attempt < 5; attempt++)
             {
-                using var admin = _connectionManager.AdminClient;
-                var metadata = admin.GetMetadata(_topic, TimeSpan.FromSeconds(5));
-                var exists = metadata.Topics.Any(t =>
-                    t.Topic == _topic && t.Error.Code == ErrorCode.NoError);
-                if (exists) return;
-            }
-            catch { }
-
-            try
-            {
-                using var admin = _connectionManager.AdminClient;
-                await admin.CreateTopicsAsync(new[]
+                try
                 {
-                    new Confluent.Kafka.Admin.TopicSpecification
+                    using var admin = _connectionManager.CreateAdminClient();
+                    await admin.CreateTopicsAsync(new[]
                     {
-                        Name = _topic,
-                        NumPartitions = _options.TopicNumPartitions ?? 1,
-                        ReplicationFactor = _options.TopicReplicationFactor ?? 1,
-                    }
-                });
-                _logger.LogInformation("Created topic {Topic} for consumer", _topic);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Could not create topic {Topic}", _topic);
+                        new TopicSpecification
+                        {
+                            Name = _topic,
+                            NumPartitions = _options.TopicNumPartitions ?? 1,
+                            ReplicationFactor = _options.TopicReplicationFactor ?? 1,
+                        }
+                    }, new CreateTopicsOptions { RequestTimeout = TimeSpan.FromSeconds(10) });
+                    _logger.LogInformation("Created/verified topic {Topic}", _topic);
+                    return;
+                }
+                catch (CreateTopicsException ex) when (ex.Results.Any(r => r.Error.Code == ErrorCode.TopicAlreadyExists))
+                {
+                    _logger.LogDebug("Topic {Topic} already exists", _topic);
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Failed to create topic {Topic}, attempt {Attempt}/5", _topic, attempt + 1);
+                    await Task.Delay(TimeSpan.FromSeconds(2), ct);
+                }
             }
         }
 

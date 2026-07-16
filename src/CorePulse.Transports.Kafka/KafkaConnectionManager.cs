@@ -6,24 +6,22 @@ using Microsoft.Extensions.Logging;
 
 namespace CorePulse.Transports.Kafka
 {
-    public sealed class KafkaConnectionManager : IDisposable
+    public sealed class KafkaConnectionManager
     {
         private readonly KafkaOptions _options;
         private readonly ILogger<KafkaConnectionManager> _logger;
-        private readonly Lazy<IAdminClient> _adminClient;
 
         public KafkaConnectionManager(KafkaOptions options, ILogger<KafkaConnectionManager> logger)
         {
             _options = options ?? throw new ArgumentNullException(nameof(options));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
-            _adminClient = new Lazy<IAdminClient>(() =>
-            {
-                var config = new AdminClientConfig { BootstrapServers = _options.BootstrapServers };
-                return new AdminClientBuilder(config).Build();
-            });
         }
 
-        public IAdminClient AdminClient => _adminClient.Value;
+        public IAdminClient CreateAdminClient()
+        {
+            var config = new AdminClientConfig { BootstrapServers = _options.BootstrapServers };
+            return new AdminClientBuilder(config).Build();
+        }
 
         public ProducerConfig CreateProducerConfig()
         {
@@ -47,13 +45,9 @@ namespace CorePulse.Transports.Kafka
                 AutoOffsetReset = (AutoOffsetReset)_options.AutoOffsetReset,
                 MaxPollIntervalMs = _options.MaxPollIntervalMs,
                 SessionTimeoutMs = _options.SessionTimeoutMs,
+                AllowAutoCreateTopics = true,
             };
         }
 
-        public void Dispose()
-        {
-            if (_adminClient.IsValueCreated)
-                _adminClient.Value.Dispose();
-        }
     }
 }

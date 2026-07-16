@@ -71,7 +71,7 @@ builder.Logging.AddFilter("CorePulse", LogLevel.Information);
      // Registra o consumer para processar PedidoCriado.
      // Funciona igual nos dois transportes.
      // ===================================================================
-     cfg.AddConsumer<PedidoConsumer, PedidoCriado>("pedidos");
+     cfg.AddConsumer<PedidoConsumer, PedidoCriado>("pedido-criado");
  });
 
  var app = builder.Build();
@@ -124,6 +124,12 @@ public sealed class PedidoConsumer : IConsumer<PedidoCriado>
         // Esta mensagem chegou via RabbitMQ OU Kafka — voce nao precisa saber qual.
         // O CorePulse abstrai o transporte completamente.
         Log.PedidoRecebido(_logger, context.Message.PedidoId, context.Message.Cliente, context.Message.Total);
+
+        // IMPORTANTE: Acknowledge() informa ao CorePulse que a mensagem foi
+        // processada com sucesso. Sem isso, o framework entende que houve
+        // falha e faz Nack (retry ou DLQ).
+        context.Acknowledge();
+
         return Task.CompletedTask;
     }
 }

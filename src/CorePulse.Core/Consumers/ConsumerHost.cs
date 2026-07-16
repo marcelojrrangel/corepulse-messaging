@@ -94,6 +94,7 @@ namespace CorePulse.Consumers
                 };
 
                 var channel = await _transport.CreateConsumerAsync(spec, stoppingToken);
+                await channel.StartAsync(stoppingToken);
 
                 channel.OnMessage.AddHandler(delivered =>
                     HandleMessageAsync(delivered, reg.MessageType, channel, stoppingToken));
@@ -157,7 +158,8 @@ namespace CorePulse.Consumers
                 {
                     var getPipelineMethod = typeof(ConsumePipelineFactory).GetMethod("GetOrCreate")?.MakeGenericMethod(messageType);
                     var pipeline = getPipelineMethod?.Invoke(_pipelineFactory, null);
-                    var sendAsyncMethod = typeof(Pipeline<>).MakeGenericType(cache.ContextType).GetMethod("SendAsync");
+                    var consumeInterfaceType = typeof(IConsumeContext<>).MakeGenericType(messageType);
+                    var sendAsyncMethod = typeof(Pipeline<>).MakeGenericType(consumeInterfaceType).GetMethod("SendAsync");
                     if (sendAsyncMethod is not null)
                         await (Task)sendAsyncMethod.Invoke(pipeline, new object?[] { context, stoppingToken })!;
                 }

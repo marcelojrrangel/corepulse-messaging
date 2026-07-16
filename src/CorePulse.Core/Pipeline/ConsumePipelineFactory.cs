@@ -51,7 +51,11 @@ namespace CorePulse.Pipeline
             if (rlFilter is not null) builder.Use(rlFilter);
 
             var dlqFilter = _serviceProvider.GetService<DlqFilter<TMessage>>();
-            if (dlqFilter is not null) builder.UseTerminal(dlqFilter);
+            if (dlqFilter is not null) builder.Use(dlqFilter);
+
+            // Terminal filter: invoca o IConsumer<TMessage>.Consume()
+            var invokerFilter = new ConsumerInvokerFilter<TMessage>(_serviceProvider.GetRequiredService<IServiceScopeFactory>());
+            builder.UseTerminal(invokerFilter);
 
             return builder.Build();
         }

@@ -13,7 +13,7 @@ namespace CorePulse.Transports.Kafka
         public int MaxPollIntervalMs { get; set; } = 300000;
         public int SessionTimeoutMs { get; set; } = 45000;
         public bool EnableAutoCommit { get; set; }
-        public int AutoOffsetReset { get; set; } = 1;
+        public int AutoOffsetReset { get; set; }
         public int? TopicNumPartitions { get; set; }
         public short? TopicReplicationFactor { get; set; }
     }

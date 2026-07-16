@@ -31,7 +31,7 @@ namespace CorePulse.Transports.Kafka
             var topicName = _naming.TopicName(spec.Name);
             if (_declared.Contains(topicName)) return;
 
-            using var admin = _connectionManager.AdminClient;
+            using var admin = _connectionManager.CreateAdminClient();
             try
             {
                 await admin.CreateTopicsAsync(new[]
@@ -58,7 +58,7 @@ namespace CorePulse.Transports.Kafka
             var dlqName = _naming.DlqTopicName(spec.Name);
             if (_declared.Contains(dlqName)) return;
 
-            using var admin = _connectionManager.AdminClient;
+            using var admin = _connectionManager.CreateAdminClient();
             try
             {
                 await admin.CreateTopicsAsync(new[]
@@ -82,7 +82,7 @@ namespace CorePulse.Transports.Kafka
 
         public async Task DeleteEndpointAsync(EndpointSpec spec, bool includeDlq = true, CancellationToken cancellationToken = default)
         {
-            using var admin = _connectionManager.AdminClient;
+            using var admin = _connectionManager.CreateAdminClient();
             var topics = new List<string> { _naming.TopicName(spec.Name) };
             if (includeDlq) topics.Add(_naming.DlqTopicName(spec.Name));
 
