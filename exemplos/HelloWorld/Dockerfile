@@ -3,10 +3,10 @@ WORKDIR /src
 
 COPY CorePulse.slnx Directory.Build.props Directory.Packages.props ./
 COPY src/ src/
-COPY samples/HelloWorld/ samples/HelloWorld/
+COPY exemplos/HelloWorld/ exemplos/HelloWorld/
 
-RUN dotnet restore samples/HelloWorld/HelloWorld.csproj
-RUN dotnet publish samples/HelloWorld/HelloWorld.csproj -c Release -f net10.0 -o /app --no-restore
+RUN dotnet restore exemplos/HelloWorld/HelloWorld.csproj
+RUN dotnet publish exemplos/HelloWorld/HelloWorld.csproj -c Release -f net10.0 -o /app --no-restore
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0
 WORKDIR /app
