@@ -35,6 +35,8 @@ namespace CorePulse.Inbox
             }
             catch (Exception) when (!context.IsSettled)
             {
+                // Não marcar como handled em falha — permite retry/redelivery.
+                // A exception propaga para upstream (DlqFilter, RedeliveryFilter).
                 throw;
             }
         }
