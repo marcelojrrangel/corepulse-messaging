@@ -12,6 +12,7 @@ using Xunit;
 
 namespace CorePulse.UnitTests.Diagnostics;
 
+[Collection("Diagnostics")]
 public sealed class MetricsSpecs
 {
     public sealed record PublishTestEvent() : Message, IEvent;

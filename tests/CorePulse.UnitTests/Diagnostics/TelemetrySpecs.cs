@@ -20,6 +20,7 @@ public sealed record TelemetryEvent(string Payload) : Message, IEvent;
 public sealed record TelemetryCommand(string Payload) : Message, ICommand;
 public sealed record TelemetryConsumed(string Payload) : Message, IEvent;
 
+[Collection("Diagnostics")]
 public class TelemetrySpecs : IDisposable
 {
     private readonly List<Activity> _activities = new List<Activity>();
