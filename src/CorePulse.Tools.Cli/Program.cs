@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Globalization;
 using System.Reflection;
 using System.Text.Json;
 using CorePulse.Tools.Cli;
@@ -184,8 +185,8 @@ internal sealed class MetricsCommand : Command<MetricsSettings>
             .AddColumn("Métrica")
             .AddColumn("Valor");
 
-        table.AddRow("messaging.produced.count", published.ToString());
-        table.AddRow("messaging.consumed.count", published.ToString());
+        table.AddRow("messaging.produced.count", published.ToString(CultureInfo.InvariantCulture));
+        table.AddRow("messaging.consumed.count", published.ToString(CultureInfo.InvariantCulture));
         table.AddRow("messaging.dlq.count", "0");
         table.AddRow("cp.outbox.backlog", "0");
         table.AddRow("messaging.duration P95", "0 ms");
@@ -232,7 +233,7 @@ internal sealed class OutboxInspectCommand : Command<OutboxInspectSettings>
             foreach (var m in outbox.messages)
             {
                 var state = m.state switch { 0 => "pending", 1 => "dispatched", 2 => "dead", _ => "unknown" };
-                table.AddRow(m.id.ToString()[..8], m.endpoint, state, m.dispatchAttempts.ToString(), m.createdAt.ToString("HH:mm:ss"));
+                table.AddRow(m.id.ToString()[..8], m.endpoint, state, m.dispatchAttempts.ToString(CultureInfo.InvariantCulture), m.createdAt.ToString("HH:mm:ss", CultureInfo.InvariantCulture));
             }
         }
         else

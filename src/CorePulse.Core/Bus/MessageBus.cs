@@ -25,7 +25,7 @@ namespace CorePulse.Bus
         private readonly ConcurrentDictionary<string, EndpointSpec> _endpointCache = new();
         private IProducer? _producer;
         private readonly object _producerLock = new();
-        private bool _producerCreated;
+        private volatile bool _producerCreated;
 
         public MessageBus(ITransport transport, IMessageIdGenerator idGenerator, IOutboxStorage? outboxStorage = null, ISerializer? serializer = null)
         {
@@ -191,9 +191,10 @@ namespace CorePulse.Bus
 
         public async ValueTask DisposeAsync()
         {
-            if (_producer is IDisposable d)
-                d.Dispose();
-            await Task.CompletedTask;
+            if (_producer is IAsyncDisposable asyncDisposable)
+                await asyncDisposable.DisposeAsync();
+            else if (_producer is IDisposable disposable)
+                disposable.Dispose();
         }
 
 
