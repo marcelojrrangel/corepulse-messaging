@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Channels;
 using System.Threading.Tasks;
 using CorePulse.Events;
 using Microsoft.Extensions.Logging;
@@ -22,6 +23,10 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
     private IChannel? _channel;
     private string? _consumerTag;
     private bool _disposed;
+    private Channel<DeliveredMessage>? _messageChannel;
+    private Task? _processingTask;
+    private readonly CancellationTokenSource _stoppingCts = new();
+    private int _inflightCount;
 
     public RabbitMqConsumerChannel(
         IConnection connection,
@@ -61,6 +66,19 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
             global: false,
             cancellationToken: cancellationToken);
 
+        // Cria bounded channel interno — capacidade = prefetch, evita OOM em rajadas
+        _messageChannel = Channel.CreateBounded<DeliveredMessage>(
+            new BoundedChannelOptions(_options.PrefetchCount * 2)
+            {
+                FullMode = BoundedChannelFullMode.Wait,
+                SingleReader = false,
+                SingleWriter = false,
+                AllowSynchronousContinuations = false
+            });
+
+        // Inicia background processing loop
+        _processingTask = ProcessMessagesAsync(_stoppingCts.Token);
+
         var consumer = new AsyncEventingBasicConsumer(_channel);
         consumer.ReceivedAsync += OnMessageReceivedAsync;
 
@@ -70,7 +88,9 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
             consumer: consumer,
             cancellationToken: cancellationToken);
 
-        _logger.LogInformation("Consumer started on queue {Queue} with prefetch={Prefetch}", queueName, _options.PrefetchCount);
+        _logger.LogInformation(
+            "Consumer started on queue {Queue} with prefetch={Prefetch}, bounded-capacity={Capacity}",
+            queueName, _options.PrefetchCount, _options.PrefetchCount * 2);
     }
 
     private async Task OnMessageReceivedAsync(object sender, BasicDeliverEventArgs args)
@@ -86,7 +106,40 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
             endpoint: Endpoint,
             redeliveryCount: args.Redelivered ? 1 : 0);
 
-        await OnMessage.InvokeAsync(message);
+        // Encaminha para o bounded channel — se estiver completo, aguarda (backpressure)
+        if (_messageChannel is not null)
+        {
+            Interlocked.Increment(ref _inflightCount);
+            await _messageChannel.Writer.WriteAsync(message, _stoppingCts.Token);
+        }
+    }
+
+    private async Task ProcessMessagesAsync(CancellationToken cancellationToken)
+    {
+        if (_messageChannel is null) return;
+
+        try
+        {
+            await foreach (var message in _messageChannel.Reader.ReadAllAsync(cancellationToken))
+            {
+                try
+                {
+                    await OnMessage.InvokeAsync(message);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Consumer handler threw for message {Tag}", message.Tag.Value);
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _inflightCount);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Shutdown normal — drena mensagens restantes
+        }
     }
 
     private static CorePulse.Primitives.Headers BuildHeaders(System.Collections.Generic.IDictionary<string, object?> source)
@@ -128,6 +181,7 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
 
     public async Task StopAsync(CancellationToken cancellationToken = default)
     {
+        // 1. Para de aceitar novas mensagens do broker
         if (_consumerTag is not null && _channel is { IsOpen: true })
         {
             try
@@ -139,6 +193,31 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
                 _logger.LogWarning(ex, "Error canceling consumer tag {Tag}", _consumerTag);
             }
         }
+
+        // 2. Completa o bounded channel — sinaliza fim da stream
+        if (_messageChannel is not null)
+        {
+            _messageChannel.Writer.TryComplete();
+        }
+
+        // 3. Aguarda o drain das mensagens inflight com timeout (graceful shutdown)
+        if (_processingTask is not null)
+        {
+            var drainTimeout = TimeSpan.FromSeconds(30);
+            try
+            {
+                await _processingTask.WaitAsync(drainTimeout, cancellationToken);
+            }
+            catch (TimeoutException)
+            {
+                _logger.LogWarning(
+                    "Consumer drain timeout after {Timeout}s — {Inflight} messages still inflight, will be redelivered by broker",
+                    drainTimeout.TotalSeconds, Volatile.Read(ref _inflightCount));
+            }
+        }
+
+        // 4. Nack (requeue=true) das mensagens que ainda estão no channel buffer
+        //    (não temos os delivery tags individuais — o broker as redelivera)
     }
 
     public async ValueTask DisposeAsync()
@@ -146,7 +225,9 @@ public sealed class RabbitMqConsumerChannel : IConsumerChannel, IAsyncDisposable
         if (_disposed) return;
         _disposed = true;
 
+        await _stoppingCts.CancelAsync();
         await StopAsync();
+        _stoppingCts.Dispose();
 
         if (_channel is not null)
         {

@@ -4,10 +4,12 @@ using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
+using CorePulse.Exceptions;
 using CorePulse.Primitives;
 using CorePulse.Serialization;
 using Microsoft.Extensions.Logging;
 using RabbitMQ.Client;
+using RabbitMQ.Client.Events;
 
 namespace CorePulse.Transports.RabbitMQ;
 
@@ -119,8 +121,28 @@ public sealed class RabbitMqProducer : IProducer, IAsyncDisposable
         if (_channel is { IsOpen: true })
             return _channel;
 
-        _channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
+        // Cria o canal com publisher confirms ativos via CreateChannelOptions (RMQ 7.x API)
+        var channelOpts = new CreateChannelOptions(
+            publisherConfirmationsEnabled: _options.PublisherConfirms,
+            publisherConfirmationTrackingEnabled: _options.PublisherConfirms);
+
+        _channel = await _connection.CreateChannelAsync(channelOpts, cancellationToken);
+
+        // Handler para BasicReturn (mandatory sem rota)
+        _channel.BasicReturnAsync += OnBasicReturnAsync;
+
         return _channel;
+    }
+
+    private Task OnBasicReturnAsync(object sender, BasicReturnEventArgs args)
+    {
+        // BasicReturn é assíncrono no protocolo AMQP — o broker envia após BasicPublishAsync
+        // ter retornado. Logamos o erro em vez de lançar exceção, que não propagaria.
+        _logger.LogError(
+            "BasicReturn: exchange={Exchange}, routingKey={RoutingKey}, reply={ReplyCode} {ReplyText}",
+            args.Exchange, args.RoutingKey, args.ReplyCode, args.ReplyText);
+
+        return Task.CompletedTask;
     }
 
     public async ValueTask DisposeAsync()
@@ -129,6 +151,7 @@ public sealed class RabbitMqProducer : IProducer, IAsyncDisposable
         {
             try
             {
+                _channel.BasicReturnAsync -= OnBasicReturnAsync;
                 await _channel.CloseAsync();
                 await _channel.DisposeAsync();
             }
