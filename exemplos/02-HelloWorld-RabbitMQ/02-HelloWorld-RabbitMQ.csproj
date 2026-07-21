@@ -11,6 +11,7 @@
     <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\CorePulse.Transports.RabbitMQ.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Dashboard\CorePulse.Dashboard.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Observability\CorePulse.Observability.csproj" />
   </ItemGroup>
 
 </Project>
