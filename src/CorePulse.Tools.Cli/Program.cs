@@ -14,17 +14,17 @@ app.Configure(config =>
     config.PropagateExceptions();
 
     config.AddCommand<InfoCommand>("info")
-        .WithDescription("Exibe versão e ActivitySources registrados");
+        .WithDescription("Exibe versao e ActivitySources registrados");
 
     config.AddCommand<DoctorCommand>("doctor")
-        .WithDescription("Valida conexão broker, schema outbox, OTLP endpoint");
+        .WithDescription("Valida conexao broker, schema outbox, OTLP endpoint");
 
     config.AddCommand<MetricsCommand>("metrics")
-        .WithDescription("Exibe métricas live do CorePulse");
+        .WithDescription("Exibe metricas live do CorePulse");
 
     config.AddBranch("outbox", outbox =>
     {
-        outbox.SetDescription("Operações de outbox");
+        outbox.SetDescription("Operacoes de outbox");
 
         outbox.AddCommand<OutboxInspectCommand>("inspect")
             .WithDescription("Lista mensagens do outbox por estado");
@@ -72,7 +72,7 @@ internal sealed class InfoCommand : Command<InfoSettings>
             .AddColumn("Propriedade")
             .AddColumn("Valor");
 
-        table.AddRow("Versão", version);
+        table.AddRow("Versao", version);
         table.AddRow("ActivitySources", "CorePulse.Messaging, CorePulse.Outbox, CorePulse.Inbox");
         table.AddRow("Transports", "InMemory");
 
@@ -84,7 +84,7 @@ internal sealed class InfoCommand : Command<InfoSettings>
 internal sealed class InfoSettings : CommandSettings
 {
     [CommandOption("--json")]
-    [Description("Saída em JSON")]
+    [Description("Saida em JSON")]
     public bool Json { get; set; }
 }
 
@@ -94,20 +94,20 @@ internal sealed class DoctorCommand : Command<DoctorSettings>
     {
         var checks = new List<object>();
         checks.Add(new { check = "CorePulse.Abstractions", status = "ok", message = "Assembly loaded" });
-        checks.Add(new { check = "InMemory Transport", status = "ok", message = "Disponível" });
+        checks.Add(new { check = "InMemory Transport", status = "ok", message = "Disponivel" });
 
         try
         {
             using var client = new CorePulseHttpClient(settings.Url);
             var health = client.GetHealthAsync().GetAwaiter().GetResult();
             if (health is not null)
-                checks.Add(new { check = $"App ({health.service})", status = "ok", message = $"v{health.version}" });
+                checks.Add(new { check = "App (" + health.service + ")", status = "ok", message = "v" + health.version });
             else
-                checks.Add(new { check = "App connection", status = "warn", message = $"Não respondeu em {settings.Url}" });
+                checks.Add(new { check = "App connection", status = "warn", message = "Nao respondeu em " + settings.Url });
         }
         catch
         {
-            checks.Add(new { check = "App connection", status = "warn", message = $"Indisponível em {settings.Url}" });
+            checks.Add(new { check = "App connection", status = "warn", message = "Indisponivel em " + settings.Url });
         }
 
         if (settings.Json)
@@ -135,7 +135,7 @@ internal sealed class DoctorCommand : Command<DoctorSettings>
                 _ => "default"
             };
 
-            table.AddRow(new Markup($"[bold]{check}[/]"), new Markup($"[{statusColor}]{status}[/]"), new Markup(message));
+            table.AddRow(new Markup("[bold]" + check + "[/]"), new Markup("[" + statusColor + "]" + status + "[/]"), new Markup(message));
         }
 
         AnsiConsole.Write(table);
@@ -146,7 +146,7 @@ internal sealed class DoctorCommand : Command<DoctorSettings>
 internal sealed class DoctorSettings : CommandSettings
 {
     [CommandOption("--json")]
-    [Description("Saída em JSON")]
+    [Description("Saida em JSON")]
     public bool Json { get; set; }
 
     [CommandOption("-u|--url")]
@@ -182,7 +182,7 @@ internal sealed class MetricsCommand : Command<MetricsSettings>
 
         var table = new Table()
             .Border(TableBorder.Rounded)
-            .AddColumn("Métrica")
+            .AddColumn("Metrica")
             .AddColumn("Valor");
 
         table.AddRow("messaging.produced.count", published.ToString(CultureInfo.InvariantCulture));
@@ -199,7 +199,7 @@ internal sealed class MetricsCommand : Command<MetricsSettings>
 internal sealed class MetricsSettings : CommandSettings
 {
     [CommandOption("--json")]
-    [Description("Saída em JSON")]
+    [Description("Saida em JSON")]
     public bool Json { get; set; }
 
     [CommandOption("-u|--url")]
@@ -249,7 +249,7 @@ internal sealed class OutboxInspectCommand : Command<OutboxInspectSettings>
 internal sealed class OutboxInspectSettings : CommandSettings
 {
     [CommandOption("--json")]
-    [Description("Saída em JSON")]
+    [Description("Saida em JSON")]
     public bool Json { get; set; }
 
     [CommandOption("--state")]
@@ -269,7 +269,7 @@ internal sealed class OutboxReplayCommand : Command<OutboxReplaySettings>
         var parsed = Guid.TryParse(settings.Id, out var id);
         if (!parsed)
         {
-            AnsiConsole.MarkupLine($"[red]Invalid ID: {settings.Id}[/]");
+            AnsiConsole.MarkupLine("[red]Invalid ID: " + settings.Id + "[/]");
             return 1;
         }
         var ok = client.ReplayOutboxAsync(id).GetAwaiter().GetResult();
@@ -281,9 +281,9 @@ internal sealed class OutboxReplayCommand : Command<OutboxReplaySettings>
         }
 
         if (ok)
-            AnsiConsole.MarkupLine($"[green]Requeued id={settings.Id}; dispatch=success[/]");
+            AnsiConsole.MarkupLine("[green]Requeued id=" + settings.Id + "; dispatch=success[/]");
         else
-            AnsiConsole.MarkupLine($"[red]Failed to replay id={settings.Id}[/]");
+            AnsiConsole.MarkupLine("[red]Failed to replay id=" + settings.Id + "[/]");
         return ok ? 0 : 1;
     }
 }
@@ -291,7 +291,7 @@ internal sealed class OutboxReplayCommand : Command<OutboxReplaySettings>
 internal sealed class OutboxReplaySettings : CommandSettings
 {
     [CommandOption("--json")]
-    [Description("Saída em JSON")]
+    [Description("Saida em JSON")]
     public bool Json { get; set; }
 
     [CommandArgument(0, "<ID>")]
@@ -308,27 +308,65 @@ internal sealed class NewConsumerCommand : Command<NewConsumerSettings>
     public override int Execute(CommandContext context, NewConsumerSettings settings)
     {
         var projectDir = settings.Project ?? Directory.GetCurrentDirectory();
+        var consumerName = settings.Name + "Consumer";
+        var consumerFile = Path.Combine(projectDir, consumerName + ".cs");
+        var eventName = settings.Name;
+        var ns = GetNamespace(projectDir);
+
+        var code = "using System.Threading;\n" +
+            "using System.Threading.Tasks;\n" +
+            "using CorePulse;\n" +
+            "using CorePulse.Context;\n" +
+            "using CorePulse.Consumers;\n" +
+            "\n" +
+            "namespace " + ns + "\n" +
+            "{\n" +
+            "    public sealed class " + consumerName + " : IConsumer<" + eventName + ">\n" +
+            "    {\n" +
+            "        public Task Consume(IConsumeContext<" + eventName + "> context, CancellationToken cancellationToken)\n" +
+            "        {\n" +
+            "            return Task.CompletedTask;\n" +
+            "        }\n" +
+            "    }\n" +
+            "}\n";
+
+        try { File.WriteAllText(consumerFile, code); }
+        catch (Exception ex)
+        {
+            if (settings.Json)
+                Console.WriteLine(JsonSerializer.Serialize(new { error = ex.Message }));
+            else
+                AnsiConsole.MarkupLine("[red]Erro: " + ex.Message + "[/]");
+            return 1;
+        }
 
         if (settings.Json)
         {
             Console.WriteLine(JsonSerializer.Serialize(new
             {
-                consumer = $"{settings.Name}Consumer",
-                file = Path.Combine(projectDir, $"{settings.Name}Consumer.cs"),
+                consumer = consumerName,
+                file = consumerFile,
                 registered = true
             }));
             return 0;
         }
 
-        AnsiConsole.MarkupLine($"[green]Consumer {settings.Name}Consumer gerado em {projectDir}[/]");
+        AnsiConsole.MarkupLine("[green]OK[/] Consumer " + consumerName + " criado");
         return 0;
+    }
+
+    internal static string GetNamespace(string projectDir)
+    {
+        var csproj = Directory.GetFiles(projectDir, "*.csproj").FirstOrDefault();
+        if (csproj is null) return "MyApp.Consumers";
+        return Path.GetFileNameWithoutExtension(csproj) + ".Consumers";
     }
 }
 
 internal sealed class NewConsumerSettings : CommandSettings
 {
     [CommandOption("--json")]
-    [Description("Saída em JSON")]
+    [Description("Saida em JSON")]
     public bool Json { get; set; }
 
     [CommandArgument(0, "<NAME>")]
@@ -336,7 +374,7 @@ internal sealed class NewConsumerSettings : CommandSettings
     public string Name { get; set; } = string.Empty;
 
     [CommandOption("--project")]
-    [Description("Diretório do projeto")]
+    [Description("Diretorio do projeto")]
     public string? Project { get; set; }
 }
 
@@ -345,19 +383,27 @@ internal sealed class NewProducerCommand : Command<NewProducerSettings>
     public override int Execute(CommandContext context, NewProducerSettings settings)
     {
         var projectDir = settings.Project ?? Directory.GetCurrentDirectory();
+        var eventName = settings.Name;
+        var eventFile = Path.Combine(projectDir, eventName + ".cs");
+        var ns = NewConsumerCommand.GetNamespace(projectDir);
 
-        if (settings.Json)
+        var eventCode = "using CorePulse.Contracts;\n\nnamespace " + ns + "\n{\n    public sealed record " + eventName + "(string Data) : Message, IEvent;\n}\n";
+
+        try { File.WriteAllText(eventFile, eventCode); }
+        catch (Exception ex)
         {
-            Console.WriteLine(JsonSerializer.Serialize(new
-            {
-                @event = $"{settings.Name}.cs",
-                producer = $"{settings.Name}Producer.cs",
-                file = projectDir
-            }));
-            return 0;
+            if (settings.Json)
+                Console.WriteLine(JsonSerializer.Serialize(new { error = ex.Message }));
+            else
+                AnsiConsole.MarkupLine("[red]Erro: " + ex.Message + "[/]");
+            return 1;
         }
 
-        AnsiConsole.MarkupLine($"[green]Evento {settings.Name} + Producer gerados em {projectDir}[/]");
+        if (settings.Json)
+            Console.WriteLine(JsonSerializer.Serialize(new { @event = eventFile, registered = true }));
+        else
+            AnsiConsole.MarkupLine("[green]OK[/] Evento " + eventName + " criado");
+
         return 0;
     }
 }
@@ -365,7 +411,7 @@ internal sealed class NewProducerCommand : Command<NewProducerSettings>
 internal sealed class NewProducerSettings : CommandSettings
 {
     [CommandOption("--json")]
-    [Description("Saída em JSON")]
+    [Description("Saida em JSON")]
     public bool Json { get; set; }
 
     [CommandArgument(0, "<NAME>")]
@@ -373,6 +419,6 @@ internal sealed class NewProducerSettings : CommandSettings
     public string Name { get; set; } = string.Empty;
 
     [CommandOption("--project")]
-    [Description("Diretório do projeto")]
+    [Description("Diretorio do projeto")]
     public string? Project { get; set; }
 }
