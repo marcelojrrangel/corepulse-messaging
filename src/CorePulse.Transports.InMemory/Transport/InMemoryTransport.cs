@@ -138,6 +138,14 @@ namespace CorePulse.Transports.InMemory
             _transport.Deliver(endpoint, delivered);
             return Task.FromResult(new DeliveryReceipt(tag, confirmed: true));
         }
+
+        public Task<DeliveryReceipt> PublishRawAsync(Type messageType, byte[] payload, Headers headers, EndpointSpec destination, CancellationToken cancellationToken)
+        {
+            var tag = _transport.NextDeliveryTag();
+            var delivered = new DeliveredMessage(payload, headers, tag, destination, redeliveryCount: 0);
+            _transport.Deliver(destination, delivered);
+            return Task.FromResult(new DeliveryReceipt(tag, confirmed: true));
+        }
     }
 
     internal sealed class InMemoryConsumerChannel : IConsumerChannel

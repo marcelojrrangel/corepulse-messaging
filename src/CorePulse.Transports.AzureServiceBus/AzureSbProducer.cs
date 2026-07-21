@@ -44,6 +44,19 @@ namespace CorePulse.Transports.AzureServiceBus
             return new DeliveryReceipt(new DeliveryTag(sbMessage.MessageId), confirmed: true);
         }
 
+        public async Task<DeliveryReceipt> PublishRawAsync(Type messageType, byte[] payload, CorePulse.Primitives.Headers headers, EndpointSpec destination, CancellationToken cancellationToken)
+        {
+            var topicName = _naming.TopicName(destination.Name);
+            await using var sender = _client.CreateSender(topicName);
+            var sbMessage = new ServiceBusMessage(payload)
+            {
+                MessageId = Guid.NewGuid().ToString(),
+                Subject = messageType.FullName,
+            };
+            await sender.SendMessageAsync(sbMessage, cancellationToken);
+            return new DeliveryReceipt(new DeliveryTag(sbMessage.MessageId), confirmed: true);
+        }
+
         public async Task<DeliveryReceipt> SendAsync<TCommand>(ISendContext<TCommand> context, CancellationToken cancellationToken)
             where TCommand : Message, ICommand
         {

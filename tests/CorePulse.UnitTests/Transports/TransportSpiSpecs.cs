@@ -71,6 +71,12 @@ internal sealed class FakeProducer : IProducer
         LastCommandReceipt = receipt;
         return Task.FromResult(receipt);
     }
+
+    public Task<DeliveryReceipt> PublishRawAsync(Type messageType, byte[] payload, CorePulse.Primitives.Headers headers, EndpointSpec destination, CancellationToken cancellationToken)
+    {
+        var tag = new DeliveryTag($"raw-{Guid.NewGuid():N}", sequence: 1L);
+        return Task.FromResult(new DeliveryReceipt(tag, confirmed: true));
+    }
 }
 
 internal sealed class FakeConsumerChannel : IConsumerChannel
