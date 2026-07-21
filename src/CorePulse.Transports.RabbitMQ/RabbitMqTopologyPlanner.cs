@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using CorePulse.Exceptions;
 using RabbitMQ.Client;
 using RabbitMQ.Client.Exceptions;
 
@@ -32,15 +33,53 @@ public sealed class RabbitMqTopologyPlanner : ITopologyPlanner
 
         await using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-        var durable = spec.Persistent && !spec.Temporary;
-        var autoDelete = spec.Temporary;
+        // Verifica se a exchange já existe via ExchangeDeclarePassive para detectar mismatch de tipo
+        bool exists;
+        try
+        {
+            await channel.ExchangeDeclarePassiveAsync(exchangeName, cancellationToken);
+            exists = true;
+        }
+        catch (OperationInterruptedException)
+        {
+            exists = false;
+        }
 
-        await channel.ExchangeDeclareAsync(
-            exchange: exchangeName,
-            type: exchangeType,
-            durable: durable,
-            autoDelete: autoDelete,
-            cancellationToken: cancellationToken);
+        if (exists)
+        {
+            // Tenta declarar — se o tipo for diferente, o broker rejeita com OperationInterruptedException
+            try
+            {
+                var durable = spec.Persistent && !spec.Temporary;
+                var autoDelete = spec.Temporary;
+
+                await channel.ExchangeDeclareAsync(
+                    exchange: exchangeName,
+                    type: exchangeType,
+                    durable: durable,
+                    autoDelete: autoDelete,
+                    cancellationToken: cancellationToken);
+            }
+            catch (OperationInterruptedException ex)
+            {
+                throw new TopologyConflictException(
+                    exchangeName,
+                    $"Exchange '{exchangeName}' already exists with a different type. Expected '{exchangeType}'.",
+                    ex);
+            }
+        }
+        else
+        {
+            var durable = spec.Persistent && !spec.Temporary;
+            var autoDelete = spec.Temporary;
+
+            await channel.ExchangeDeclareAsync(
+                exchange: exchangeName,
+                type: exchangeType,
+                durable: durable,
+                autoDelete: autoDelete,
+                cancellationToken: cancellationToken);
+        }
 
         var consumerId = "default";
         var queueName = _naming.QueueName(spec.Name, consumerId);
@@ -53,9 +92,9 @@ public sealed class RabbitMqTopologyPlanner : ITopologyPlanner
 
         await channel.QueueDeclareAsync(
             queue: queueName,
-            durable: durable,
+            durable: spec.Persistent && !spec.Temporary,
             exclusive: false,
-            autoDelete: autoDelete,
+            autoDelete: spec.Temporary,
             arguments: args,
             cancellationToken: cancellationToken);
 
