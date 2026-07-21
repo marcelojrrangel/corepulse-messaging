@@ -24,6 +24,8 @@ public sealed class RabbitMqTransportSpecs : IAsyncLifetime
 {
     private readonly RabbitMqContainer _container = new RabbitMqBuilder()
         .WithImage("rabbitmq:3.13-management")
+        .WithUsername("corepulse")
+        .WithPassword("corepulse123")
         .Build();
 
     private RabbitMqTransport? _transport;
@@ -46,8 +48,8 @@ public sealed class RabbitMqTransportSpecs : IAsyncLifetime
                     Port = _container.GetMappedPublicPort(5672)
                 }
             },
-            Username = "guest",
-            Password = "guest",
+            Username = "corepulse",
+            Password = "corepulse123",
             PublisherConfirms = true,
             Mandatory = true
         };

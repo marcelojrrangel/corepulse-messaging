@@ -33,52 +33,25 @@ public sealed class RabbitMqTopologyPlanner : ITopologyPlanner
 
         await using var channel = await _connection.CreateChannelAsync(cancellationToken: cancellationToken);
 
-        // Verifica se a exchange já existe via ExchangeDeclarePassive para detectar mismatch de tipo
-        bool exists;
+        var durable = spec.Persistent && !spec.Temporary;
+        var autoDelete = spec.Temporary;
+
         try
         {
-            await channel.ExchangeDeclarePassiveAsync(exchangeName, cancellationToken);
-            exists = true;
-        }
-        catch (OperationInterruptedException)
-        {
-            exists = false;
-        }
-
-        if (exists)
-        {
-            // Tenta declarar — se o tipo for diferente, o broker rejeita com OperationInterruptedException
-            try
-            {
-                var durable = spec.Persistent && !spec.Temporary;
-                var autoDelete = spec.Temporary;
-
-                await channel.ExchangeDeclareAsync(
-                    exchange: exchangeName,
-                    type: exchangeType,
-                    durable: durable,
-                    autoDelete: autoDelete,
-                    cancellationToken: cancellationToken);
-            }
-            catch (OperationInterruptedException ex)
-            {
-                throw new TopologyConflictException(
-                    exchangeName,
-                    $"Exchange '{exchangeName}' already exists with a different type. Expected '{exchangeType}'.",
-                    ex);
-            }
-        }
-        else
-        {
-            var durable = spec.Persistent && !spec.Temporary;
-            var autoDelete = spec.Temporary;
-
             await channel.ExchangeDeclareAsync(
                 exchange: exchangeName,
                 type: exchangeType,
                 durable: durable,
                 autoDelete: autoDelete,
                 cancellationToken: cancellationToken);
+        }
+        catch (OperationInterruptedException ex)
+        {
+            // Exchange existe com tipo diferente — broker rejeita
+            throw new TopologyConflictException(
+                exchangeName,
+                $"Exchange '{exchangeName}' already exists with a different type. Expected '{exchangeType}'.",
+                ex);
         }
 
         var consumerId = "default";
