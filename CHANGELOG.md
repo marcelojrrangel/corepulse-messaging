@@ -4,6 +4,29 @@ Todos os destaques notáveis do CorePulse serão documentados neste arquivo.
 
 O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adere a [Semantic Versioning 2.0](https://semver.org/lang/pt-BR/).
 
+## [0.1.0] — 2026-07-21
+
+### Adicionado
+- E1: Abstrações, Primitivas, Contratos, Contexts, IMessageBus, IConsumer, MessageId, CorrelationId, Headers
+- E2-01: Transport SPI (ITransport, IProducer, IConsumerChannel, ITopologyPlanner)
+- E2-02: RabbitMQ Producer com publisher confirms (RMQ 7.x), ExchangeDeclarePassive, NoRouteException
+- E2-03: RabbitMQ Consumer com bounded channel, backpressure, graceful drain (30s timeout)
+- E2-04: DLX/DLQ por convenção com DefaultDlqRouter
+- E3: Transporte InMemory completo
+- E4: Pipeline IFilter, PipelineBuilder, Pipeline, RetryFilter, CircuitBreaker, RateLimiter, DlqFilter, ConsumePipelineFactory
+- E5: Outbox SPI (IOutboxStorage, OutboxMessage, OutboxState), EFCore + Marten providers, Dispatcher
+- E6: Inbox SPI (IInboxStorage, InboxMessage, InboxState), InboxFilter, EFCore + Marten providers
+- E7: OpenTelemetry nativo (ActivitySources, spans semconv, métricas, propagação W3C traceparent/baggage)
+- E8: CLI dotnet-corepulse com info, doctor, metrics, outbox inspect/replay, scaffolding real
+- E9: Dashboard Blazor Server embarcado com páginas Home, Timeline, Outbox, DLQ, Metrics
+- E10: HelloWorld sample + docker-compose (RabbitMQ, Postgres, Jaeger), documentação PT/EN
+
+### Corrigido
+- CA1305 — CultureInfo.InvariantCulture em ToString() no CLI
+- DisposeAsync incompleto — IAsyncDisposable verificado antes de IDisposable
+- volatile em _producerCreated no MessageBus
+- Testes flaky TelemetrySpecs/MetricsSpecs — CollectionDefinition com DisableParallelization
+
 ## [Unreleased]
 
 ### Added
