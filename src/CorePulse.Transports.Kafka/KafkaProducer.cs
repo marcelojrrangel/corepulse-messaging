@@ -45,6 +45,17 @@ namespace CorePulse.Transports.Kafka
             return new DeliveryReceipt(tag, confirmed: true);
         }
 
+        public async Task<DeliveryReceipt> PublishRawAsync(Type messageType, byte[] payload, CorePulse.Primitives.Headers headers, EndpointSpec destination, CancellationToken cancellationToken)
+        {
+            var topic = _naming.TopicName(destination.Name);
+            var result = await _producer.ProduceAsync(topic, new Confluent.Kafka.Message<Null, byte[]>
+            {
+                Value = payload,
+                Headers = new Confluent.Kafka.Headers()
+            }, cancellationToken);
+            return new DeliveryReceipt(new DeliveryTag($"{topic}:{result.Partition.Value}:{result.Offset.Value}"), confirmed: true);
+        }
+
         public async Task<DeliveryReceipt> SendAsync<TCommand>(ISendContext<TCommand> context, CancellationToken cancellationToken)
             where TCommand : Message, ICommand
         {

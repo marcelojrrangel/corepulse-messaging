@@ -116,6 +116,47 @@ public sealed class RabbitMqProducer : IProducer, IAsyncDisposable
         return new DeliveryReceipt(tag, confirmed: true);
     }
 
+    public async Task<DeliveryReceipt> PublishRawAsync(Type messageType, byte[] payload, CorePulse.Primitives.Headers headers, EndpointSpec destination, CancellationToken cancellationToken)
+    {
+        var channel = await GetChannelAsync(cancellationToken);
+        var exchange = _naming.ExchangeName(destination.Name);
+        var routingKey = destination.Name;
+
+        var messageId = headers.GetOrNull(HeaderNames.MessageId) ?? Guid.NewGuid().ToString();
+        var correlationId = headers.GetOrNull(HeaderNames.CorrelationId) ?? Guid.NewGuid().ToString();
+
+        var props = new BasicProperties
+        {
+            ContentType = "application/json",
+            Type = messageType.FullName,
+            MessageId = messageId,
+            Persistent = true,
+            Headers = new Dictionary<string, object?>
+            {
+                ["x-correlation-id"] = correlationId,
+                ["x-message-type"] = messageType.FullName,
+            }
+        };
+
+        foreach (var headerKey in headers.Keys)
+        {
+            var val = headers.GetOrNull(headerKey);
+            if (val is not null)
+                props.Headers[headerKey] = val;
+        }
+
+        await channel.BasicPublishAsync(
+            exchange: exchange,
+            routingKey: routingKey,
+            mandatory: _options.Mandatory,
+            basicProperties: props,
+            body: payload,
+            cancellationToken: cancellationToken);
+
+        var tag = new DeliveryTag($"{exchange}:{routingKey}:{messageId}");
+        return new DeliveryReceipt(tag, confirmed: true);
+    }
+
     private async Task<IChannel> GetChannelAsync(CancellationToken cancellationToken)
     {
         if (_channel is { IsOpen: true })
