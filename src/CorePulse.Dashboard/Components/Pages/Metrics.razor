@@ -1,22 +1,61 @@
 @page "/corepulse/metrics"
+@inject IMetricsCollector MetricsCollector
+@implements IDisposable
 
 <h2>Métricas</h2>
 
 <div class="card-grid">
     <div class="card">
         <h3>Produzidas</h3>
-        <p class="card-value">0</p>
+        <p class="card-value">@snapshot.ProducedCount</p>
     </div>
     <div class="card">
         <h3>Consumidas</h3>
-        <p class="card-value">0</p>
+        <p class="card-value">@snapshot.ConsumedCount</p>
     </div>
     <div class="card">
         <h3>DLQ</h3>
-        <p class="card-value">0</p>
+        <p class="card-value">@snapshot.DlqCount</p>
     </div>
     <div class="card">
         <h3>P95 Latência</h3>
-        <p class="card-value">0 ms</p>
+        <p class="card-value">@(snapshot.DurationP95Ms.ToString("F1")) ms</p>
+    </div>
+    <div class="card">
+        <h3>Outbox Backlog</h3>
+        <p class="card-value">@snapshot.OutboxBacklog</p>
+    </div>
+    <div class="card">
+        <h3>Inflight</h3>
+        <p class="card-value">@snapshot.InflightCount</p>
     </div>
 </div>
+
+@code {
+    private MetricsSnapshot snapshot = new(0, 0, 0, 0, 0, 0);
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
+
+    protected override void OnInitialized()
+    {
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(2));
+        _ = PollAsync(_cts.Token);
+    }
+
+    private async Task PollAsync(CancellationToken ct)
+    {
+        while (await _timer!.WaitForNextTickAsync(ct))
+        {
+            snapshot = MetricsCollector.GetSnapshot();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _timer?.Dispose();
+    }
+}

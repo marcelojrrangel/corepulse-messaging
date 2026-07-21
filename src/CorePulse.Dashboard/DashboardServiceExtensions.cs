@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using CorePulse.Dashboard.Services;
 using CorePulse.Outbox;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,6 +25,9 @@ public static class DashboardServiceExtensions
         services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy("App is running"))
             .AddTypeActivatedCheck<OutboxHealthCheck>("outbox");
+
+        services.AddSingleton<IMetricsCollector, DefaultMetricsCollector>();
+        services.AddSingleton<IOutboxInspector, DefaultOutboxInspector>();
 
         return services;
     }

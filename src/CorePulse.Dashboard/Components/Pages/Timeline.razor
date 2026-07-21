@@ -1,4 +1,5 @@
 @page "/corepulse/timeline"
+@implements IDisposable
 
 <h2>Timeline</h2>
 
@@ -11,16 +12,31 @@
 {
     <p class="info">Digite um MessageId ou CorrelationId para buscar.</p>
 }
+else if (searching)
+{
+    <p class="info">Buscando...</p>
+}
 else
 {
     <p class="info">Nenhum trace encontrado para "<strong>@searchQuery</strong>".</p>
+    <p class="info">Dica: configure um <code>ActivityListener</code> ou OTel exporter para persistência de traces.</p>
 }
 
 @code {
     private string searchQuery = string.Empty;
+    private bool searching = false;
 
-    private void Search()
+    private async Task Search()
     {
-        // Placeholder — connected service will be injected in E9-02
+        if (string.IsNullOrWhiteSpace(searchQuery)) return;
+        searching = true;
+
+        // Timeline search requer um backend de persistência de traces (Jaeger/Tempo).
+        // Quando configurado, este componente consultará a API de traces.
+        // Por enquanto, exibe mensagem orientativa.
+        await Task.Delay(300);
+        searching = false;
     }
+
+    public void Dispose() { }
 }

@@ -1,27 +1,69 @@
 @page "/corepulse"
 @page "/corepulse/"
+@page "/"
+@inject IMetricsCollector Metrics
+@implements IDisposable
 
 <h1>CorePulse Dashboard</h1>
 
 <div class="card-grid">
     <div class="card">
-        <h3>Mensagens</h3>
-        <p class="card-value">0</p>
-        <p class="card-label">produzidas</p>
+        <h3>Produzidas</h3>
+        <p class="card-value">@snapshot.ProducedCount</p>
+        <p class="card-label">mensagens</p>
     </div>
     <div class="card">
         <h3>Consumidas</h3>
-        <p class="card-value">0</p>
+        <p class="card-value">@snapshot.ConsumedCount</p>
         <p class="card-label">mensagens</p>
     </div>
     <div class="card">
         <h3>Outbox</h3>
-        <p class="card-value">0</p>
+        <p class="card-value">@snapshot.OutboxBacklog</p>
         <p class="card-label">pendentes</p>
     </div>
     <div class="card">
         <h3>DLQ</h3>
-        <p class="card-value">0</p>
+        <p class="card-value">@snapshot.DlqCount</p>
         <p class="card-label">mensagens</p>
     </div>
+    <div class="card">
+        <h3>Inflight</h3>
+        <p class="card-value">@snapshot.InflightCount</p>
+        <p class="card-label">em andamento</p>
+    </div>
+    <div class="card">
+        <h3>P95 Latência</h3>
+        <p class="card-value">@(snapshot.DurationP95Ms.ToString("F1")) ms</p>
+        <p class="card-label">última medição</p>
+    </div>
 </div>
+
+@code {
+    private MetricsSnapshot snapshot = new(0, 0, 0, 0, 0, 0);
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
+
+    protected override void OnInitialized()
+    {
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        _ = PollAsync(_cts.Token);
+    }
+
+    private async Task PollAsync(CancellationToken ct)
+    {
+        while (await _timer!.WaitForNextTickAsync(ct))
+        {
+            snapshot = Metrics.GetSnapshot();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _timer?.Dispose();
+    }
+}

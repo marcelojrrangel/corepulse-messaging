@@ -1,5 +1,100 @@
 @page "/corepulse/dlq"
+@inject IOutboxInspector Outbox
+@implements IDisposable
 
 <h2>DLQ — Dead Letter Queue</h2>
 
-<p class="info">Nenhuma mensagem na DLQ.</p>
+@if (loading)
+{
+    <p class="info">Carregando...</p>
+}
+else if (messages.Count == 0)
+{
+    <p class="info">Nenhuma mensagem na DLQ.</p>
+}
+else
+{
+    <table class="styled-table">
+        <thead>
+            <tr>
+                <th>Id</th>
+                <th>Endpoint</th>
+                <th>Tentativas</th>
+                <th>Último Erro</th>
+                <th>Criado em</th>
+                <th>Ação</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var m in messages)
+            {
+                <tr>
+                    <td title="@m.Id">@m.Id.ToString()[..8]</td>
+                    <td>@m.Endpoint</td>
+                    <td>@m.DispatchAttempts</td>
+                    <td>@(m.LastError ?? "-")</td>
+                    <td>@m.CreatedAt.ToString("HH:mm:ss")</td>
+                    <td>
+                        <button class="btn-replay" @onclick="() => Replay(m.Id)" disabled="@replaying.Contains(m.Id)">
+                            @(replaying.Contains(m.Id) ? "Reenviando..." : "Replay")
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private List<OutboxMessageView> messages = new();
+    private bool loading = true;
+    private HashSet<Guid> replaying = new();
+    private PeriodicTimer? _timer;
+    private CancellationTokenSource? _cts;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshAsync();
+        _cts = new CancellationTokenSource();
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        _ = PollAsync(_cts.Token);
+    }
+
+    private async Task RefreshAsync()
+    {
+        try
+        {
+            messages = (await Outbox.ListDeadAsync()).ToList();
+        }
+        catch { }
+        loading = false;
+    }
+
+    private async Task Replay(Guid id)
+    {
+        replaying.Add(id);
+        try
+        {
+            await Outbox.ReplayAsync(id);
+        }
+        catch { }
+        replaying.Remove(id);
+        await RefreshAsync();
+    }
+
+    private async Task PollAsync(CancellationToken ct)
+    {
+        while (await _timer!.WaitForNextTickAsync(ct))
+        {
+            await RefreshAsync();
+            await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        _cts?.Cancel();
+        _cts?.Dispose();
+        _timer?.Dispose();
+    }
+}
