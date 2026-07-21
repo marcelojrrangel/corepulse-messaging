@@ -1,11 +1,13 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using CorePulse.Context;
 using CorePulse.Contracts;
+using CorePulse.Diagnostics;
 using CorePulse.Inbox;
 using CorePulse.Pipeline;
 using CorePulse.Primitives;
@@ -192,26 +194,49 @@ namespace CorePulse.Consumers
                 var isSettled = (bool)cache.ContextType.GetProperty("IsSettled")!.GetValue(context)!;
                 if (isSettled)
                 {
+                    using var ackActivity = CorePulseDiagnostics.Messaging.StartActivity($"{delivered.Endpoint.Name} settle");
+                    ackActivity?.SetTag("messaging.settlement.kind", "ack");
+                    ackActivity?.SetTag("messaging.destination.name", delivered.Endpoint.Name);
+                    ackActivity?.SetTag("messaging.message.id", messageId.ToString());
+
                     await channel.AcknowledgeAsync(delivered.Tag, stoppingToken);
                     _processed(_logger, messageType.Name, delivered.Endpoint.Name, null);
                 }
                 else
                 {
+                    using var nackActivity = CorePulseDiagnostics.Messaging.StartActivity($"{delivered.Endpoint.Name} settle");
+                    nackActivity?.SetTag("messaging.settlement.kind", "nack");
+                    nackActivity?.SetTag("messaging.destination.name", delivered.Endpoint.Name);
+                    nackActivity?.SetTag("messaging.message.id", messageId.ToString());
+
                     await channel.NackAsync(delivered.Tag, requeue: false, reason: "Consumer negated message", cancellationToken: stoppingToken);
                 }
             }
             catch (Exception ex)
             {
                 var attempt = delivered.RedeliveryCount + 1;
+
                 if (attempt < _maxDeliveryAttempts)
                 {
                     _retrying(_logger, messageType.Name, delivered.Endpoint.Name, attempt, ex);
+                    using var retryActivity = CorePulseDiagnostics.Messaging.StartActivity($"{delivered.Endpoint.Name} settle");
+                    retryActivity?.SetTag("messaging.settlement.kind", "nack");
+                    retryActivity?.SetTag("messaging.destination.name", delivered.Endpoint.Name);
+                    retryActivity?.SetTag("messaging.message.id", delivered.Tag.Value);
+                    retryActivity?.SetTag("messaging.retry.attempt", attempt);
+
                     await channel.NackAsync(delivered.Tag, requeue: true,
                         reason: ex.Message, cancellationToken: stoppingToken);
                 }
                 else
                 {
                     _dead(_logger, messageType.Name, delivered.Endpoint.Name, ex);
+                    using var deadActivity = CorePulseDiagnostics.Messaging.StartActivity($"{delivered.Endpoint.Name} settle");
+                    deadActivity?.SetTag("messaging.settlement.kind", "nack");
+                    deadActivity?.SetTag("messaging.destination.name", delivered.Endpoint.Name);
+                    deadActivity?.SetTag("messaging.message.id", delivered.Tag.Value);
+                    deadActivity?.SetTag("messaging.dlq.reason", ex.GetType().Name);
+
                     await channel.NackAsync(delivered.Tag, requeue: false,
                         reason: $"Max attempts ({_maxDeliveryAttempts}) exceeded: {ex.Message}",
                         cancellationToken: stoppingToken);
