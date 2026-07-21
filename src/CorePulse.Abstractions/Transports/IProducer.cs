@@ -1,5 +1,6 @@
 using System.Threading;
 using System.Threading.Tasks;
+using CorePulse.Primitives;
 using CorePulse.Context;
 using CorePulse.Contracts;
 
@@ -16,5 +17,13 @@ namespace CorePulse.Transports
 
         /// <summary>Envia um comando (<see cref="ICommand"/>) no broker.</summary>
         Task<DeliveryReceipt> SendAsync<TCommand>(ISendContext<TCommand> context, CancellationToken cancellationToken) where TCommand : Message, Contracts.ICommand;
+
+        /// <summary>
+        /// Publica mensagem já serializada — AOT-friendly, sem genéricos.
+        /// Usado pelo OutboxDispatcher para re-publicação de mensagens dead.
+        /// Implementação default invoca <see cref="PublishAsync{TEvent}"/> via reflection;
+        /// transports AOT-friendly devem sobrescrever.
+        /// </summary>
+        Task<DeliveryReceipt> PublishRawAsync(Type messageType, byte[] payload, Headers headers, EndpointSpec destination, CancellationToken cancellationToken);
     }
 }
