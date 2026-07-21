@@ -13,7 +13,8 @@ public class HeadersSpecs
     {
         var headers = new HeadersBuilder().Build();
 
-        headers["traceparent"].Should().BeNull();
+        Action act = () => { var _ = headers["traceparent"]; };
+        act.Should().Throw<KeyNotFoundException>();
         headers.GetOrNull("traceparent").Should().BeNull();
         headers.Count.Should().Be(0);
         headers.ContainsKey("traceparent").Should().BeFalse();
@@ -40,7 +41,8 @@ public class HeadersSpecs
             .Build();
 
         headers["X-Tenant"].Should().Be("acme");
-        headers["x-tenant"].Should().BeNull();
+        Action act = () => { var _ = headers["x-tenant"]; };
+        act.Should().Throw<KeyNotFoundException>();
         headers.ContainsKey("x-tenant").Should().BeFalse();
         headers.TryGetValue("x-tenant", out _).Should().BeFalse();
     }

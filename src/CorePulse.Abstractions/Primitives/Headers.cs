@@ -34,7 +34,8 @@ namespace CorePulse.Primitives
             get
             {
                 if (key is null) throw new ArgumentNullException(nameof(key));
-                return _values.TryGetValue(key, out var value) ? value : null!;
+                if (_values.TryGetValue(key, out var value)) return value;
+                throw new KeyNotFoundException($"Header '{key}' not found. Use GetOrNull(key) for safe access.");
             }
         }
 
