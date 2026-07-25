@@ -8,6 +8,7 @@
     <IsPackable>true</IsPackable>
     <Description>CorePulse — OpenTelemetry exporters and configuration (optional add-on)</Description>
     <PackageTags>messaging;observability;opentelemetry;corepulse</PackageTags>
+    <NoWarn>$(NoWarn);CA1848</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
