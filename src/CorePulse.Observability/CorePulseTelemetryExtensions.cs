@@ -51,7 +51,7 @@ namespace CorePulse.Diagnostics
                 {
                     var loggerFactory = services.BuildServiceProvider().GetService<Microsoft.Extensions.Logging.ILoggerFactory>();
                     var logger = loggerFactory?.CreateLogger("CorePulse.Telemetry");
-                    logger?.LogWarning(ex, "OpenTelemetry initialization failed — tracing/metrics exporters disabled. This is expected on .NET 10 with OTel 1.12.0.");
+                    logger?.LogWarning("OpenTelemetry initialization failed — tracing/metrics exporters disabled. Error: {Message}", ex.Message);
                 }
             }
 

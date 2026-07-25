@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CorePulse.Samples.Telemetria</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Transports.RabbitMQ\CorePulse.Transports.RabbitMQ.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Dashboard\CorePulse.Dashboard.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Observability\CorePulse.Observability.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+  </ItemGroup>
+
+</Project>
