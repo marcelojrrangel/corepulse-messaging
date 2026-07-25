@@ -19,7 +19,7 @@ public class AzureSbUnitSpecs
     public void AzureSbOptions_valores_padrao()
     {
         var options = new AzureSbOptions();
-        options.ConnectionString.Should().Contain("UseDevelopmentEmulator=true");
+        options.ConnectionString.Should().BeEmpty();
         options.MaxConcurrentCalls.Should().Be(10);
         options.SubscriptionSuffix.Should().Be("default");
     }

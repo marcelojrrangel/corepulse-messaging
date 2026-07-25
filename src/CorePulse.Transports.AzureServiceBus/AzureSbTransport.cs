@@ -35,6 +35,11 @@ namespace CorePulse.Transports.AzureServiceBus
             _naming = naming ?? throw new ArgumentNullException(nameof(naming));
             _logger = logger ?? throw new ArgumentNullException(nameof(logger));
             _loggerFactory = loggerFactory ?? throw new ArgumentNullException(nameof(loggerFactory));
+
+            if (string.IsNullOrWhiteSpace(_options.ConnectionString))
+                throw new InvalidOperationException(
+                    "AzureSbOptions.ConnectionString must be configured. Set it via appsettings.json, environment variable, or Key Vault.");
+
             _client = new ServiceBusClient(_options.ConnectionString);
             _admin = new ServiceBusAdministrationClient(_options.ConnectionString);
         }
