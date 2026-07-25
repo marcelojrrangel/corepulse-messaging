@@ -21,9 +21,25 @@ jobs:
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build --filter "FullyQualifiedName!~Kafka"
 
+  docker-tests:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: dotnet build -c Release
+      - name: Run RabbitMQ integration tests
+        run: dotnet test -c Release --no-build --filter "RabbitMqTransportSpecs" -- RunConfiguration.TestSessionTimeout=120
+      - name: Run Kafka integration tests (if available)
+        continue-on-error: true
+        run: dotnet test -c Release --no-build --filter "KafkaTransportSpecs" -- RunConfiguration.TestSessionTimeout=120
+
   pack:
     if: github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, docker-tests]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
