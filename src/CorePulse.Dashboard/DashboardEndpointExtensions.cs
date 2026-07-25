@@ -6,8 +6,10 @@ using System.Threading.Tasks;
 using CorePulse;
 using CorePulse.Outbox;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 namespace CorePulse.Dashboard
@@ -18,15 +20,25 @@ namespace CorePulse.Dashboard
         {
             var group = endpoints.MapGroup("/corepulse");
 
-            group.MapHealthChecks("/health/ready", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
+            // Apply API key auth if configured
+            group.AddEndpointFilter(async (context, next) =>
             {
-                Predicate = _ => true
+                var options = context.HttpContext.RequestServices.GetService(typeof(DashboardOptions)) as DashboardOptions;
+                if (options is { RequireAuthentication: true } && !string.IsNullOrEmpty(options.ApiKey))
+                {
+                    if (!context.HttpContext.Request.Headers.TryGetValue("X-CorePulse-Key", out var key) ||
+                        key != options.ApiKey)
+                    {
+                        context.HttpContext.Response.StatusCode = 401;
+                        await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Unauthorized — provide X-CorePulse-Key header" });
+                        return Results.Empty;
+                    }
+                }
+                return await next(context);
             });
 
-            group.MapHealthChecks("/health/live", new Microsoft.AspNetCore.Diagnostics.HealthChecks.HealthCheckOptions
-            {
-                Predicate = check => check.Name == "self"
-            });
+            group.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = _ => true });
+            group.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = check => check.Name == "self" });
 
             group.MapGet("/health", async context =>
             {
@@ -80,7 +92,7 @@ namespace CorePulse.Dashboard
             {
                 var config = context.RequestServices.GetService(typeof(CorePulseConfig)) as CorePulseConfig;
                 var storage = context.RequestServices.GetService(typeof(IOutboxStorage)) as IOutboxStorage;
-                var health = context.RequestServices.GetService(typeof(Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService)) as Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckService;
+                var health = context.RequestServices.GetService(typeof(HealthCheckService)) as HealthCheckService;
                 var pendingCount = 0;
                 if (storage is not null)
                 {
