@@ -33,6 +33,12 @@ Histórias executáveis em [`docs/stories/`](docs/stories/).
 | **v1.2** | Sagas / State Machines |
 | **v2.0** | Routing Slips, Process Managers, Job Consumers, CDC Outbox |
 
+## Contribuindo
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md) para guia de contribuição.
+Reporte vulnerabilidades em [SECURITY.md](SECURITY.md).
+Todos os contribuidores devem seguir o [Código de Conduta](CODE_OF_CONDUCT.md).
+
 ## Licença
 
 [Apache 2.0](LICENSE) © 2026 CorePulse Contributors
