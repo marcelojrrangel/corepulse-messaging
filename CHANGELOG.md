@@ -29,6 +29,25 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.
 
 ## [Unreleased]
 
+### Segurança
+- **Marten CVE upgrade** — Atualizado Marten de 8.0.0 para 8.37.0 para corrigir CVE-2026-45288 (CVSS 9.8)
+- **Validação de credenciais RabbitMQ** — guest/guest rejeitado em hosts remotos com mensagem de erro clara
+- **Dashboard autenticado por padrão** — RequireAuthentication = true por padrão (fail-closed com 503 se sem ApiKey)
+- **Sanitização de exceções** — Mensagens de erro não vazam mais para headers de transporte, spans OTel ou colunas de banco
+
+### Adicionado
+- `ExceptionSanitizer` — Utilitário para sanitização segura de mensagens de exceção
+- `CONTRIBUTING.md` — Guia de contribuição para a comunidade
+- `CODE_OF_CONDUCT.md` — Código de Conduta Contributor Covenant v2.1
+- `SECURITY.md` — Política de segurança e processo de reporte de vulnerabilidades
+- `DashboardOptions.AllowLocalWithoutAuth` — Permite bypass local para desenvolvimento
+- `.github/ISSUE_TEMPLATE/` — Templates para bug reports e feature requests
+
+### Alterado
+- `DashboardOptions.RequireAuthentication` — default alterado de `false` para `true`
+- `DashboardEndpointExtensions` — Lógica fail-closed + env var `COREPULSE_DASHBOARD_AUTH=false`
+- `Spectre.Console` — Atualizado de 0.50.0 para 0.55.0 para compatibilidade com Marten 8.37
+
 ### Added
 
 - **E4-01 — IFilter<TContext> e Pipeline Builder**

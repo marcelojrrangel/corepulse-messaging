@@ -49,7 +49,7 @@ return await app.RunAsync(args);
 
 internal sealed class InfoCommand : Command<InfoSettings>
 {
-    public override int Execute(CommandContext context, InfoSettings settings)
+    protected override int Execute(CommandContext context, InfoSettings settings, CancellationToken cancellationToken)
     {
         var version = typeof(InfoCommand).Assembly
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
@@ -90,7 +90,7 @@ internal sealed class InfoSettings : CommandSettings
 
 internal sealed class DoctorCommand : Command<DoctorSettings>
 {
-    public override int Execute(CommandContext context, DoctorSettings settings)
+    protected override int Execute(CommandContext context, DoctorSettings settings, CancellationToken cancellationToken)
     {
         var checks = new List<object>();
         checks.Add(new { check = "CorePulse.Abstractions", status = "ok", message = "Assembly loaded" });
@@ -156,7 +156,7 @@ internal sealed class DoctorSettings : CommandSettings
 
 internal sealed class MetricsCommand : Command<MetricsSettings>
 {
-    public override int Execute(CommandContext context, MetricsSettings settings)
+    protected override int Execute(CommandContext context, MetricsSettings settings, CancellationToken cancellationToken)
     {
         long published = 0;
         try
@@ -209,7 +209,7 @@ internal sealed class MetricsSettings : CommandSettings
 
 internal sealed class OutboxInspectCommand : Command<OutboxInspectSettings>
 {
-    public override int Execute(CommandContext context, OutboxInspectSettings settings)
+    protected override int Execute(CommandContext context, OutboxInspectSettings settings, CancellationToken cancellationToken)
     {
         using var client = new CorePulseHttpClient(settings.Url);
         var outbox = client.GetOutboxAsync().GetAwaiter().GetResult();
@@ -263,7 +263,7 @@ internal sealed class OutboxInspectSettings : CommandSettings
 
 internal sealed class OutboxReplayCommand : Command<OutboxReplaySettings>
 {
-    public override int Execute(CommandContext context, OutboxReplaySettings settings)
+    protected override int Execute(CommandContext context, OutboxReplaySettings settings, CancellationToken cancellationToken)
     {
         using var client = new CorePulseHttpClient(settings.Url);
         var parsed = Guid.TryParse(settings.Id, out var id);
@@ -305,7 +305,7 @@ internal sealed class OutboxReplaySettings : CommandSettings
 
 internal sealed class NewConsumerCommand : Command<NewConsumerSettings>
 {
-    public override int Execute(CommandContext context, NewConsumerSettings settings)
+    protected override int Execute(CommandContext context, NewConsumerSettings settings, CancellationToken cancellationToken)
     {
         var projectDir = settings.Project ?? Directory.GetCurrentDirectory();
         var consumerName = settings.Name + "Consumer";
@@ -380,7 +380,7 @@ internal sealed class NewConsumerSettings : CommandSettings
 
 internal sealed class NewProducerCommand : Command<NewProducerSettings>
 {
-    public override int Execute(CommandContext context, NewProducerSettings settings)
+    protected override int Execute(CommandContext context, NewProducerSettings settings, CancellationToken cancellationToken)
     {
         var projectDir = settings.Project ?? Directory.GetCurrentDirectory();
         var eventName = settings.Name;
