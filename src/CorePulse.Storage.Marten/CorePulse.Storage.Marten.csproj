@@ -10,7 +10,7 @@
     <PackageTags>corepulse;outbox;inbox;marten;postgres</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <NoWarn>$(NoWarn);CA1510;CA1822;CA1859;CA1848;CA1873;CS8601;NU1904</NoWarn>
+    <NoWarn>$(NoWarn);CA1510;CA1822;CA1859;CA1848;CA1873;CS8601</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
