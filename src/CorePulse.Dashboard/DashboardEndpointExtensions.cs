@@ -20,20 +20,48 @@ namespace CorePulse.Dashboard
         {
             var group = endpoints.MapGroup("/corepulse");
 
-            // Apply API key auth if configured
+            // Apply API key auth with env var override
+            var authEnabledEnv = Environment.GetEnvironmentVariable("COREPULSE_DASHBOARD_AUTH");
             group.AddEndpointFilter(async (context, next) =>
             {
                 var options = context.HttpContext.RequestServices.GetService(typeof(DashboardOptions)) as DashboardOptions;
-                if (options is { RequireAuthentication: true } && !string.IsNullOrEmpty(options.ApiKey))
+                if (options is null) return await next(context);
+
+                var effectiveAuthRequired = options.RequireAuthentication;
+                if (string.Equals(authEnabledEnv, "false", StringComparison.OrdinalIgnoreCase))
+                    effectiveAuthRequired = false;
+
+                if (!effectiveAuthRequired)
+                    return await next(context);
+
+                // Allow local development without auth
+                if (options.AllowLocalWithoutAuth &&
+                    context.HttpContext.Connection.RemoteIpAddress is { } addr &&
+                    (System.Net.IPAddress.IsLoopback(addr) || addr.ToString() == "::1"))
                 {
-                    if (!context.HttpContext.Request.Headers.TryGetValue("X-CorePulse-Key", out var key) ||
-                        key != options.ApiKey)
-                    {
-                        context.HttpContext.Response.StatusCode = 401;
-                        await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Unauthorized — provide X-CorePulse-Key header" });
-                        return Results.Empty;
-                    }
+                    return await next(context);
                 }
+
+                // Fail-closed: RequireAuthentication=true requires an ApiKey
+                if (string.IsNullOrEmpty(options.ApiKey))
+                {
+                    context.HttpContext.Response.StatusCode = 503;
+                    await context.HttpContext.Response.WriteAsJsonAsync(new
+                    {
+                        error = "Dashboard authentication is enabled but no API key is configured. " +
+                                "Set DashboardOptions.ApiKey or COREPULSE_DASHBOARD_AUTH=false to disable."
+                    });
+                    return Results.Empty;
+                }
+
+                if (!context.HttpContext.Request.Headers.TryGetValue("X-CorePulse-Key", out var key) ||
+                    key != options.ApiKey)
+                {
+                    context.HttpContext.Response.StatusCode = 401;
+                    await context.HttpContext.Response.WriteAsJsonAsync(new { error = "Unauthorized — provide X-CorePulse-Key header" });
+                    return Results.Empty;
+                }
+
                 return await next(context);
             });
 

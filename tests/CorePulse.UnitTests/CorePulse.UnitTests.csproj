@@ -32,6 +32,7 @@
     <ProjectReference Include="..\..\src\CorePulse.Transports.AzureServiceBus\CorePulse.Transports.AzureServiceBus.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Storage.EFCore\CorePulse.Storage.EFCore.csproj" />
     <ProjectReference Include="..\..\src\CorePulse.Core\CorePulse.Core.csproj" />
+    <ProjectReference Include="..\..\src\CorePulse.Dashboard\CorePulse.Dashboard.csproj" />
   </ItemGroup>
 
 </Project>
