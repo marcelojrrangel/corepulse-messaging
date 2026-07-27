@@ -1,18 +1,18 @@
 # CorePulse.Dashboard
 
-Blazor dashboard and health check endpoints for CorePulse.
+Blazor Server dashboard for monitoring CorePulse message bus.
 
-## Endpoints
-
-- `GET /corepulse/health` - JSON health status
-- `GET /corepulse/health/ready` - readiness check
-- `GET /corepulse/health/live` - liveness check
-- `GET /corepulse/` - HTML dashboard page
+## Features
+- Real-time message flow visualization
+- Outbox and inbox monitoring
+- Consumer health checks
+- Transport metrics display
 
 ## Usage
 
 ```csharp
-builder.Services.AddCorePulseDashboard();
-// ...
-app.MapCorePulseDashboard();
+builder.AddCorePulseDashboard(options =>
+{
+    options.RequireAuthentication = true;
+});
 ```

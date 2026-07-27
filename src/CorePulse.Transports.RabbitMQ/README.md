@@ -1,18 +1,19 @@
 # CorePulse.Transports.RabbitMQ
 
-RabbitMQ transport for CorePulse. Uses RabbitMQ.Client driver.
+RabbitMQ transport implementation for CorePulse.
+
+## Features
+- Exchange and queue topology management
+- Publisher confirms
+- DLX/DLQ support
+- Consumer channel with auto-ack/nack
 
 ## Usage
 
 ```csharp
-builder.Services.AddCorePulse(cfg => cfg
-    .UseRabbitMqTransport()
-    .AddConsumer<MyConsumer, MyMessage>("my-endpoint"));
+builder.AddCorePulseRabbitMqTransport(options =>
+{
+    options.Host = "localhost";
+    options.VirtualHost = "/";
+});
 ```
-
-## Features
-
-- Publisher confirms
-- Topology by convention
-- DLX/DLQ
-- Automatic reconnection

@@ -41,27 +41,11 @@ namespace CorePulse.Bus
             activity?.SetTag("messaging.operation", "publish");
             activity?.SetTag("messaging.message_type", typeof(TEvent).FullName);
 
-            var context = CreatePublishContext(message);
-
-            if (_outboxStorage is not null && _serializer is not null)
-            {
-                var outboxMessage = new OutboxMessage(
-                    Guid.NewGuid(),
-                    context.MessageId.ToString(),
-                    context.Destination.Name,
-                    typeof(TEvent).FullName ?? typeof(TEvent).Name,
-                    _serializer.Serialize(context.Message),
-                    DateTimeOffset.UtcNow)
-                {
-                    CorrelationId = context.CorrelationId.ToString(),
-                };
-                await _outboxStorage.EnqueueAsync(outboxMessage, transaction: null, cancellationToken);
-            }
-            else
-            {
-                var producer = await GetOrCreateProducerAsync(cancellationToken);
-                await producer.PublishAsync(context, cancellationToken);
-            }
+            var ctx = CreatePublishContext(message);
+            await PublishOrSendOutboxAsync(
+                ctx.Message, ctx.MessageId, ctx.CorrelationId, ctx.Destination.Name, typeof(TEvent).FullName ?? typeof(TEvent).Name,
+                (producer, ct) => producer.PublishAsync(ctx, ct),
+                cancellationToken);
         }
 
         public async Task Send<TCommand>(TCommand message, CancellationToken cancellationToken = default)
@@ -71,27 +55,11 @@ namespace CorePulse.Bus
             activity?.SetTag("messaging.operation", "send");
             activity?.SetTag("messaging.message_type", typeof(TCommand).FullName);
 
-            var context = CreateSendContext(message);
-
-            if (_outboxStorage is not null && _serializer is not null)
-            {
-                var outboxMessage = new OutboxMessage(
-                    Guid.NewGuid(),
-                    context.MessageId.ToString(),
-                    context.Destination.Name,
-                    typeof(TCommand).FullName ?? typeof(TCommand).Name,
-                    _serializer.Serialize(context.Message),
-                    DateTimeOffset.UtcNow)
-                {
-                    CorrelationId = context.CorrelationId.ToString(),
-                };
-                await _outboxStorage.EnqueueAsync(outboxMessage, transaction: null, cancellationToken);
-            }
-            else
-            {
-                var producer = await GetOrCreateProducerAsync(cancellationToken);
-                await producer.SendAsync(context, cancellationToken);
-            }
+            var ctx = CreateSendContext(message);
+            await PublishOrSendOutboxAsync(
+                ctx.Message, ctx.MessageId, ctx.CorrelationId, ctx.Destination.Name, typeof(TCommand).FullName ?? typeof(TCommand).Name,
+                (producer, ct) => producer.SendAsync(ctx, ct),
+                cancellationToken);
         }
 
         public IRequestClient<TRequest, TReply> CreateRequestClient<TRequest, TReply>(
@@ -109,6 +77,33 @@ namespace CorePulse.Bus
             where TRequest : Message
         {
             throw new NotSupportedException("Request/reply not yet implemented. Track at https://github.com/marcelojrrangel/CorePulse/issues");
+        }
+
+        private async Task PublishOrSendOutboxAsync<T>(
+            T message, MessageId messageId, CorrelationId correlationId, string destinationName, string typeName,
+            Func<IProducer, CancellationToken, Task<DeliveryReceipt>> sendFunc,
+            CancellationToken ct)
+            where T : Message
+        {
+            if (_outboxStorage is not null && _serializer is not null)
+            {
+                var outboxMessage = new OutboxMessage(
+                    Guid.NewGuid(),
+                    messageId.ToString(),
+                    destinationName,
+                    typeName,
+                    _serializer.Serialize(message),
+                    DateTimeOffset.UtcNow)
+                {
+                    CorrelationId = correlationId.ToString(),
+                };
+                await _outboxStorage.EnqueueAsync(outboxMessage, transaction: null, ct);
+            }
+            else
+            {
+                var producer = await GetOrCreateProducerAsync(ct);
+                await sendFunc(producer, ct);
+            }
         }
 
         private async Task<IProducer> GetOrCreateProducerAsync(CancellationToken ct)

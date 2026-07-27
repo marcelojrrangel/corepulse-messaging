@@ -157,6 +157,7 @@ namespace CorePulse.Transports.InMemory
         private readonly InMemoryOptions _options;
         private readonly List<IFaultInjector> _faults;
         private readonly ITestClock _clock;
+        private readonly HashSet<DeliveryTag> _nackedTags = new();
         private DeliveredMessage? _lastDelivered;
         private int _consumed;
 
@@ -183,6 +184,12 @@ namespace CorePulse.Transports.InMemory
         {
             var msg = _lastDelivered;
             if (msg is null) return Task.CompletedTask;
+
+            lock (_nackedTags)
+            {
+                if (!_nackedTags.Add(tag))
+                    return Task.CompletedTask;
+            }
 
             if (requeue)
             {
