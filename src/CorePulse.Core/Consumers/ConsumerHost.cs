@@ -128,7 +128,7 @@ namespace CorePulse.Consumers
             {
                 var bodyBytes = delivered.Body is byte[] arr
                     ? arr
-                    : System.Linq.Enumerable.ToArray(delivered.Body);
+                    : ToByteArray(delivered.Body);
                 var message = _serializer.Deserialize(bodyBytes, messageType);
                 if (message is null) return;
 
@@ -158,12 +158,9 @@ namespace CorePulse.Consumers
 
                 if (_pipelineFactory is not null)
                 {
-                    var getPipelineMethod = typeof(ConsumePipelineFactory).GetMethod("GetOrCreate")?.MakeGenericMethod(messageType);
-                    var pipeline = getPipelineMethod?.Invoke(_pipelineFactory, null);
-                    var consumeInterfaceType = typeof(IConsumeContext<>).MakeGenericType(messageType);
-                    var sendAsyncMethod = typeof(Pipeline<>).MakeGenericType(consumeInterfaceType).GetMethod("SendAsync");
-                    if (sendAsyncMethod is not null)
-                        await (Task)sendAsyncMethod.Invoke(pipeline, new object?[] { context, stoppingToken })!;
+                    var pipeline = cache.GetPipelineMethod?.Invoke(_pipelineFactory, null);
+                    if (cache.SendAsyncMethod is not null)
+                        await (Task)cache.SendAsyncMethod.Invoke(pipeline, new object?[] { context, stoppingToken })!;
                 }
                 else
                 {
@@ -244,12 +241,27 @@ namespace CorePulse.Consumers
             }
         }
 
+        private static byte[] ToByteArray(IReadOnlyList<byte> source)
+        {
+            var count = source.Count;
+            var result = new byte[count];
+            for (var i = 0; i < count; i++)
+                result[i] = source[i];
+            return result;
+        }
+
         private sealed record ConsumerReflectionCache(Type MessageType)
         {
             public Type ConsumerInterfaceType { get; } = typeof(IConsumer<>).MakeGenericType(MessageType);
             public Type ContextType { get; } = typeof(ConsumeContext<>).MakeGenericType(MessageType);
             public MethodInfo? ConsumeMethod { get; } = typeof(IConsumer<>).MakeGenericType(MessageType)
                 .GetMethod("Consume", new[] { typeof(IConsumeContext<>).MakeGenericType(MessageType), typeof(CancellationToken) });
+
+            public MethodInfo? GetPipelineMethod { get; } = typeof(ConsumePipelineFactory)
+                .GetMethod("GetOrCreate")?.MakeGenericMethod(MessageType);
+            public MethodInfo? SendAsyncMethod { get; } = typeof(Pipeline<>)
+                .MakeGenericType(typeof(IConsumeContext<>).MakeGenericType(MessageType))
+                .GetMethod("SendAsync", new[] { typeof(IConsumeContext<>).MakeGenericType(MessageType), typeof(CancellationToken) });
         }
 
         public override async Task StopAsync(CancellationToken cancellationToken)
