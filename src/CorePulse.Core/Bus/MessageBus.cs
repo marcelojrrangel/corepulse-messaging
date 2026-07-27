@@ -24,8 +24,7 @@ namespace CorePulse.Bus
         private readonly ISerializer? _serializer;
         private readonly ConcurrentDictionary<string, EndpointSpec> _endpointCache = new();
         private IProducer? _producer;
-        private readonly object _producerLock = new();
-        private volatile bool _producerCreated;
+        private readonly SemaphoreSlim _producerLock = new(1, 1);
 
         public MessageBus(ITransport transport, IMessageIdGenerator idGenerator, IOutboxStorage? outboxStorage = null, ISerializer? serializer = null)
         {
@@ -114,21 +113,28 @@ namespace CorePulse.Bus
 
         private async Task<IProducer> GetOrCreateProducerAsync(CancellationToken ct)
         {
-            if (_producerCreated)
-                return _producer!;
+            if (_producer is not null)
+                return _producer;
 
             var producer = await _transport.CreateProducerAsync(ct);
 
-            lock (_producerLock)
+            await _producerLock.WaitAsync(ct);
+            try
             {
-                if (!_producerCreated)
+                if (_producer is not null)
                 {
-                    _producer = producer;
-                    _producerCreated = true;
+                    await DisposeProducerAsync(producer);
+                    return _producer;
                 }
+
+                _producer = producer;
+            }
+            finally
+            {
+                _producerLock.Release();
             }
 
-            return _producer!;
+            return _producer;
         }
 
         private PublishContext<TEvent> CreatePublishContext<TEvent>(TEvent message)
@@ -191,12 +197,25 @@ namespace CorePulse.Bus
 
         public async ValueTask DisposeAsync()
         {
-            if (_producer is IAsyncDisposable asyncDisposable)
-                await asyncDisposable.DisposeAsync();
-            else if (_producer is IDisposable disposable)
-                disposable.Dispose();
+            await _producerLock.WaitAsync();
+            try
+            {
+                await DisposeProducerAsync(_producer);
+                _producer = null;
+            }
+            finally
+            {
+                _producerLock.Release();
+                _producerLock.Dispose();
+            }
         }
 
-
+        private static async ValueTask DisposeProducerAsync(IProducer? producer)
+        {
+            if (producer is IAsyncDisposable asyncDisposable)
+                await asyncDisposable.DisposeAsync();
+            else if (producer is IDisposable disposable)
+                disposable.Dispose();
+        }
     }
 }

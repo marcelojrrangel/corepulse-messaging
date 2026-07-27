@@ -19,7 +19,31 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet restore
       - run: dotnet build -c Release --no-restore
-      - run: dotnet test -c Release --no-build --filter "FullyQualifiedName!~Kafka"
+      - run: dotnet test -c Release --no-build --filter "FullyQualifiedName!~Kafka" --collect:"XPlat Code Coverage"
+      - name: Upload coverage
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: '**/coverage.cobertura.xml'
+
+  coverage-report:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+      - run: dotnet tool install -g dotnet-reportgenerator-globaltool
+      - uses: actions/download-artifact@v4
+        with:
+          name: coverage
+      - run: reportgenerator -reports:coverage.cobertura.xml -targetdir:coverage-report -reporttypes:Html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report
+          path: coverage-report
 
   docker-tests:
     needs: build

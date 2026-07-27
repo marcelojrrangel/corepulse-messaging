@@ -9,6 +9,7 @@ using CorePulse.Exceptions;
 using CorePulse.Inbox;
 using CorePulse.Pipeline;
 using CorePulse.Primitives;
+using CorePulse.UnitTests.Helpers;
 using CorePulse.Transports;
 using FluentAssertions;
 using Xunit;
@@ -160,13 +161,7 @@ public class InboxFilterSpecs
         }
     }
 
-    private sealed class DelegateFilter<TContext> : IFilter<TContext> where TContext : IContextBase
-    {
-        private readonly Func<TContext, IFilter<TContext>, CancellationToken, Task> _handler;
-        public DelegateFilter(Func<TContext, IFilter<TContext>, CancellationToken, Task> handler) => _handler = handler;
-        public Task Send(TContext context, IFilter<TContext> next, CancellationToken cancellationToken)
-            => _handler(context, next, cancellationToken);
-    }
+
 
     private sealed class FakeInboxStorage : IInboxStorage
     {
