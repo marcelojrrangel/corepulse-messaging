@@ -44,6 +44,14 @@ public sealed class RabbitMqConnectionManager : IAsyncDisposable
 
     private async Task<IConnection> CreateConnectionAsync(CancellationToken cancellationToken)
     {
+        var firstHost = _options.Connections.FirstOrDefault()?.Host ?? "localhost";
+        var validationError = _options.ValidateForEndpoint(firstHost);
+        if (validationError is not null)
+        {
+            throw new InvalidOperationException(
+                $"RabbitMQ credential validation failed: {validationError}");
+        }
+
         var factory = new ConnectionFactory
         {
             UserName = _options.Username,

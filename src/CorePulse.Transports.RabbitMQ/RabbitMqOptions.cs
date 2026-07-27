@@ -14,6 +14,29 @@ public sealed class RabbitMqOptions
     public string Username { get; set; } = "guest";
     public string Password { get; set; } = "guest";
 
+    internal string? ValidateForEndpoint(string host)
+    {
+        const string defaultUser = "guest";
+        const string defaultPass = "guest";
+
+        if (string.Equals(Username, defaultUser, StringComparison.Ordinal) &&
+            string.Equals(Password, defaultPass, StringComparison.Ordinal) &&
+            !string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase))
+        {
+            return "Default guest/guest credentials cannot be used with non-localhost hosts. " +
+                   "Set explicit Username and Password in RabbitMqOptions.";
+        }
+
+        if (string.IsNullOrWhiteSpace(Username))
+            return "Username must not be empty.";
+
+        if (string.IsNullOrWhiteSpace(Password))
+            return "Password must not be empty.";
+
+        return null;
+    }
+
     public int PrefetchCount { get; set; } = 64;
     public int MaxConcurrentConsumers { get; set; } = Environment.ProcessorCount * 2;
 
