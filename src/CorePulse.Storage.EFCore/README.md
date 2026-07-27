@@ -1,11 +1,18 @@
 # CorePulse.Storage.EFCore
 
-Entity Framework Core storage for CorePulse Outbox and Inbox.
+Entity Framework Core storage provider for CorePulse outbox/inbox.
+
+## Supported Providers
+- SQL Server (Microsoft.EntityFrameworkCore.SqlServer)
+- PostgreSQL (Npgsql.EntityFrameworkCore.PostgreSQL)
 
 ## Usage
 
 ```csharp
-builder.Services.AddCorePulse(cfg => cfg
-    .AddEfCoreOutbox(o => o.ConnectionString = "...")
-    .AddEfCoreInbox(o => o.ConnectionString = "..."));
+builder.AddCorePulseEFCoreOutbox(options =>
+{
+    options.ConnectionString = "Server=localhost;Database=corepulse;...";
+});
 ```
+
+Requires an `DbContext` subclassing `CorePulseDbContext`.

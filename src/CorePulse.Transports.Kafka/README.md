@@ -1,20 +1,18 @@
 # CorePulse.Transports.Kafka
 
-Apache Kafka transport for CorePulse. Uses Confluent.Kafka driver.
+Apache Kafka transport implementation for CorePulse.
+
+## Features
+- Topic-based pub/sub messaging
+- Consumer group coordination
+- Idempotent producer support
+- Dead-letter topic (DLQ)
 
 ## Usage
 
 ```csharp
-builder.Services.AddCorePulse(cfg => cfg
-    .UseKafkaTransport()
-    .AddConsumer<MyConsumer, MyMessage>("my-endpoint"));
+builder.AddCorePulseKafkaTransport(options =>
+{
+    options.BootstrapServers = "localhost:9092";
+});
 ```
-
-## Configuration
-
-Set `KafkaOptions.BootstrapServers` (default: `localhost:9092`).
-
-## Topics
-
-- Endpoint `"my-endpoint"` → topic `cp.my-endpoint`
-- DLQ → topic `cp.my-endpoint.dead`
