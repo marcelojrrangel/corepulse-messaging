@@ -84,11 +84,11 @@ namespace CorePulse.Outbox
                         catch (Exception ex)
                         {
                             sw.Stop();
-                            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                            activity?.SetStatus(ActivityStatusCode.Error, ExceptionSanitizer.ToSafeReason(ex));
                             activity?.AddException(ex);
                             _logger.LogWarning(ex, "Failed to dispatch outbox msg {MessageId} ({Id}), attempt {Attempt}",
                                 msg.MessageId, msg.Id, msg.DispatchAttempts + 1);
-                            await _storage.IncrementAttemptAsync(msg.Id, ex.Message, ct);
+                            await _storage.IncrementAttemptAsync(msg.Id, ExceptionSanitizer.ToSafeLastError(ex), ct);
 
                             if (msg.DispatchAttempts + 1 >= _options.MaxAttempts)
                             {

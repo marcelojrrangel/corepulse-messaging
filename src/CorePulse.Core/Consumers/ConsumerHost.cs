@@ -226,7 +226,7 @@ namespace CorePulse.Consumers
                     retryActivity?.SetTag("messaging.retry.attempt", attempt);
 
                     await channel.NackAsync(delivered.Tag, requeue: true,
-                        reason: ex.Message, cancellationToken: stoppingToken);
+                        reason: ExceptionSanitizer.ToSafeReason(ex), cancellationToken: stoppingToken);
                 }
                 else
                 {
@@ -238,7 +238,7 @@ namespace CorePulse.Consumers
                     deadActivity?.SetTag("messaging.dlq.reason", ex.GetType().Name);
 
                     await channel.NackAsync(delivered.Tag, requeue: false,
-                        reason: $"Max attempts ({_maxDeliveryAttempts}) exceeded: {ex.Message}",
+                        reason: $"Max attempts ({_maxDeliveryAttempts}) exceeded: {ExceptionSanitizer.ToSafeReason(ex)}",
                         cancellationToken: stoppingToken);
                 }
             }

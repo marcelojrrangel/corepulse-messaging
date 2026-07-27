@@ -46,7 +46,7 @@ namespace CorePulse.Diagnostics
             }
             catch (Exception ex)
             {
-                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity?.SetStatus(ActivityStatusCode.Error, ExceptionSanitizer.ToSafeReason(ex));
                 activity?.AddException(ex);
                 throw;
             }
@@ -101,7 +101,7 @@ namespace CorePulse.Diagnostics
             }
             catch (Exception ex)
             {
-                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity?.SetStatus(ActivityStatusCode.Error, ExceptionSanitizer.ToSafeReason(ex));
                 activity?.AddException(ex);
                 throw;
             }
@@ -166,7 +166,7 @@ namespace CorePulse.Diagnostics
             }
             catch (Exception ex)
             {
-                activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+                activity?.SetStatus(ActivityStatusCode.Error, ExceptionSanitizer.ToSafeReason(ex));
                 activity?.AddException(ex);
                 throw;
             }
