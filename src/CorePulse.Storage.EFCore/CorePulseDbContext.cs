@@ -66,7 +66,7 @@ namespace CorePulse.Storage.EFCore
     {
         public string MessageId { get; set; } = string.Empty;
         public string Endpoint { get; set; } = string.Empty;
-        public string? ConsumerId { get; set; }
+        public string ConsumerId { get; set; } = string.Empty;
         public DateTimeOffset ReceivedAt { get; set; }
         public DateTimeOffset? ProcessedAt { get; set; }
         public int State { get; set; }

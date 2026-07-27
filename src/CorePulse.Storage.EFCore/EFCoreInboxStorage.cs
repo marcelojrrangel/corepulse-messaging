@@ -18,17 +18,12 @@ namespace CorePulse.Storage.EFCore
 
         public async Task<bool> AlreadyHandledAsync(string messageId, string endpoint, string? consumerId = null, CancellationToken cancellationToken = default)
         {
+            var cid = consumerId ?? string.Empty;
             await using var ctx = await _contextFactory.CreateDbContextAsync(cancellationToken);
-            var query = ctx.InboxMessages.Where(e =>
+            return await ctx.InboxMessages.AnyAsync(e =>
                 e.MessageId == messageId &&
-                e.Endpoint == endpoint);
-
-            if (consumerId is not null)
-                query = query.Where(e => e.ConsumerId == consumerId);
-            else
-                query = query.Where(e => e.ConsumerId == null);
-
-            return await query.AnyAsync(cancellationToken);
+                e.Endpoint == endpoint &&
+                e.ConsumerId == cid, cancellationToken);
         }
 
         public async Task MarkHandledAsync(string messageId, string endpoint, string? consumerId = null, CancellationToken cancellationToken = default)
@@ -38,7 +33,7 @@ namespace CorePulse.Storage.EFCore
             {
                 MessageId = messageId,
                 Endpoint = endpoint,
-                ConsumerId = consumerId,
+                ConsumerId = consumerId ?? string.Empty,
                 ReceivedAt = DateTimeOffset.UtcNow,
                 ProcessedAt = DateTimeOffset.UtcNow,
                 State = 1

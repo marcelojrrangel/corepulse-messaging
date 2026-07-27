@@ -68,7 +68,9 @@ namespace CorePulse.Storage.EFCore
                     .HasMaxLength(255);
 
                 entity.Property(e => e.ConsumerId)
-                    .HasMaxLength(255);
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasDefaultValue(string.Empty);
 
                 entity.HasIndex(e => e.ReceivedAt)
                     .HasDatabaseName("ix_inbox_received_at");
