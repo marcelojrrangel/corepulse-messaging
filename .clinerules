@@ -1,0 +1,60 @@
+﻿# RTK - Rust Token Killer (Cline)
+
+**Usage**: Token-optimized CLI proxy for shell commands.
+
+## Location
+
+O binario RTK esta instalado em `L:\rtk\rtk.exe` (v0.44.1+) e ja esta no `PATH` do sistema.
+- Use `rtk <cmd>` normalmente.
+- Se `rtk` nao for reconhecido, use o caminho absoluto: `& L:\rtk\rtk.exe <cmd>` (PowerShell).
+
+## Rule
+
+Always prefix shell commands with `rtk` (from `L:\rtk`) to minimize token consumption. Apply it to every `run_commands` call whenever the command produces output (git, ls, grep, dotnet, npm, etc.). Skip only for interactive input or raw unfiltered streams (use `rtk proxy <cmd>` in that case).
+
+Examples:
+
+```bash
+rtk git status
+rtk dotnet build
+rtk ls src/
+rtk grep "pattern" src/
+rtk find "*.cs" .
+rtk docker ps
+rtk gh pr list
+```
+
+## Meta Commands
+
+```bash
+rtk gain              # Show token savings
+rtk gain --history    # Command history with savings
+rtk discover          # Find missed RTK opportunities
+rtk proxy <cmd>       # Run raw (no filtering, for debugging)
+rtk verify            # Validate installation (hooks + integrity)
+rtk telemetry status  # Check telemetry consent (opt-in, GDPR)
+```
+
+## Configuration
+
+- **Global config**: `%APPDATA%\rtk\config.toml` — tracking, display, limits (grep_max_results, passthrough_max_chars, etc.)
+- **Global filters**: `%APPDATA%\rtk\filters.toml` — 4 filtros ativos: `winget`, `choco`/`scoop`, `pwsh-gci` (dir/Get-ChildItem), `dotnet-nuget`
+- **Project-local**: `D:\projetos\net\CorePulse\.rtk\filters.toml` — 4 filtros ativos: `dotnet-ef`, `dotnet-package`, `docker-compose-logs`, `benchmarkdotnet`
+- **Trust**: filtros TOML só aplicam após `rtk trust --yes` na raiz do projeto (já executado). Revogar com `rtk untrust`.
+- **Docs**: https://github.com/rtk-ai/rtk#custom-filters
+
+Filtros customizados podem ser invocados via `rtk:toml <nome>` (ex.: `rtk:toml ssh root@...`).
+
+### Chaves TOML disponíveis (por filtro)
+
+| Chave | Função |
+|-------|--------|
+| `match_command` | Regex que decide quando o filtro ativa |
+| `strip_ansi` | Remove códigos de cor ANSI |
+| `strip_lines_matching` | Lista de regex de linhas a remover |
+| `max_lines` | Trunca saída após N linhas |
+| `on_empty` | Mensagem quando tudo é filtrado (ex.: `"ok"`) |
+
+## Why
+
+RTK filters and compresses command output before it reaches the LLM context, cutting up to 90% of the bash output on common operations (100+ supported commands, <10ms overhead). Always use `rtk <cmd>` instead of raw commands.

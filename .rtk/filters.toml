@@ -1,0 +1,73 @@
+# Project-local RTK filters — CorePulse
+# Overrides user-global and built-in filters.
+# Docs: https://github.com/rtk-ai/rtk#custom-filters
+# Para habilitar: rode `rtk trust` na raiz do projeto (uma vez).
+schema_version = 1
+
+# ─────────────────────────────────────────────────────────────
+# dotnet ef — Entity Framework migrations/database
+# Suprime boilerplate de build que o EF emite antes de executar
+# ─────────────────────────────────────────────────────────────
+[filters.dotnet-ef]
+description = "Compact dotnet ef output (migrations/database)"
+match_command = "^dotnet\\s+ef\\b"
+strip_ansi = true
+strip_lines_matching = [
+    "^\\s*$",
+    "^Build started",
+    "^Build succeeded",
+    "^\\s*\\d+ Warning",
+    "^\\s*\\d+ Error",
+    "^Time Elapsed",
+    "^MSBuild version",
+    "^Determining projects to restore",
+    "^Restored ",
+    "^  Restored ",
+]
+max_lines = 50
+on_empty = "dotnet ef: ok"
+
+# ─────────────────────────────────────────────────────────────
+# dotnet outdated / package list — listagens de pacotes NuGet
+# ─────────────────────────────────────────────────────────────
+[filters.dotnet-package]
+description = "Compact dotnet package list/outdated"
+match_command = "^dotnet\\s+(package\\s+list|list\\s+.*package|outdated)\\b"
+strip_ansi = true
+strip_lines_matching = [
+    "^\\s*$",
+    "^Project ",
+    "^-+\\s*$",
+    "^\\s*\\[net",
+]
+max_lines = 80
+
+# ─────────────────────────────────────────────────────────────
+# docker compose — logs de orquestração local (RabbitMQ/Kafka)
+# ─────────────────────────────────────────────────────────────
+[filters.docker-compose-logs]
+description = "Compact docker compose logs (dedup + tail)"
+match_command = "^docker(-|\\s+)compose\\s+logs\\b"
+strip_ansi = true
+strip_lines_matching = ["^\\s*$", "^Attaching to"]
+max_lines = 60
+
+# ─────────────────────────────────────────────────────────────
+# benchmarkdotnet — saída verbosa de benchmarks (tests/CorePulse.Benchmarks)
+# Mantém apenas a tabela de resultados e estatísticas finais
+# ─────────────────────────────────────────────────────────────
+[filters.benchmarkdotnet]
+description = "Keep only BenchmarkDotNet summary table"
+match_command = "^dotnet\\s+(run|benchmark)\\b.*--.*(benchmark|filter)"
+strip_ansi = true
+strip_lines_matching = [
+    "^\\s*$",
+    "^// ",
+    "^\\*\\*\\*",
+    "^\\[\\d+",
+    "^Starting",
+    "^Warming up",
+    "^Pilot",
+    "^Overhead",
+]
+max_lines = 120
