@@ -51,6 +51,7 @@ Exemplo completo e executável em [`samples/HelloWorld`](samples/HelloWorld).
 
 MVP em desenvolvimento — ver [`docs/prd.md`](docs/prd.md) e [`docs/architecture.md`](docs/architecture.md).
 Histórias executáveis em [`docs/stories/`](docs/stories/).
+FAQ de operação do Outbox/Inbox em [`docs/faq-operacao-outbox-inbox.md`](docs/faq-operacao-outbox-inbox.md).
 
 ## Roadmap
 
