@@ -2,6 +2,7 @@ using System;
 using CorePulse.Context;
 using CorePulse.Contracts;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace CorePulse.Pipeline
 {
@@ -45,7 +46,18 @@ namespace CorePulse.Pipeline
             this ICorePulseConfig config,
             IDlqRouter? router = null)
         {
-            config.Services.AddSingleton(router ?? new DefaultDlqRouter());
+            if (router is not null)
+            {
+                config.Services.AddSingleton<IDlqRouter>(router);
+            }
+            else
+            {
+                config.Services.AddSingleton<IDlqRouter>(sp =>
+                {
+                    var loggerFactory = sp.GetRequiredService<ILoggerFactory>();
+                    return new DefaultDlqRouter(loggerFactory.CreateLogger<DefaultDlqRouter>());
+                });
+            }
             config.Services.AddSingleton(typeof(DlqFilter<>));
             return config;
         }

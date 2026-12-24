@@ -25,13 +25,13 @@
     <PackageVersion Include="Testcontainers.Redis" Version="4.6.0" />
 
     <!-- Async polyfills for netstandard2.0 -->
-    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.16" />
 
 <!-- System.Text.Json for netstandard2.0 (built-in on .NET 5+) -->
-    <PackageVersion Include="System.Text.Json" Version="10.0.0" />
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
 
     <!-- Source Link -->
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="8.0.0" />
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.405" />
 
     <!-- Logging / Hosting -->
     <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.0" />
@@ -56,7 +56,7 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="10.0.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.0" />
-    <PackageVersion Include="Marten" Version="8.37.0" />
+    <PackageVersion Include="Marten" Version="8.37.4" />
 
     <!-- Transports -->
     <PackageVersion Include="RabbitMQ.Client" Version="7.0.0" />
