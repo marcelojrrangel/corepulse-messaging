@@ -20,8 +20,39 @@
 - **DX primeiro**: CLI `dotnet-corepulse` (Spectre.Console) + Dashboard Blazor Server embarcado.
 - **BDD-first**: testes Reqnroll + Testcontainers como cidadão oficial.
 
-**Estado atual**: MVP em desenvolvimento — ver [`docs/prd.md`](docs/prd.md) e [`docs/architecture.md`](docs/architecture.md).
+## Quickstart
+
+Registre o CorePulse com o transporte InMemory e um consumer:
+
+```csharp
+builder.Services.AddCorePulse(cfg => cfg
+    .UseInMemoryTransport()
+    .AddConsumer<OrderCreatedConsumer, OrderCreated>("order-created"));
+
+builder.Services.AddCorePulseDashboard();
+
+var app = builder.Build();
+
+app.MapCorePulseDashboard();
+```
+
+Publique mensagens via `IMessageBus`:
+
+```csharp
+app.MapPost("/orders", async (OrderCreated cmd, IMessageBus bus) =>
+{
+    await bus.Publish(cmd);
+    return Results.Accepted();
+});
+```
+
+Exemplo completo e executável em [`samples/HelloWorld`](samples/HelloWorld).
+
+## Estado atual
+
+MVP em desenvolvimento — ver [`docs/prd.md`](docs/prd.md) e [`docs/architecture.md`](docs/architecture.md).
 Histórias executáveis em [`docs/stories/`](docs/stories/).
+FAQ de operação do Outbox/Inbox em [`docs/faq-operacao-outbox-inbox.md`](docs/faq-operacao-outbox-inbox.md).
 
 ---
 
