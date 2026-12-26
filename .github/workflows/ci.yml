@@ -39,7 +39,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: coverage
-      - run: reportgenerator -reports:coverage.cobertura.xml -targetdir:coverage-report -reporttypes:Html
+      - run: reportgenerator "-reports:**/coverage.cobert -targetdir:coverage-report -reporttypes:Html
       - uses: actions/upload-artifact@v4
         with:
           name: coverage-report
@@ -56,10 +56,10 @@ jobs:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet build -c Release
       - name: Run RabbitMQ integration tests
-        run: dotnet test -c Release --no-build --filter "RabbitMqTransportSpecs" -- RunConfiguration.TestSessionTimeout=120
+        run: dotnet test -c Release --no-build --filter "RabbitMqTransportSpecs" -- RunConfiguration.TestSessionTimeout=120000
       - name: Run Kafka integration tests (if available)
         continue-on-error: true
-        run: dotnet test -c Release --no-build --filter "KafkaTransportSpecs" -- RunConfiguration.TestSessionTimeout=120
+        run: dotnet test -c Release --no-build --filter "KafkaTransportSpecs" -- RunConfiguration.TestSessionTimeout=120000
 
   pack:
     if: github.ref == 'refs/heads/main'
