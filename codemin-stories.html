@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>CodeMin — Hist&#243;rias de Usu&#225;rio | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="CodeMin — Hist&#243;rias de Usu&#225;rio | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/codemin-stories.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="codemin--histórias-de-usuário">CodeMin — Histórias de Usuário</h1>
+
+<blockquote>
+<p><strong>Produto:</strong> CodeMin — Assistente de Codificação LLM Local (CPU-only)
+<strong>Base:</strong> PRD v1.0.0 (<code>docs/codemin-prd.md</code>)
+<strong>Criado por:</strong> 🌊 River (AIOX Scrum Master)</p>
+</blockquote>
+<hr>
+<h2 id="sumário">Sumário</h2>
+<ul>
+<li><a href="#fase-mvp-sprint-1-2">Fase MVP (Sprint 1-2)</a></li>
+<li><a href="#fase-v2-sprint-3-6">Fase V2 (Sprint 3-6)</a></li>
+<li><a href="#fase-v3-sprint-7-12">Fase V3 (Sprint 7-12)</a></li>
+<li><a href="#resumo-de-estimativas">Resumo de Estimativas</a></li>
+</ul>
+<hr>
+<h2 id="fase-mvp-sprint-1-2">Fase MVP (Sprint 1-2)</h2>
+<hr>
+<h3 id="fr-mvp-01--cli-de-instalação">FR-MVP-01 — CLI de Instalação</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 1
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição">Descrição</h4>
+<p>Como <strong>Joana</strong>, que quer usar um assistente de código mas tem medo de configurações complexas, eu quero executar um único comando <code>codemin install</code> para que todo o ambiente seja instalado automaticamente — Ollama, modelo e configurações — sem precisar de conhecimento técnico avançado.</p>
+<h4 id="critérios-de-aceitação">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] <code>codemin install</code> completa com sucesso em &lt; 10 minutos em conexão de banda larga</li>
+<li>[ ] Cria o diretório <code>~/.codemin/</code> com estrutura de subdiretórios (<code>models/</code>, <code>configs/</code>, <code>logs/</code>)</li>
+<li>[ ] Instala ou detecta Ollama (Windows, macOS, Linux) automaticamente</li>
+<li>[ ] Exibe barra de progresso com logs visíveis para cada etapa (1/4 Verificando, 2/4 Instalando Ollama, 3/4 Baixando modelo, 4/4 Configurando)</li>
+<li>[ ] Em caso de falha, exibe mensagem clara de erro e instruções de resolução</li>
+<li>[ ] Funciona nas 3 plataformas: Windows 10+, macOS 12+, Linux (Ubuntu 20.04+ / Fedora 36+)</li>
+<li>[ ] Instalação não requer <code>sudo</code> nem permissões administrativas (exceto no Windows se necessário para PATH)</li>
+</ul>
+<h4 id="notas-técnicas">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> Nenhuma (é a porta de entrada)</li>
+<li><strong>Componentes envolvidos:</strong> CLI (Node.js/TypeScript), shell scripts de instalação, npm</li>
+<li><strong>Complexidade:</strong> Alta — orquestra múltiplos subsistemas (Ollama, download, configs) com fallbacks por plataforma</li>
+<li><strong>Observação:</strong> O comando deve ser idempotente — executar novamente deve atualizar componentes existentes sem quebrar</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-02--download-de-modelo">FR-MVP-02 — Download de Modelo</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 1
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-1">Descrição</h4>
+<p>Como <strong>Joana</strong>, que tem uma conexão de internet limitada, eu quero que o <code>codemin install</code> baixe o modelo Qwen2.5-Coder 7B Q4_K_M automaticamente com barra de progresso e suporte a resume para que eu não precise reiniciar o download se a conexão cair.</p>
+<h4 id="critérios-de-aceitação-1">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Download do modelo GGUF Q4_K_M (~4.7 GB) do HuggingFace com barra de progresso em tempo real</li>
+<li>[ ] Resume automático de download interrompido (não recomeça do zero)</li>
+<li>[ ] Validação de checksum SHA256 após download completo</li>
+<li>[ ] Modelo armazenado em <code>~/.codemin/models/qwen2.5-coder-7b-q4_k_m.gguf</code></li>
+<li>[ ] Falha com mensagem clara se espaço em disco for insuficiente (&lt; 10 GB livres)</li>
+<li>[ ] Tempo de download exibido ao final</li>
+</ul>
+<h4 id="notas-técnicas-1">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01 (estrutura de diretórios)</li>
+<li><strong>Componentes envolvidos:</strong> CLI (download via HTTPS), HuggingFace API, disco local</li>
+<li><strong>Complexidade:</strong> Média — download resiliente com resume e validação</li>
+<li><strong>URL do modelo:</strong> <code>https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/Qwen2.5-Coder-7B-Instruct-Q4_K_M.gguf</code></li>
+</ul>
+<hr>
+<h3 id="fr-mvp-03--chat-contextual-opencode">FR-MVP-03 — Chat Contextual (OpenCode)</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 2
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição-2">Descrição</h4>
+<p>Como <strong>Ana</strong>, que trabalha com código em projetos open-source no VS Code, eu quero selecionar um trecho de código e fazer perguntas sobre ele via OpenCode (Ctrl+I) para receber explicações e sugestões sem sair do editor.</p>
+<h4 id="critérios-de-aceitação-2">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Chat funcional via OpenCode com modelo local Qwen2.5-Coder 7B</li>
+<li>[ ] Resposta contextualmente relevante ao código selecionado em &lt; 15s (P95)</li>
+<li>[ ] Respostas em streaming (token a token) para feedback imediato</li>
+<li>[ ] Suporte a perguntas em português e inglês</li>
+<li>[ ] Histórico de conversa mantido durante a sessão do OpenCode</li>
+<li>[ ] System prompt otimizado para assistência de codificação incluído na configuração</li>
+</ul>
+<h4 id="notas-técnicas-2">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01, FR-MVP-02, FR-MVP-04 (opencode.json)</li>
+<li><strong>Componentes envolvidos:</strong> OpenCode, Ollama, CLI (geração de config), modelo Qwen2.5-Coder</li>
+<li><strong>Complexidade:</strong> Alta — integração entre OpenCode e Ollama via API compatível OpenAI; otimização de contexto e streaming</li>
+<li><strong>Parâmetros do modelo:</strong> temperature 0.2, maxTokens 2048, contextLength 8192</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-04--config-generator--opencodejson">FR-MVP-04 — Config Generator → opencode.json</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 1
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 3</p>
+<h4 id="descrição-3">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que precisa de privacidade no código do cliente, eu quero que o <code>codemin install</code> gere automaticamente o arquivo <code>opencode.json</code> configurado para usar o modelo local para que eu possa começar a usar o assistente imediatamente sem configuração manual.</p>
+<h4 id="critérios-de-aceitação-3">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Arquivo <code>opencode.json</code> gerado em <code>~/.codemin/configs/opencode.json</code></li>
+<li>[ ] Configuração contém: provider <code>openai</code>, model <code>qwen2.5-coder:7b</code>, apiBase <code>http://localhost:11434/v1</code></li>
+<li>[ ] Parâmetros otimizados: stream <code>true</code>, maxTokens 2048, temperature 0.2, contextLength 8192</li>
+<li>[ ] CLI exibe instruções claras de onde colocar o arquivo (raiz do projeto)</li>
+<li>[ ] Arquivo gerado é válido (JSON parseável)</li>
+<li>[ ] Comando <code>codemin config</code> mostra o caminho do arquivo gerado</li>
+</ul>
+<h4 id="notas-técnicas-3">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01 (estrutura de diretórios)</li>
+<li><strong>Componentes envolvidos:</strong> CLI (geração de JSON), sistema de arquivos</li>
+<li><strong>Complexidade:</strong> Baixa — geração de arquivo JSON estático com template</li>
+<li><strong>Template de saída:</strong> Ver PRD seção 8.1</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-05--config-generator--continueconfigjson">FR-MVP-05 — Config Generator → continue.config.json</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 1
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 3</p>
+<h4 id="descrição-4">Descrição</h4>
+<p>Como <strong>Joana</strong>, que usa VS Code e quer autocomplete e chat no editor, eu quero que o <code>codemin install</code> gere automaticamente o <code>config.json</code> do Continue.dev para que a extensão reconheça o modelo local sem configuração manual.</p>
+<h4 id="critérios-de-aceitação-4">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Arquivo <code>config.json</code> gerado em <code>~/.codemin/configs/continue.config.json</code></li>
+<li>[ ] Configuração contém <code>models</code> com provider <code>ollama</code> apontando para <code>qwen2.5-coder:7b</code>, contextLength 8192</li>
+<li>[ ] Configuração contém <code>tabAutocompleteModel</code> configurado para autocomplete (preparado para V2)</li>
+<li>[ ] System message personalizado do CodeMin incluído</li>
+<li>[ ] CLI exibe instruções de onde colocar o arquivo (<code>~/.continue/config.json</code>)</li>
+<li>[ ] Arquivo gerado é JSON válido</li>
+<li>[ ] Compatível com Continue.dev v0.8.x ou superior (verificar documentação na data de implementação)</li>
+</ul>
+<h4 id="notas-técnicas-4">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01 (estrutura de diretórios)</li>
+<li><strong>Componentes envolvidos:</strong> CLI (geração de JSON), Continue.dev, sistema de arquivos</li>
+<li><strong>Complexidade:</strong> Baixa — geração de arquivo JSON estático com template</li>
+<li><strong>Template de saída:</strong> Ver PRD seção 8.2</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-06--status-check-codemin-status">FR-MVP-06 — Status Check (<code>codemin status</code>)</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 1
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 2</p>
+<h4 id="descrição-5">Descrição</h4>
+<p>Como <strong>Ana</strong>, que gosta de ter controle sobre suas ferramentas, eu quero executar <code>codemin status</code> para ver rapidamente se tudo está funcionando — Ollama rodando, modelo baixado, configurações presentes — com indicadores visuais claros.</p>
+<h4 id="critérios-de-aceitação-5">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Comando <code>codemin status</code> executa e retorna em &lt; 2 segundos</li>
+<li>[ ] Verifica e exibe: ✅/❌ Ollama está rodando (localhost:11434)</li>
+<li>[ ] Verifica e exibe: ✅/❌ Modelo Qwen2.5-Coder 7B está baixado</li>
+<li>[ ] Verifica e exibe: ✅/❌ Configurações do OpenCode e Continue.dev existem</li>
+<li>[ ] Verifica e exibe: ✅/❌ Espaço em disco suficiente (&gt; 5 GB livres)</li>
+<li>[ ] Saída formatada com cores e ícones para leitura rápida</li>
+<li>[ ] Exit code 0 se tudo OK, exit code 1 se algum componente falhar</li>
+</ul>
+<h4 id="notas-técnicas-5">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01, FR-MVP-02, FR-MVP-04, FR-MVP-05</li>
+<li><strong>Componentes envolvidos:</strong> CLI (health check), Ollama API, sistema de arquivos</li>
+<li><strong>Complexidade:</strong> Baixa — verificações isoladas e independentes</li>
+<li><strong>Comando relacionado:</strong> <code>codemin doctor</code> (diagnóstico mais detalhado — V2)</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-07--chat-nativo-no-terminal">FR-MVP-07 — Chat Nativo no Terminal</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 2
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-6">Descrição</h4>
+<p>Como <strong>Ana</strong>, que prefere o terminal ao invés de IDEs pesadas, eu quero um comando <code>codemin chat</code> que abra uma interface de chat interativa no terminal para conversar com o modelo sem precisar de VS Code ou OpenCode.</p>
+<h4 id="critérios-de-aceitação-6">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] <code>codemin chat</code> inicia sessão interativa no terminal com prompt estilizado</li>
+<li>[ ] Respostas em streaming (token a token) com tempo de primeira resposta &lt; 5s</li>
+<li>[ ] Histórico da sessão mantido (entender contexto de perguntas anteriores)</li>
+<li>[ ] Comandos especiais: <code>/exit</code> (sair), <code>/clear</code> (limpar histórico), <code>/help</code> (comandos)</li>
+<li>[ ] Suporte a multiline (digitar perguntas com Enter+Shift)</li>
+<li>[ ] Tempo total de resposta &lt; 15s (P95) para prompts de até 500 tokens</li>
+<li>[ ] Destaque de sintaxe básico para blocos de código na resposta</li>
+<li>[ ] Ctrl+C interrompe geração e retorna ao prompt, não fecha o chat</li>
+</ul>
+<h4 id="notas-técnicas-6">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01, FR-MVP-02 (modelo baixado)</li>
+<li><strong>Componentes envolvidos:</strong> CLI (Node.js readline/ink), Ollama API, streaming</li>
+<li><strong>Complexidade:</strong> Média — interface interativa no terminal com streaming e histórico</li>
+<li><strong>Bibliotecas sugeridas:</strong> <code>ink</code> (React para terminal) ou <code>readline</code> nativo; <code>chalk</code> para cores</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-08--geração-de-código-via-linguagem-natural">FR-MVP-08 — Geração de Código via Linguagem Natural</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 2
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-7">Descrição</h4>
+<p>Como <strong>Joana</strong>, que está aprendendo a programar e precisa de ajuda com tarefas comuns, eu quero descrever em linguagem natural o que preciso (&quot;Crie uma função que valida CPF em Python&quot;) para que o CodeMin gere o código correspondente pronto para uso.</p>
+<h4 id="critérios-de-aceitação-7">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Comando <code>codemin generate &quot;descrição&quot;</code> ou via chat no OpenCode gera código funcional</li>
+<li>[ ] Código gerado é sintaticamente válido (passa em parser/linter da linguagem alvo)</li>
+<li>[ ] Respeita a linguagem do arquivo atual (se usado via OpenCode com arquivo aberto)</li>
+<li>[ ] Inclui comentários explicativos no código gerado</li>
+<li>[ ] Geração completa em &lt; 20s para funções de até 50 linhas</li>
+<li>[ ] Suporta: Python, JavaScript, TypeScript (MVP); Java (preparação)</li>
+</ul>
+<h4 id="notas-técnicas-7">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-03 (chat contextual), FR-MVP-07 (chat terminal)</li>
+<li><strong>Componentes envolvidos:</strong> OpenCode / CLI, Ollama, modelo Qwen2.5-Coder</li>
+<li><strong>Complexidade:</strong> Média — engenharia de prompt para geração de código; validação sintática</li>
+<li><strong>System prompt adicional:</strong> &quot;Você é um assistente de geração de código. Gere APENAS o código solicitado, sem explicações extras, a menos que solicitado.&quot;</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-09--explicação-de-código">FR-MVP-09 — Explicação de Código</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Sprint:</strong> 2
+<strong>Prioridade:</strong> Could
+<strong>Story Points:</strong> 3</p>
+<h4 id="descrição-8">Descrição</h4>
+<p>Como <strong>Joana</strong>, que está aprendendo a programar e encontra códigos que não entende, eu quero selecionar um trecho de código e pedir uma explicação em linguagem natural para compreender o que ele faz, quais padrões usa e qual sua complexidade.</p>
+<h4 id="critérios-de-aceitação-8">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Explicação gerada em linguagem natural (português ou inglês) para o código selecionado</li>
+<li>[ ] Identifica e explica: propósito geral, algoritmos usados, estruturas de dados</li>
+<li>[ ] Menção de complexidade de tempo/espaço quando relevante (Big O)</li>
+<li>[ ] Explicação em &lt; 15s para trechos de até 100 linhas</li>
+<li>[ ] Acessível via OpenCode (selecionar código → &quot;Explique&quot;) no MVP</li>
+<li>[ ] Bônus (se tempo permitir): comando <code>codemin explain &lt;arquivo&gt;:&lt;linhas&gt;</code> — validar se entra no escopo do MVP</li>
+<li>[ ] Explicação é concisa (máximo 3 parágrafos) mas completa</li>
+</ul>
+<h4 id="notas-técnicas-8">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-03 (chat contextual)</li>
+<li><strong>Componentes envolvidos:</strong> OpenCode, Ollama, CLI</li>
+<li><strong>Complexidade:</strong> Média — engenharia de prompt para análise de código</li>
+<li><strong>Prompt sugestão:</strong> &quot;Explique o seguinte código de forma didática: identifique o propósito, algoritmos, complexidade e padrões usados.&quot;</li>
+</ul>
+<hr>
+<h3 id="fr-mvp-doc-01--documentação-inicial--readme">FR-MVP-DOC-01 — Documentação Inicial / README</h3>
+<p><strong>Fase:</strong> MVP
+<strong>Tipo:</strong> Enabler (Documentação)
+<strong>Sprint:</strong> 2
+<strong>Prioridade:</strong> Could
+<strong>Story Points:</strong> 2</p>
+<h4 id="descrição-9">Descrição</h4>
+<p>Como <strong>Ana</strong>, que acredita que software livre deve ser bem documentado, eu quero um README completo e documentação inicial do CodeMin para que eu e outros usuários possamos instalar, configurar e usar a ferramenta sem depender de terceiros.</p>
+<h4 id="critérios-de-aceitação-9">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] README.md na raiz do repositório com: visão geral, instalação (2 comandos), pré-requisitos</li>
+<li>[ ] Seção de configuração com exemplos dos arquivos gerados (opencode.json, continue.config.json)</li>
+<li>[ ] Seção de uso com exemplos dos comandos principais (install, status, chat, generate)</li>
+<li>[ ] Badges de status (CI, licença, versão)</li>
+<li>[ ] Seção de troubleshooting com problemas comuns e soluções</li>
+<li>[ ] Documentação em português (README primário) com link para versão em inglês</li>
+<li>[ ] Seção de contribuição e licença (MIT)</li>
+</ul>
+<h4 id="notas-técnicas-9">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01 a FR-MVP-09 (documentar o que foi implementado)</li>
+<li><strong>Componentes envolvidos:</strong> Repositório GitHub, Markdown</li>
+<li><strong>Complexidade:</strong> Baixa — documentação estática</li>
+<li><strong>Observação:</strong> README deve ser atualizado a cada release com novas funcionalidades</li>
+</ul>
+<hr>
+<h2 id="fase-v2-sprint-3-6">Fase V2 (Sprint 3-6)</h2>
+<hr>
+<h3 id="fr-v2-01--autocomplete-fim-via-continuedev">FR-V2-01 — Autocomplete FIM via Continue.dev</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 3
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição-10">Descrição</h4>
+<p>Como <strong>Joana</strong>, que quer produtividade enquanto digita código no VS Code, eu quero sugestões de autocomplete inline (Fill-in-the-Middle) enquanto digito, via Continue.dev, para que eu escreva código mais rápido sem precisar parar para consultar o chat.</p>
+<h4 id="critérios-de-aceitação-10">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Sugestões de autocomplete aparecem enquanto digita no VS Code (via Continue.dev)</li>
+<li>[ ] Latência P95 &lt; 3s para exibir primeira sugestão</li>
+<li>[ ] Sugestões são contextualmente relevantes (baseadas no código ao redor)</li>
+<li>[ ] Aceitação com <code>Tab</code> insere o código sugerido</li>
+<li>[ ] Rejeição com <code>Esc</code> descarta a sugestão</li>
+<li>[ ] Funciona para Python, JavaScript, TypeScript (MVP + V2 languages)</li>
+<li>[ ] Não atrapalha a digitação (sugestões não aparecem em momentos inapropriados)</li>
+<li>[ ] Pode ser desabilitado temporariamente por comando</li>
+</ul>
+<h4 id="notas-técnicas-10">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-05 (continue.config.json com tabAutocompleteModel)</li>
+<li><strong>Componentes envolvidos:</strong> Continue.dev, VS Code, Ollama, modelo Qwen2.5-Coder (suporte FIM)</li>
+<li><strong>Complexidade:</strong> Alta — FIM requer formato de prompt específico; otimização de latência crítica</li>
+<li><strong>Observação:</strong> Qwen2.5-Coder tem suporte nativo a FIM. Template FIM: <code>&lt;|fim_prefix|&gt;{prefix}&lt;|fim_suffix|&gt;{suffix}&lt;|fim_middle|&gt;</code></li>
+<li><strong>Parâmetros:</strong> <code>maxTokens</code> para autocomplete deve ser baixo (64-128 tokens) para latência mínima</li>
+</ul>
+<hr>
+<h3 id="fr-v2-02--refatoração-de-código">FR-V2-02 — Refatoração de Código</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 4
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-11">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que trabalha com código legado em Java que não pode ser enviado para serviços em nuvem, eu quero selecionar um trecho de código e dar instruções de refatoração (&quot;Extraia esse trecho para uma função separada&quot;) para que o CodeMin gere o código refatorado localmente sem comprometer a privacidade.</p>
+<h4 id="critérios-de-aceitação-11">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Comando de refatoração acessível via OpenCode e <code>codemin refactor &quot;instrução&quot;</code></li>
+<li>[ ] Código refatorado é sintaticamente válido na linguagem alvo</li>
+<li>[ ] Suporta refatorações comuns: extrair função, renomear variável, simplificar condicional, converter loop para comprehension/list.map</li>
+<li>[ ] Preserva a semântica do código original (comportamento idêntico)</li>
+<li>[ ] Mudanças destacadas no diff mostrado ao usuário antes de aplicar</li>
+<li>[ ] Opções: [Aplicar] [Copiar] [Descartar] para o código gerado</li>
+<li>[ ] Suporta Python, JavaScript, TypeScript, Java</li>
+</ul>
+<h4 id="notas-técnicas-11">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-03 (chat contextual), FR-V2-03 (multi-linguagem)</li>
+<li><strong>Componentes envolvidos:</strong> OpenCode, Ollama, CLI</li>
+<li><strong>Complexidade:</strong> Média — engenharia de prompt para refatoração; diff preview</li>
+<li><strong>Prompt:</strong> &quot;Refatore o código abaixo seguindo a instrução: {instrução}. Mantenha a semântica idêntica. Retorne APENAS o código refatorado.&quot;</li>
+</ul>
+<hr>
+<h3 id="fr-v2-03--suporte-multi-linguagem-python-js-ts-java">FR-V2-03 — Suporte Multi-linguagem (Python, JS, TS, Java)</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 3
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição-12">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que trabalha com Java no backend e React (JS/TS) no frontend, eu quero que o CodeMin funcione bem em todas as 4 linguagens principais (Python, JavaScript, TypeScript, Java) para que eu possa usar a mesma ferramenta em todo o meu stack.</p>
+<h4 id="critérios-de-aceitação-12">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Geração de código funcional nas 4 linguagens</li>
+<li>[ ] Chat contextual entende e responde corretamente código nas 4 linguagens</li>
+<li>[ ] Acurácia sintática &gt; 90% (código gerado passa em parser/linter específico da linguagem)</li>
+<li>[ ] System prompt adaptado por linguagem quando detectada</li>
+<li>[ ] Autocomplete FIM (FR-V2-01) funciona nas 4 linguagens</li>
+<li>[ ] Testes automatizados de geração para cada linguagem com fixtures representativas</li>
+</ul>
+<h4 id="notas-técnicas-12">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-08 (geração de código), FR-V2-01 (autocomplete), FR-V2-02 (refatoração)</li>
+<li><strong>Componentes envolvidos:</strong> Ollama, modelo Qwen2.5-Coder (multi-linguagem nativo), linters/parsers</li>
+<li><strong>Complexidade:</strong> Alta — requer validação sintática por linguagem; prompts específicos</li>
+<li><strong>Observação:</strong> Qwen2.5-Coder foi treinado com múltiplas linguagens, mas precisamos testar e ajustar prompts por linguagem</li>
+</ul>
+<hr>
+<h3 id="fr-v2-04--detecção-de-bugs">FR-V2-04 — Detecção de Bugs</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 4
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-13">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que revisa código legado e precisa encontrar problemas rapidamente, eu quero selecionar um trecho de código e pedir uma análise de bugs para que o CodeMin aponte possíveis erros como null pointer, out-of-bounds e variáveis não utilizadas.</p>
+<h4 id="critérios-de-aceitação-13">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Detecta e reporta com linha específica: null pointer / NoneType errors</li>
+<li>[ ] Detecta e reporta: acesso fora dos limites da lista/array (out-of-bounds)</li>
+<li>[ ] Detecta e reporta: variáveis declaradas mas não utilizadas</li>
+<li>[ ] Detecta e reporta: tipos incompatíveis / type mismatch</li>
+<li>[ ] Reporta severidade (Alta/Média/Baixa) para cada bug encontrado</li>
+<li>[ ] Sugere correção para cada bug detectado</li>
+<li>[ ] Cobertura de detecção &gt; 70% em dataset de bugs sintéticos</li>
+<li>[ ] Funciona para Python, JavaScript, TypeScript, Java</li>
+</ul>
+<h4 id="notas-técnicas-13">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V2-03 (multi-linguagem)</li>
+<li><strong>Componentes envolvidos:</strong> Ollama, modelo Qwen2.5-Coder, CLI</li>
+<li><strong>Complexidade:</strong> Média — engenharia de prompt para análise estática; classificação por severidade</li>
+<li><strong>Prompt:</strong> &quot;Analise o código abaixo e identifique bugs. Para cada bug: linha, tipo, severidade (Alta/Média/Baixa), e sugestão de correção. Formato: | Linha | Tipo | Severidade | Correção |&quot;</li>
+</ul>
+<hr>
+<h3 id="fr-v2-05--code-review">FR-V2-05 — Code Review</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 5
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-14">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que não pode expor código do cliente em serviços externos, eu quero uma análise de segurança e boas práticas do meu código (localmente) para identificar vulnerabilidades como SQL injection, XSS, hardcoded secrets antes do deploy.</p>
+<h4 id="critérios-de-aceitação-14">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Identifica e reporta: possíveis SQL injections</li>
+<li>[ ] Identifica e reporta: possíveis XSS (Cross-Site Scripting)</li>
+<li>[ ] Identifica e reporta: hardcoded secrets (senhas, API keys, tokens)</li>
+<li>[ ] Identifica e reporta: falta de validação de entrada</li>
+<li>[ ] Identifica e reporta: práticas inseguras (eval, exec, shell injection)</li>
+<li>[ ] Classifica cada achado por severidade (Crítico/Alto/Médio/Baixo/Info)</li>
+<li>[ ] Gera relatório formatado no terminal e opção de exportar JSON</li>
+<li>[ ] Funciona para Python, JavaScript, TypeScript, Java</li>
+</ul>
+<h4 id="notas-técnicas-14">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V2-04 (detecção de bugs), FR-V2-03 (multi-linguagem)</li>
+<li><strong>Componentes envolvidos:</strong> Ollama, modelo Qwen2.5-Coder, CLI</li>
+<li><strong>Complexidade:</strong> Média — engenharia de prompt para segurança; categorização OWASP Top 10</li>
+<li><strong>Observação:</strong> Não substitui ferramentas especializadas (Semgrep, SonarQube) — é uma camada adicional de segurança</li>
+</ul>
+<hr>
+<h3 id="fr-v2-06--geração-de-testes">FR-V2-06 — Geração de Testes</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 5
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-15">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que precisa escrever testes mas tem pouco tempo, eu quero selecionar uma função/método e pedir ao CodeMin que gere testes unitários automaticamente no framework apropriado para garantir a qualidade do código sem esforço manual.</p>
+<h4 id="critérios-de-aceitação-15">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Gera testes no framework da linguagem: pytest (Python), Jest (JS/TS), JUnit (Java)</li>
+<li>[ ] Cobertura &gt; 80% da função alvo (incluindo casos de borda)</li>
+<li>[ ] Testes gerados são executáveis (passam em ambiente com as dependências corretas)</li>
+<li>[ ] Inclui: caso feliz (happy path), casos de erro, casos de borda (edge cases)</li>
+<li>[ ] Nome dos testes segue convenção da linguagem (test_<em>, should</em>, @Test)</li>
+<li>[ ] Usuário pode escolher: [Copiar] [Salvar em arquivo] [Descartar]</li>
+<li>[ ] Funciona para Python, JavaScript, TypeScript, Java</li>
+</ul>
+<h4 id="notas-técnicas-15">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V2-03 (multi-linguagem)</li>
+<li><strong>Componentes envolvidos:</strong> Ollama, modelo Qwen2.5-Coder, CLI</li>
+<li><strong>Complexidade:</strong> Média — engenharia de prompt para geração de testes; validação de sintaxe</li>
+<li><strong>Prompt:</strong> &quot;Gere testes unitários para a função abaixo usando {framework}. Cubra: caso feliz, casos de erro, edge cases. Siga as convenções de nomenclatura da linguagem.&quot;</li>
+</ul>
+<hr>
+<h3 id="fr-v2-07--documentação-automática">FR-V2-07 — Documentação Automática</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 5
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 3</p>
+<h4 id="descrição-16">Descrição</h4>
+<p>Como <strong>Ana</strong>, que contribui com projetos open-source e precisa manter documentação de qualidade, eu quero selecionar uma função e gerar automaticamente sua docstring/comentários JSDoc/JavaDoc para manter o código bem documentado sem trabalho manual.</p>
+<h4 id="critérios-de-aceitação-16">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Gera documentação seguindo a convenção da linguagem: PEP 257 (Python), JSDoc (JS/TS), JavaDoc (Java)</li>
+<li>[ ] Inclui: descrição da função, parâmetros (tipo + descrição), retorno, exceções</li>
+<li>[ ] Exemplo de uso incluído quando relevante</li>
+<li>[ ] Documentação gerada é coerente com a implementação atual</li>
+<li>[ ] Preserva documentação existente (não sobrescreve, apenas adiciona se ausente)</li>
+<li>[ ] Pode processar arquivo inteiro ou seleção</li>
+<li>[ ] Funciona para Python, JavaScript, TypeScript, Java</li>
+</ul>
+<h4 id="notas-técnicas-16">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V2-03 (multi-linguagem)</li>
+<li><strong>Componentes envolvidos:</strong> Ollama, modelo Qwen2.5-Coder, CLI</li>
+<li><strong>Complexidade:</strong> Média — parsing de assinatura de função; geração de documentação estruturada</li>
+<li><strong>Ferramentas auxiliares:</strong> Parser AST para extrair assinaturas de função sem enviar corpo inteiro</li>
+</ul>
+<hr>
+<h3 id="fr-v2-08--comando-de-atualização-codemin-update">FR-V2-08 — Comando de Atualização (<code>codemin update</code>)</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 6
+<strong>Prioridade:</strong> Could
+<strong>Story Points:</strong> 3</p>
+<h4 id="descrição-17">Descrição</h4>
+<p>Como <strong>Ana</strong>, que quer manter o CodeMin sempre na versão mais recente, eu quero executar <code>codemin update</code> para atualizar tanto a ferramenta quanto os modelos disponíveis para garantir que estou usando as versões mais estáveis e recentes.</p>
+<h4 id="critérios-de-aceitação-17">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] <code>codemin update --check</code> verifica se há nova versão do CodeMin (npm) sem atualizar</li>
+<li>[ ] <code>codemin update</code> atualiza o pacote npm do CodeMin para a última versão estável</li>
+<li>[ ] <code>codemin update --models</code> verifica se há novas versões dos modelos instalados</li>
+<li>[ ] Em caso de falha na atualização, rollback para versão anterior</li>
+<li>[ ] Mensagem clara de changelog/resumo do que foi atualizado</li>
+</ul>
+<h4 id="notas-técnicas-17">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-01 (CLI instalado)</li>
+<li><strong>Componentes envolvidos:</strong> npm, CLI, Ollama API</li>
+<li><strong>Complexidade:</strong> Baixa — wrapper sobre npm update + ollama pull</li>
+<li><strong>Observação:</strong> Pode ser implementado como script simples; não requer estado complexo</li>
+</ul>
+<hr>
+<h3 id="fr-v2-09--fallback-automático-para-modelo-menor">FR-V2-09 — Fallback Automático para Modelo Menor</h3>
+<p><strong>Fase:</strong> V2
+<strong>Sprint:</strong> 6
+<strong>Prioridade:</strong> Could
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-18">Descrição</h4>
+<p>Como <strong>Ana</strong>, cujo ThinkPad tem apenas 8 GB de RAM, eu quero que o CodeMin detecte automaticamente quando a memória é insuficiente para o modelo 7B e ofereça usar um modelo menor (Qwen2.5-Coder 1.5B) para que eu possa usar o assistente mesmo em hardware limitado sem travamentos.</p>
+<h4 id="critérios-de-aceitação-18">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Detecção automática de RAM total &lt; 12 GB na instalação → sugere fallback para modelo 1.5B</li>
+<li>[ ] <code>codemin use --small</code> alterna para Qwen2.5-Coder 1.5B</li>
+<li>[ ] <code>codemin use --full</code> alterna de volta para 7B</li>
+<li>[ ] Modelo 1.5B usa &lt; 3 GB de RAM total (sistema + Ollama)</li>
+<li>[ ] Comando <code>codemin status</code> mostra qual modelo está ativo e consumo de RAM</li>
+<li>[ ] Troca entre modelos não requer reinstalação completa</li>
+<li>[ ] Download do modelo 1.5B também tem barra de progresso e resume</li>
+</ul>
+<h4 id="notas-técnicas-18">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-MVP-02 (download de modelo), FR-V2-03 (multi-linguagem)</li>
+<li><strong>Componentes envolvidos:</strong> Ollama, CLI (gerenciamento de modelos), sistema (detecção de RAM)</li>
+<li><strong>Modelo fallback:</strong> Qwen2.5-Coder 1.5B Q4_K_M (~1 GB)</li>
+<li><strong>Detecção:</strong> <code>os.totalmem()</code> no Node.js ou leitura de <code>/proc/meminfo</code> / <code>wmic</code></li>
+<li><strong>Complexidade:</strong> Média — detecção de hardware; gerenciamento de múltiplos modelos</li>
+</ul>
+<hr>
+<h2 id="fase-v3-sprint-7-12">Fase V3 (Sprint 7-12)</h2>
+<hr>
+<h3 id="fr-v3-01--suporte-a-8-linguagens">FR-V3-01 — Suporte a 8+ Linguagens</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 7
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição-19">Descrição</h4>
+<p>Como <strong>Ana</strong>, que programa em Go e Rust além de Python, eu quero que o CodeMin suporte 8 linguagens de programação (adicionando Go, Rust, C++, C#, Ruby) para que eu possa usar o assistente em todos os meus projetos sem limitação de linguagem.</p>
+<h4 id="critérios-de-aceitação-19">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Geração de código funcional nas 8 linguagens: Python, JS, TS, Java, Go, Rust, C++, C#, Ruby</li>
+<li>[ ] Chat contextual entende e responde corretamente código nas 8 linguagens</li>
+<li>[ ] Acurácia sintática &gt; 85% em todas as 8 linguagens (código gerado passa em parser/linter)</li>
+<li>[ ] Autocomplete FIM funciona nas 8 linguagens</li>
+<li>[ ] Refatoração, detecção de bugs, geração de testes e code review funcionam nas 8 linguagens</li>
+<li>[ ] Testes automatizados de geração para todas as 8 linguagens</li>
+<li>[ ] Documentação atualizada com exemplos por linguagem</li>
+</ul>
+<h4 id="notas-técnicas-19">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V2-03 (4 linguagens base)</li>
+<li><strong>Componentes envolvidos:</strong> Ollama, modelo Qwen2.5-Coder, linters/parsers (gofmt, rustfmt, etc.)</li>
+<li><strong>Complexidade:</strong> Alta — requer validação sintática; prompts e system prompts específicos por linguagem</li>
+<li><strong>Observação:</strong> Qwen2.5-Coder suporta naturalmente muitas linguagens, mas qualidade varia — requer tuning de prompt por linguagem</li>
+</ul>
+<hr>
+<h3 id="fr-v3-02--múltiplos-modelos-selecionáveis">FR-V3-02 — Múltiplos Modelos Selecionáveis</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 8
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-20">Descrição</h4>
+<p>Como <strong>Ana</strong>, que prefere software livre e quer escolher a ferramenta ideal para cada tarefa, eu quero poder selecionar entre diferentes modelos (Qwen, CodeLlama, DeepSeek-Coder) para escolher o que funciona melhor no meu hardware e para minha tarefa específica.</p>
+<h4 id="critérios-de-aceitação-20">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] <code>codemin list-models</code> mostra modelos disponíveis (online e instalados)</li>
+<li>[ ] <code>codemin use qwen2.5-coder:7b</code> alterna para o modelo especificado</li>
+<li>[ ] <code>codemin model info &lt;modelo&gt;</code> mostra detalhes: tamanho, RAM estimada, linguagens suportadas</li>
+<li>[ ] Download de novo modelo com <code>codemin model download &lt;nome&gt;</code></li>
+<li>[ ] Troca entre modelos sem reinstalar o CodeMin</li>
+<li>[ ] Benchmark comparativo integrado (<code>codemin bench --compare</code>) entre modelos instalados</li>
+<li>[ ] Mínimo de 3 modelos disponíveis para download: Qwen2.5-Coder 7B, CodeLlama 7B, DeepSeek-Coder 6.7B</li>
+</ul>
+<h4 id="notas-técnicas-20">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V3-03 (gerenciamento de modelos), FR-MVP-02 (download)</li>
+<li><strong>Componentes envolvidos:</strong> CLI, Ollama, HuggingFace / Ollama registry</li>
+<li><strong>Complexidade:</strong> Média — abstração sobre Ollama para gerenciar múltiplos modelos</li>
+<li><strong>Observação:</strong> Modelos devem ser compatíveis com a mesma API (ollama pull <modelo>)</modelo></li>
+</ul>
+<hr>
+<h3 id="fr-v3-03--gerenciamento-de-modelos-cli">FR-V3-03 — Gerenciamento de Modelos (CLI)</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 8
+<strong>Prioridade:</strong> Must
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-21">Descrição</h4>
+<p>Como <strong>Ana</strong>, que gerencia múltiplos modelos localmente, eu quero comandos completos de gerenciamento (<code>codemin model list</code>, <code>model download</code>, <code>model remove</code>, <code>model switch</code>) para controlar quais modelos estão instalados sem precisar usar o Ollama diretamente.</p>
+<h4 id="critérios-de-aceitação-21">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] <code>codemin model list</code> lista todos os modelos instalados com tamanho e versão</li>
+<li>[ ] <code>codemin model download &lt;modelo&gt;</code> baixa modelo específico com progresso</li>
+<li>[ ] <code>codemin model remove &lt;modelo&gt;</code> remove modelo com confirmação</li>
+<li>[ ] <code>codemin model switch &lt;modelo&gt;</code> alterna o modelo ativo</li>
+<li>[ ] <code>codemin model search &lt;termo&gt;</code> busca modelos disponíveis no registro</li>
+<li>[ ] Confirmação antes de remover modelos (&gt; 1 GB)</li>
+<li>[ ] Comandos têm semântica consistente e mensagens de erro claras</li>
+<li>[ ] <code>codemin model prune</code> remove modelos não utilizados (com confirmação)</li>
+</ul>
+<h4 id="notas-técnicas-21">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V3-02 (seleção de modelos), FR-MVP-02 (download)</li>
+<li><strong>Componentes envolvidos:</strong> CLI, Ollama API, sistema de arquivos (model storage)</li>
+<li><strong>Complexidade:</strong> Média — CRUD de modelos; integração com Ollama registry</li>
+<li><strong>Armazenamento:</strong> Modelos em <code>~/.codemin/models/</code> ou via Ollama (<code>~/.ollama/models/</code>)</li>
+</ul>
+<hr>
+<h3 id="fr-v3-04--autocomplete-multi-arquivo-context-aware">FR-V3-04 — Autocomplete Multi-arquivo (Context-Aware)</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 9
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição-22">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que trabalha em projetos grandes com múltiplos arquivos, eu quero que o autocomplete do CodeMin considere imports, símbolos e tipos de outros arquivos do projeto para que as sugestões sejam contextualmente precisas e relevantes.</p>
+<h4 id="critérios-de-aceitação-22">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Sugestões de autocomplete baseadas em imports de outros arquivos do projeto</li>
+<li>[ ] Reconhecimento de símbolos e tipos definidos em arquivos relacionados</li>
+<li>[ ] Precisão de sugestões &gt; 60% (proporção de sugestões aceitas pelo usuário)</li>
+<li>[ ] Latência P95 &lt; 2s mesmo com contexto multi-arquivo</li>
+<li>[ ] Cache inteligente de contexto do projeto (não re-processa arquivos a cada keystroke)</li>
+<li>[ ] Funciona para projetos Python, JS/TS, Java (com build systems: pip, npm, maven/gradle)</li>
+<li>[ ] Configurável: profundidade máxima de arquivos analisados</li>
+</ul>
+<h4 id="notas-técnicas-22">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V2-01 (autocomplete FIM), FR-V2-03 (multi-linguagem)</li>
+<li><strong>Componentes envolvidos:</strong> Continue.dev, Ollama, CLI (análise de projeto), sistema de arquivos</li>
+<li><strong>Complexidade:</strong> Alta — construção de contexto multi-arquivo; RAG leve (retrieval de símbolos)</li>
+<li><strong>Implementação:</strong> Indexação de símbolos do projeto (AST parsing leve); injeção de contexto relevante no prompt FIM</li>
+</ul>
+<hr>
+<h3 id="fr-v3-05--plugin-vs-code-oficial">FR-V3-05 — Plugin VS Code Oficial</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 10
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição-23">Descrição</h4>
+<p>Como <strong>Joana</strong>, que quer uma experiência integrada sem configurar extensões separadas, eu quero instalar uma extensão oficial do CodeMin no VS Code (1 clique) que abstraia o Continue.dev e ofereça comandos dedicados (CodeMin: Chat, CodeMin: Explicar, CodeMin: Revisar) para usar tudo em um só lugar.</p>
+<h4 id="critérios-de-aceitação-23">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Extensão publicada no VS Code Marketplace</li>
+<li>[ ] Comandos disponíveis na paleta (Ctrl+Shift+P): <code>CodeMin: Chat</code>, <code>CodeMin: Explicar</code>, <code>CodeMin: Revisar</code>, <code>CodeMin: Gerar Testes</code>, <code>CodeMin: Status</code></li>
+<li>[ ] Painel lateral com chat integrado e status do CodeMin</li>
+<li>[ ] Botão de status na barra inferior (mostra modelo ativo, status da conexão)</li>
+<li>[ ] Instalação 1 clique (não requer config manual do Continue.dev)</li>
+<li>[ ] Detection automática do CodeMin CLI (se não instalado, sugere instalação)</li>
+<li>[ ] Suporte a temas claro/escuro</li>
+<li>[ ] Extensão publicada no VS Code Marketplace (acessível publicamente)</li>
+</ul>
+<h4 id="notas-técnicas-23">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V3-04 (multi-arquivo), FR-MVP-03 a FR-MVP-09 (funcionalidades core)</li>
+<li><strong>Componentes envolvidos:</strong> VS Code Extension API, TypeScript, Webview (painel lateral), Ollama API</li>
+<li><strong>Complexidade:</strong> Alta — extensão VS Code completa com Webview, comandos, integração com terminal</li>
+<li><strong>Template:</strong> Yo Code generator; VS Code Extension API v1.85+</li>
+<li><strong>Observação:</strong> O plugin abstrai o Continue.dev — o usuário não precisa instalar extensão separada</li>
+</ul>
+<hr>
+<h3 id="fr-v3-06--suporte-jetbrains">FR-V3-06 — Suporte JetBrains</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 11
+<strong>Prioridade:</strong> Should
+<strong>Story Points:</strong> 5</p>
+<h4 id="descrição-24">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que usa IntelliJ IDEA para desenvolvimento Java na startup, eu quero usar o CodeMin via Continue.dev nas IDEs JetBrains (IntelliJ, PyCharm, GoLand) para ter assistência de código sem sair do meu ambiente de trabalho principal.</p>
+<h4 id="critérios-de-aceitação-24">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Autocomplete FIM funcional no IntelliJ IDEA via Continue.dev</li>
+<li>[ ] Chat contextual funcional no IntelliJ IDEA via Continue.dev</li>
+<li>[ ] Suporte ao PyCharm (Python) e GoLand (Go) via Continue.dev</li>
+<li>[ ] Configuração gerada pelo <code>codemin install</code> compatível com JetBrains + Continue.dev</li>
+<li>[ ] <code>codemin doctor</code> valida configuração para JetBrains</li>
+<li>[ ] Documentação específica para instalação/configuração em JetBrains</li>
+<li>[ ] Latência &lt; 3s autocomplete, &lt; 15s chat nas IDEs JetBrains</li>
+</ul>
+<h4 id="notas-técnicas-24">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V2-01 (autocomplete FIM), FR-V2-03 (multi-linguagem), FR-V3-01 (8+ linguagens)</li>
+<li><strong>Componentes envolvidos:</strong> JetBrains IDEs, Continue.dev (plugin JetBrains), Ollama</li>
+<li><strong>Complexidade:</strong> Média — depende da maturidade do Continue.dev para JetBrains; testes específicos por IDE</li>
+<li><strong>Observação:</strong> Continue.dev para JetBrains está em desenvolvimento ativo — verificar compatibilidade na data de implementação</li>
+</ul>
+<hr>
+<h3 id="fr-v3-07--interface-web-local-gui">FR-V3-07 — Interface Web Local (GUI)</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 11
+<strong>Prioridade:</strong> Could
+<strong>Story Points:</strong> 8</p>
+<h4 id="descrição-25">Descrição</h4>
+<p>Como <strong>Joana</strong>, que prefere interfaces gráficas ao terminal, eu quero acessar uma interface web local (<code>http://localhost:8080</code>) com chat, configurações e gerenciamento de modelos para interagir com o CodeMin visualmente.</p>
+<h4 id="critérios-de-aceitação-25">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] Interface web responsiva acessível em <code>http://localhost:8080</code></li>
+<li>[ ] Chat com histórico de conversa</li>
+<li>[ ] Gerenciamento visual de modelos (listar, baixar, remover, alternar)</li>
+<li>[ ] Exibição de status (modelo ativo, RAM, CPU)</li>
+<li>[ ] Tema claro/escuro</li>
+</ul>
+<h4 id="notas-técnicas-25">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V3-03 (gerenciamento de modelos)</li>
+<li><strong>Componentes envolvidos:</strong> Servidor web embutido (Express/Fastify), React/Vue para frontend, Ollama API</li>
+<li><strong>Complexidade:</strong> Alta — frontend completo com comunicação em tempo real</li>
+<li><strong>Status:</strong> Placeholder — detalhar durante refinement</li>
+</ul>
+<hr>
+<h3 id="fr-v3-08--fine-tuning-para-codebase-específica">FR-V3-08 — Fine-tuning para Codebase Específica</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 12
+<strong>Prioridade:</strong> Could
+<strong>Story Points:</strong> 13</p>
+<h4 id="descrição-26">Descrição</h4>
+<p>Como <strong>Carlos</strong>, que trabalha com código proprietário e quer um modelo especializado na base da empresa, eu quero executar <code>codemin finetune &lt;repo&gt;</code> para fazer fine-tuning do modelo base na minha codebase, gerando adapters LoRA que melhoram a precisão das sugestões.</p>
+<h4 id="critérios-de-aceitação-26">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] <code>codemin finetune &lt;dir&gt;</code> preprocessa repositório git local</li>
+<li>[ ] Gera adapters LoRA treinados na codebase do usuário</li>
+<li>[ ] Funde adapters ao modelo base para uso</li>
+<li>[ ] Fine-tuning completo em &lt; 2 horas em hardware-alvo</li>
+</ul>
+<h4 id="notas-técnicas-26">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V3-02 (múltiplos modelos)</li>
+<li><strong>Complexidade:</strong> Muito Alta — requer integração com llama.cpp fine-tuning; consome muitos recursos</li>
+<li><strong>Status:</strong> Placeholder — requer spike técnico antes de detalhar</li>
+<li><strong>Risco:</strong> Fine-tuning em CPU pode ser extremamente lento; validar viabilidade</li>
+</ul>
+<hr>
+<h3 id="fr-v3-09--benchmark-de-desempenho-codemin-bench">FR-V3-09 — Benchmark de Desempenho (<code>codemin bench</code>)</h3>
+<p><strong>Fase:</strong> V3
+<strong>Sprint:</strong> 11
+<strong>Prioridade:</strong> Could
+<strong>Story Points:</strong> 3</p>
+<h4 id="descrição-27">Descrição</h4>
+<p>Como <strong>Ana</strong>, que gosta de métricas e otimização, eu quero executar <code>codemin bench</code> para medir tokens/s, latência e uso de RAM/CPU do modelo ativo para comparar desempenho entre modelos e configurations.</p>
+<h4 id="critérios-de-aceitação-27">Critérios de Aceitação</h4>
+<ul>
+<li>[ ] <code>codemin bench</code> executa benchmark do modelo ativo</li>
+<li>[ ] Mede: tokens/s (geração), latência (primeiro token), pico de RAM, uso de CPU</li>
+<li>[ ] <code>codemin bench --compare</code> compara entre modelos instalados</li>
+<li>[ ] Gera relatório formatado no terminal e opcionalmente em JSON</li>
+<li>[ ] Benchmark completo em &lt; 5 minutos</li>
+</ul>
+<h4 id="notas-técnicas-27">Notas Técnicas</h4>
+<ul>
+<li><strong>Dependências:</strong> FR-V3-02 (múltiplos modelos)</li>
+<li><strong>Componentes envolvidos:</strong> CLI, Ollama API</li>
+<li><strong>Complexidade:</strong> Baixa — chamadas sequenciais à API com medição de tempo</li>
+<li><strong>Status:</strong> Placeholder — detalhar durante refinement</li>
+</ul>
+<hr>
+<h2 id="resumo-de-estimativas">Resumo de Estimativas</h2>
+<h3 id="por-fase">Por Fase</h3>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Histórias</th>
+<th>Total SP</th>
+<th>Média SP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MVP</td>
+<td>10</td>
+<td>44</td>
+<td>4.4</td>
+</tr>
+<tr>
+<td>V2</td>
+<td>9</td>
+<td>47</td>
+<td>5.2</td>
+</tr>
+<tr>
+<td>V3</td>
+<td>9</td>
+<td>58</td>
+<td>6.4</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>28</strong></td>
+<td><strong>149</strong></td>
+<td><strong>5.3</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="por-prioridade">Por Prioridade</h3>
+<table>
+<thead>
+<tr>
+<th>Prioridade</th>
+<th>Histórias</th>
+<th>Total SP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Must</td>
+<td>13</td>
+<td>73</td>
+</tr>
+<tr>
+<td>Should</td>
+<td>8</td>
+<td>43</td>
+</tr>
+<tr>
+<td>Could</td>
+<td>7</td>
+<td>33</td>
+</tr>
+</tbody>
+</table>
+<h3 id="por-sprint">Por Sprint</h3>
+<table>
+<thead>
+<tr>
+<th>Sprint</th>
+<th>Histórias</th>
+<th>SP</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>5</td>
+<td>21</td>
+</tr>
+<tr>
+<td>2</td>
+<td>5</td>
+<td>23</td>
+</tr>
+<tr>
+<td>3</td>
+<td>2</td>
+<td>16</td>
+</tr>
+<tr>
+<td>4</td>
+<td>2</td>
+<td>10</td>
+</tr>
+<tr>
+<td>5</td>
+<td>3</td>
+<td>13</td>
+</tr>
+<tr>
+<td>6</td>
+<td>2</td>
+<td>8</td>
+</tr>
+<tr>
+<td>7</td>
+<td>1</td>
+<td>8</td>
+</tr>
+<tr>
+<td>8</td>
+<td>2</td>
+<td>10</td>
+</tr>
+<tr>
+<td>9</td>
+<td>1</td>
+<td>8</td>
+</tr>
+<tr>
+<td>10</td>
+<td>1</td>
+<td>8</td>
+</tr>
+<tr>
+<td>11</td>
+<td>2</td>
+<td>11</td>
+</tr>
+<tr>
+<td>12</td>
+<td>1</td>
+<td>13</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><em>Arquivo gerado por 🌊 River (AIOX Scrum Master) em 2026-07-09</em>
+<em>Fonte: PRD v1.0.0 — Morgan (AIOX Product Manager)</em></p>
+<hr>
+<h2 id="revisão-do-po">Revisão do PO</h2>
+<p><strong>Revisor:</strong> 🎯 Pax (AIOX Product Owner)
+<strong>Data da Revisão:</strong> 2026-07-09
+<strong>Versão Revisada:</strong> 1.1.0</p>
+<h3 id="status-das-histórias">Status das Histórias</h3>
+<table>
+<thead>
+<tr>
+<th>Status</th>
+<th>Quantidade</th>
+<th>IDs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>✅ Approved</td>
+<td>22</td>
+<td>FR-MVP-01, FR-MVP-02, FR-MVP-03, FR-MVP-04, FR-MVP-06, FR-MVP-07, FR-MVP-08, FR-MVP-DOC-01, FR-V2-01, FR-V2-02, FR-V2-03, FR-V2-04, FR-V2-05, FR-V2-06, FR-V2-07, FR-V2-09, FR-V3-01, FR-V3-02, FR-V3-03, FR-V3-04, FR-V3-06, FR-V3-09</td>
+</tr>
+<tr>
+<td>🔄 Needs Refinement</td>
+<td>4</td>
+<td>FR-MVP-05 (AC vago sobre versão do Continue.dev), FR-MVP-09 (comando <code>codemin explain</code> não previsto no PRD MVP), FR-V3-05 (AC de &quot;1.000 instalações&quot; movido para nota — verificar), FR-V3-07 (placeholder — detalhar)</td>
+</tr>
+<tr>
+<td>⚠️ Needs Discussion</td>
+<td>2</td>
+<td>FR-V3-08 (Fine-tuning: viabilidade técnica em CPU; requer spike), FR-V2-08 (Update: confirmar se entra como Could no V2 ou adia para V3)</td>
+</tr>
+<tr>
+<td>📌 Placeholder</td>
+<td>3</td>
+<td>FR-V3-07, FR-V3-08, FR-V3-09 (adicionados como esboço; detalhar durante refinement do V3)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="principais-correções-realizadas">Principais Correções Realizadas</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Correção</th>
+<th>Tipo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>FR-MVP-10 → FR-MVP-DOC-01</strong></td>
+<td>ID Conflict</td>
+<td>PRD reserva FR-MVP-10 para &quot;Autocomplete FIM (Won't Have)&quot;. A história de documentação agora tem ID próprio.</td>
+</tr>
+<tr>
+<td>2</td>
+<td><strong>FR-V2-08 → FR-V2-09</strong></td>
+<td>ID Mismatch</td>
+<td>PRD mapeia FR-V2-08 = Update (Could) e FR-V2-09 = Fallback (Could). Corrigido para alinhar com PRD.</td>
+</tr>
+<tr>
+<td>3</td>
+<td><strong>FR-V2-08 adicionada</strong></td>
+<td>História faltante</td>
+<td>Update (<code>codemin update</code>) não constava nas histórias originais. Adicionada como Could, 3 SP.</td>
+</tr>
+<tr>
+<td>4</td>
+<td><strong>FR-V3-07, FR-V3-08, FR-V3-09 adicionadas</strong></td>
+<td>Histórias faltantes</td>
+<td>GUI Web, Fine-tuning e Benchmark estavam no PRD mas não nas histórias. Adicionadas como placeholders.</td>
+</tr>
+<tr>
+<td>5</td>
+<td><strong>FR-MVP-05 AC corrigido</strong></td>
+<td>AC vago</td>
+<td>&quot;Compatível com Continue.dev versão atual&quot; → &quot;Compatível com Continue.dev v0.8.x ou superior&quot;</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>FR-MVP-09 AC corrigido</strong></td>
+<td>AC impreciso</td>
+<td>Comando <code>codemin explain</code> não está no CLI do PRD MVP. Movido para &quot;bônus se tempo permitir&quot;.</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>FR-V3-05 AC corrigido</strong></td>
+<td>Métrica de negócio</td>
+<td>&quot;1.000+ instalações&quot; não é AC de desenvolvimento. Substituído por &quot;Extensão publicada no Marketplace&quot;.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="recomendações-para-o-sprint-planning">Recomendações para o Sprint Planning</h3>
+<ol>
+<li><p><strong>Sprint 1</strong> (21 SP, 5 histórias): Carga OK. Foco total na fundação — instalação, download, configs e health check. A ordem está correta: tudo que o Sprint 2 precisa deve estar pronto.</p>
+</li>
+<li><p><strong>Sprint 2</strong> (23 SP, 5 histórias): <strong>É a sprint mais crítica.</strong> Chat contextual (8 SP) e geração de código (5 SP) são o coração do MVP. Se houver risco de estouro, considerar mover FR-MVP-09 (Explicação — Could) ou FR-MVP-DOC-01 (Documentação — Could) para o backlog.</p>
+</li>
+<li><p><strong>Sprint 3</strong> (16 SP, 2 histórias): Ambas são Must e tecnicamente complexas (FIM + Multi-linguagem). 16 SP para 2 histórias é aceitável, mas monitorar de perto — se FR-V2-01 atrasar, impacta FR-V2-02 e FR-V2-04.</p>
+</li>
+<li><p><strong>Sprint 6</strong> (8 SP, 2 histórias): Leve. Ideal para absorver débitos técnicos ou histórias Carry-over de sprints anteriores.</p>
+</li>
+<li><p><strong>Sprints 11-12</strong> (24 SP, 3 histórias): Pesado. FR-V3-08 (Fine-tuning) com 13 SP é a maior história do backlog. Sugiro:</p>
+<ul>
+<li>Mover FR-V3-08 para backlog de longo prazo até o spike técnico ser concluído</li>
+<li>Avaliar se FR-V3-07 (GUI) pode ser despriorizada se o Plugin VS Code (FR-V3-05) entregar interface suficiente</li>
+</ul>
+</li>
+</ol>
+<h3 id="riscos-identificados">Riscos Identificados</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risco</th>
+<th>Impacto</th>
+<th>Ação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td><strong>Dependência do Continue.dev</strong> para FIM (V2)</td>
+<td>Se Continue.dev mudar API ou tiver bugs, bloqueia FR-V2-01 a FR-V2-07</td>
+<td>Testar integração cedo; manter fallback para chat via OpenCode</td>
+</tr>
+<tr>
+<td>R02</td>
+<td><strong>Latência de autocomplete &lt; 3s</strong></td>
+<td>Pode ser difícil de atingir em CPUs fracas com modelo 7B</td>
+<td>Validar em hardware-alvo (Ryzen 5, 16 GB) antes do Go/No-Go V2</td>
+</tr>
+<tr>
+<td>R03</td>
+<td><strong>FR-V3-08 Fine-tuning em CPU</strong></td>
+<td>Pode ser inviável (dias de treinamento em CPU)</td>
+<td><strong>Spike técnico necessário</strong> antes de incluir no planejamento</td>
+</tr>
+<tr>
+<td>R04</td>
+<td><strong>Download de 4.7 GB do modelo</strong></td>
+<td>Usuários com conexão lenta podem abandonar</td>
+<td>Garantir resume funcionando; considerar opção de download via torrent</td>
+</tr>
+<tr>
+<td>R05</td>
+<td><strong>Sobrecarga de SP no Sprint 2</strong> (23 SP)</td>
+<td>Time pode não entregar tudo</td>
+<td>Preparar plano de contingência: realocar FR-MVP-09 e FR-MVP-DOC-01</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dívida-técnica-aceita">Dívida Técnica Aceita</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Justificativa</th>
+<th>Plano</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>FR-MVP-10 omitido (FIM Autocomplete)</strong></td>
+<td>Explicitamente Won't Have no MVP por latência e complexidade</td>
+<td>Implementar como FR-V2-01 no V2</td>
+</tr>
+<tr>
+<td><strong>Testes de integração end-to-end</strong></td>
+<td>Não detalhados em nenhuma história; CI/CD está implícito</td>
+<td>Adicionar história de infraestrutura de testes no Sprint 1 ou 2</td>
+</tr>
+<tr>
+<td><strong>FR-V3-08 Fine-tuning como placeholder</strong></td>
+<td>Requer validação técnica antes de detalhar</td>
+<td>Spike técnico agendado para Sprint 10</td>
+</tr>
+<tr>
+<td><strong>4 histórias Could não priorizadas</strong> (FR-V2-08, V3-07, V3-08, V3-09)</td>
+<td>Baixo valor relativo vs. esforço</td>
+<td>Manter no backlog; reavaliar no V3 planning</td>
+</tr>
+</tbody>
+</table>
+<h3 id="notas-finais">Notas Finais</h3>
+<ul>
+<li><strong>Personas:</strong> Distribuição equilibrada. Joana (8), Carlos (8), Ana (9) — todas bem representadas.</li>
+<li><strong>Estimativas:</strong> Média de 5.3 SP por história — saudável. Nenhuma história individual &gt; 13 SP (FR-V3-08 é outlier e precisa de validação).</li>
+<li><strong>Dependências:</strong> Mapeadas corretamente nas notas técnicas de cada história. Recomendo criar um <strong>gráfico de dependências</strong> visual no board do sprint.</li>
+<li><strong>Próximo passo:</strong> Levar as 4 histórias &quot;Needs Refinement&quot; para a próxima sessão de refinement. As 2 &quot;Needs Discussion&quot; devem ser discutidas com o time e o PM antes do Sprint Planning.</li>
+</ul>
+<hr>
+<p><em>Revisão realizada por 🎯 Pax (AIOX Product Owner) em 2026-07-09</em></p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/codemin-stories.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

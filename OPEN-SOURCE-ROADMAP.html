@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>CorePulse — Open Source Release Roadmap | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="CorePulse — Open Source Release Roadmap | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/OPEN-SOURCE-ROADMAP.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="corepulse--open-source-release-roadmap">CorePulse — Open Source Release Roadmap</h1>
+
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Author</strong></td>
+<td>AIOX Team</td>
+</tr>
+<tr>
+<td><strong>Date</strong></td>
+<td>2026-07-27</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Active</td>
+</tr>
+<tr>
+<td><strong>Target</strong></td>
+<td>v1.0.0 stable — public open source launch</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="overview">Overview</h2>
+<pre><code>Phase 1 (CRITICAL)     Phase 2 (HIGH)         Phase 3 (MEDIUM)
+═════════════════      ═══════════════        ═══════════════
+Security fixes         Quality &amp; DX           Polish &amp; Launch
+Community files        Code quality           Performance
+                       English docs           Cross-platform
+                                                   
+[5 stories]            [6 stories]            [7 stories]
+~2 days                ~5 days                ~1 week
+       │                      │                      │
+       ▼                      ▼                      ▼
+   RELEASE GATE 1        RELEASE GATE 2        PUBLIC LAUNCH
+</code></pre>
+<hr>
+<h2 id="phase-1--critical-security--community">PHASE 1 — CRITICAL (Security &amp; Community)</h2>
+<p><strong>Sprint</strong>: Active — see <code>SPRINT-PHASE1-CRITICAL-FIXES.md</code>
+<strong>Duration</strong>: 2 days | <strong>Stories</strong>: 5 | <strong>Blocking</strong>: Yes (must complete before any public announcement)</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Story</th>
+<th>Effort</th>
+<th>Agent</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E0-01</td>
+<td>Upgrade Marten 8.0.0 → 8.37.0 (CVE)</td>
+<td>30 min</td>
+<td>@aiox-dev</td>
+<td>Ready</td>
+</tr>
+<tr>
+<td>E0-02</td>
+<td>Add CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md</td>
+<td>2h</td>
+<td>@aiox-dev</td>
+<td>Ready</td>
+</tr>
+<tr>
+<td>E0-03</td>
+<td>Sanitize exception messages in transport/OTel</td>
+<td>4h</td>
+<td>@aiox-dev</td>
+<td>Ready</td>
+</tr>
+<tr>
+<td>E0-04</td>
+<td>Validate RabbitMQ guest/guest credentials</td>
+<td>2h</td>
+<td>@aiox-dev</td>
+<td>Ready</td>
+</tr>
+<tr>
+<td>E0-05</td>
+<td>Enable Dashboard auth by default (fail-closed)</td>
+<td>3h</td>
+<td>@aiox-dev</td>
+<td>Ready</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gate 1 Criteria</strong>:</p>
+<ul>
+<li>[ ] <code>dotnet list package --vulnerable</code> returns clean</li>
+<li>[ ] All 148+ tests passing</li>
+<li>[ ] No <code>ex.Message</code> in transport headers or OTel spans</li>
+<li>[ ] Dashboard requires API key by default</li>
+<li>[ ] CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md present</li>
+<li>[ ] CHANGELOG.md updated with all Phase 1 changes</li>
+</ul>
+<hr>
+<h2 id="phase-2--high-quality--developer-experience">PHASE 2 — HIGH (Quality &amp; Developer Experience)</h2>
+<p><strong>Sprint</strong>: Pending (starts after Gate 1)
+<strong>Duration</strong>: 5 days | <strong>Stories</strong>: 6 | <strong>Blocking</strong>: No (can start after Gate 1)</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Story</th>
+<th>Effort</th>
+<th>Agent</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E1-01</td>
+<td>Add English README (bilingual)</td>
+<td>3h</td>
+<td>@aiox-dev</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>E1-02</td>
+<td>Add CI code coverage (coverlet + codecov)</td>
+<td>4h</td>
+<td>@aiox-devops</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>E1-03</td>
+<td>Fix race condition in MessageBus producer creation</td>
+<td>2h</td>
+<td>@aiox-dev</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>E1-04</td>
+<td>Add type resolver for OutboxDispatcher</td>
+<td>4h</td>
+<td>@aiox-dev</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>E1-05</td>
+<td>Add EFCore integration tests</td>
+<td>1 day</td>
+<td>@aiox-dev</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>E1-06</td>
+<td>Extract shared test helpers (reduce duplication)</td>
+<td>4h</td>
+<td>@aiox-dev</td>
+<td>MEDIUM</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Gate 2 Criteria</strong>:</p>
+<ul>
+<li>[ ] README.md available in English (or bilingual)</li>
+<li>[ ] CI reports code coverage with minimum 70% threshold</li>
+<li>[ ] No race conditions in producer creation</li>
+<li>[ ] OutboxDispatcher resolves types from registered assemblies</li>
+<li>[ ] EFCore storage has integration tests</li>
+<li>[ ] Test helpers extracted (no more duplicate <code>IConsumeContext&lt;T&gt;</code> fakes)</li>
+</ul>
+<hr>
+<h2 id="phase-3--medium-polish--launch-readiness">PHASE 3 — MEDIUM (Polish &amp; Launch Readiness)</h2>
+<p><strong>Sprint</strong>: Pending (starts after Gate 2)
+<strong>Duration</strong>: 1 week | <strong>Stories</strong>: 7 | <strong>Blocking</strong>: No (final polish before public launch)</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Story</th>
+<th>Effort</th>
+<th>Agent</th>
+<th>Priority</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E2-01</td>
+<td>Add security scanning to CI (CodeQL/Dependabot)</td>
+<td>4h</td>
+<td>@aiox-devops</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>E2-02</td>
+<td>Cross-platform CI matrix (Linux + Windows + macOS)</td>
+<td>3h</td>
+<td>@aiox-devops</td>
+<td>HIGH</td>
+</tr>
+<tr>
+<td>E2-03</td>
+<td>Refactor CLI Program.cs into separate command files</td>
+<td>4h</td>
+<td>@aiox-dev</td>
+<td>MEDIUM</td>
+</tr>
+<tr>
+<td>E2-04</td>
+<td>Refactor ConsumerHost polling loop (signal-based)</td>
+<td>1 day</td>
+<td>@aiox-dev</td>
+<td>MEDIUM</td>
+</tr>
+<tr>
+<td>E2-05</td>
+<td>Add tests for CLI, Dashboard, and Storage providers</td>
+<td>2 days</td>
+<td>@aiox-dev</td>
+<td>MEDIUM</td>
+</tr>
+<tr>
+<td>E2-06</td>
+<td>Add GitHub issue/PR templates + CODEOWNERS</td>
+<td>2h</td>
+<td>@aiox-devops</td>
+<td>LOW</td>
+</tr>
+<tr>
+<td>E2-07</td>
+<td>Remove committed BenchmarkDotNet artifacts</td>
+<td>30 min</td>
+<td>@aiox-devops</td>
+<td>LOW</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Launch Criteria (v1.0.0 stable)</strong>:</p>
+<ul>
+<li>[ ] All Phase 1 + Phase 2 criteria met</li>
+<li>[ ] CodeQL security scanning active</li>
+<li>[ ] CI runs on Linux, Windows, macOS</li>
+<li>[ ] CLI has test coverage</li>
+<li>[ ] Dashboard has test coverage</li>
+<li>[ ] No committed build artifacts in repo</li>
+<li>[ ] GitHub issue/PR templates present</li>
+<li>[ ] Performance benchmarks documented and committed</li>
+</ul>
+<hr>
+<h2 id="execution-order">Execution Order</h2>
+<pre><code>Day 1:  E0-01 (Marten CVE) + E0-02 (Community Files)
+Day 2:  E0-03 (Exception Sanitization) + E0-04 (RabbitMQ Credentials)
+Day 3:  E0-05 (Dashboard Auth) → GATE 1 → Merge to main
+Day 4:  E1-01 (English README) + E1-02 (CI Coverage)
+Day 5:  E1-03 (Race Condition) + E1-04 (Type Resolver)
+Day 6:  E1-05 (EFCore Tests) + E1-06 (Test Helpers) → GATE 2
+Day 7:  E2-01 (Security Scanning) + E2-02 (Cross-Platform CI)
+Day 8:  E2-03 (CLI Refactor) + E2-04 (ConsumerHost)
+Day 9:  E2-05 (Additional Tests) + E2-06 (Templates) + E2-07 (Cleanup)
+Day 10: Final verification → v1.0.0 stable release
+</code></pre>
+<hr>
+<h2 id="branch-strategy">Branch Strategy</h2>
+<pre><code>main ─────────────────────────────────────────────────────────►
+  │                                                            │
+  ├── feat/phase1-critical-fixes (merge after Gate 1) ────────┤
+  │                                                            │
+  ├── feat/phase2-quality-dx (merge after Gate 2) ────────────┤
+  │                                                            │
+  └── feat/phase3-polish-launch (merge before v1.0.0) ────────┘
+</code></pre>
+<hr>
+<h2 id="risk-register">Risk Register</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Phase</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Marten 8.37 breaks Marten storage</td>
+<td>1</td>
+<td>Low (raw SQL only)</td>
+<td>Verify <code>dotnet test</code> after upgrade</td>
+</tr>
+<tr>
+<td>Dashboard auth default breaks existing users</td>
+<td>1</td>
+<td>Medium</td>
+<td><code>AllowLocalWithoutAuth</code> preserves local dev UX</td>
+</tr>
+<tr>
+<td>Exception sanitization hurts debugging</td>
+<td>1</td>
+<td>Low</td>
+<td>Hash correlation + logs unchanged</td>
+</tr>
+<tr>
+<td>CI coverage tool adds build time</td>
+<td>2</td>
+<td>Low</td>
+<td>Run only on main branch</td>
+</tr>
+<tr>
+<td>Cross-platform CI flakiness</td>
+<td>3</td>
+<td>Medium</td>
+<td>Use <code>continue-on-error</code> for non-Linux</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="files-reference">Files Reference</h2>
+<table>
+<thead>
+<tr>
+<th>Document</th>
+<th>Location</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Technical Design</td>
+<td><code>docs/design/phase-1-critical-fixes-tdd.md</code></td>
+</tr>
+<tr>
+<td>Sprint Plan</td>
+<td><code>docs/stories/SPRINT-PHASE1-CRITICAL-FIXES.md</code></td>
+</tr>
+<tr>
+<td>Sprint Summary</td>
+<td><code>docs/stories/PHASE1-SPRINT-SUMMARY.md</code></td>
+</tr>
+<tr>
+<td>Story E0-01</td>
+<td><code>docs/stories/E0-01-Marten-CVE-Upgrade.md</code></td>
+</tr>
+<tr>
+<td>Story E0-02</td>
+<td><code>docs/stories/E0-02-Community-Files.md</code></td>
+</tr>
+<tr>
+<td>Story E0-03</td>
+<td><code>docs/stories/E0-03-Exception-Sanitization.md</code></td>
+</tr>
+<tr>
+<td>Story E0-04</td>
+<td><code>docs/stories/E0-04-RabbitMQ-Credentials.md</code></td>
+</tr>
+<tr>
+<td>Story E0-05</td>
+<td><code>docs/stories/E0-05-Dashboard-Auth-Default.md</code></td>
+</tr>
+<tr>
+<td>This Roadmap</td>
+<td><code>docs/OPEN-SOURCE-ROADMAP.md</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><em>Last updated: 2026-07-27 by AIOX Team</em></p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/OPEN-SOURCE-ROADMAP.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

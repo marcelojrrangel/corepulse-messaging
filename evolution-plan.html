@@ -1,0 +1,1170 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Plano de Evolu&#231;&#227;o — CorePulse Framework | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Plano de Evolu&#231;&#227;o — CorePulse Framework | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/evolution-plan.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="plano-de-evolução--corepulse-framework">Plano de Evolução — CorePulse Framework</h1>
+
+<p><strong>Autor:</strong> Morgan (AIOX Product Manager)
+<strong>Data:</strong> 2026-07-15
+<strong>Status:</strong> Draft v1.0
+<strong>Baseado em:</strong> Análise de codebase (132 testes passando, publish→consume funcional em InMemory, builder DI operacional)</p>
+<hr>
+<h2 id="roadmap-visual">Roadmap Visual</h2>
+<pre><code>v0.1-atual                  v0.2                         v0.3                         v1.0-rc
+────────────────────   ────────────────────   ─────────────────────   ─────────────────────
+│ Fluxo base         │   │ Outbox integrado  │   │ Pipeline maduro   │   │ Prod ready        │
+│ Publish→Consume    │──&gt;│ no pipeline       │──&gt;│ Redelivery c/     │──&gt;│ OTel fixo         │
+│ 132 testes verdes  │   │ Serializer        │   │   backoff + DLG   │   │ Dashboard + CLI   │
+│ DI builder ok      │   │   extensível      │   │ Timeout de        │   │   reais           │
+│ InMemory transport │   │   (ISerializer)   │   │   processamento   │   │ End-to-end        │
+└────────────────────┘   └───────────────────┘   └────────────────────┘   └────────────────────┘
+       ↑                        ↑                        ↑                        ↑
+  sprint atual            sprint 1-2              sprint 3-4              sprint 5-6
+</code></pre>
+<hr>
+<h2 id="sumário-das-fases">Sumário das Fases</h2>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Nome</th>
+<th>Esforço</th>
+<th>Depende de</th>
+<th>Riscos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td>Outbox no pipeline</td>
+<td><strong>Alto</strong></td>
+<td>—</td>
+<td>Quebra de contrato do dispatcher; concorrência com dispatcher existente</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td>Serializer formal (ISerializer)</td>
+<td><strong>Baixo</strong></td>
+<td>—</td>
+<td>Mudança em produtores/consumidores existentes; testes de contrato</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Redelivery/ACK avançado</td>
+<td><strong>Alto</strong></td>
+<td>Fase 2</td>
+<td>Pipeline wiring complexo; timeout vs. health check</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>OTel compatível .NET 10</td>
+<td><strong>Médio</strong></td>
+<td>—</td>
+<td>Falha pode ser upstream (OpenTelemetry SDK); sem workaround</td>
+</tr>
+<tr>
+<td><strong>5</strong></td>
+<td>Dashboard + CLI end-to-end</td>
+<td><strong>Médio</strong></td>
+<td>Fase 1 (outbox storage)</td>
+<td>Exige storage real ou fake injetável</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="fase-1-outbox-no-pipeline">Fase 1: Outbox no Pipeline</h2>
+<h3 id="11-objetivo">1.1 Objetivo</h3>
+<p>Fazer com que <code>MessageBus.Publish()</code> escreva no <code>IOutboxStorage</code> <strong>antes</strong> de entregar ao transport, e que <code>OutboxDispatcherService</code> de fato publique a mensagem no transport (e não apenas marque como dispatched).</p>
+<h3 id="12-situação-atual">1.2 Situação Atual</h3>
+<ul>
+<li><code>OutboxDispatcherService</code> existe, é registrado como <code>IHostedService</code> quando <code>IsOutboxEnabled = true</code></li>
+<li><strong>Mas</strong> ele só chama <code>_storage.MarkDispatchedAsync(msg.Id, ct)</code> — nunca chama <code>IProducer.PublishAsync</code></li>
+<li><code>MessageBus.Publish()</code> escreve diretamente no producer, sem interceptar outbox</li>
+<li>Nenhum filtro/pipeline intercepta o publish para escrever no outbox first</li>
+</ul>
+<h3 id="13-tasks-detalhadas">1.3 Tasks Detalhadas</h3>
+<h4 id="task-11--criar-ioutboxpublishfilter--ipublishfilter-para-interceptar-bus">Task 1.1 — Criar <code>IOutboxPublishFilter</code> / <code>IPublishFilter</code> para interceptar bus</h4>
+<p><strong>Descrição:</strong> Criar um filtro de publish que implemente <code>IPublishFilter&lt;T&gt;</code> (ou similar) e, quando outbox está habilitado, serialize a mensagem e escreva no <code>IOutboxStorage</code> em vez de enviar ao transport.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Abstractions/</code> — Nova interface <code>IOutboxPublishFilter</code> (ou estender <code>IPublishFilter</code>)</li>
+<li><code>src/CorePulse.Core/Pipeline/OutboxPublishFilter.cs</code> — Implementação</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Quando <code>IsOutboxEnabled = true</code>, <code>MessageBus.Publish()</code> escreve no <code>IOutboxStorage</code> via filter</li>
+<li>[ ] <code>OutboxMessage.Payload</code> contém o JSON serializado da mensagem</li>
+<li>[ ] Headers (MessageId, CorrelationId, etc.) são preservados no <code>OutboxMessage.HeadersJson</code></li>
+<li>[ ] Quando <code>IsOutboxEnabled = false</code>, publish vai direto ao transport (comportamento atual)</li>
+<li>[ ] Teste unitário: publish com outbox habilita → storage recebe 1 mensagem</li>
+<li>[ ] Teste unitário: publish com outbox desabilitado → storage não é chamado</li>
+</ol>
+<h4 id="task-12--refatorar-outboxdispatcherservice-para-publicar-no-transport-real">Task 1.2 — Refatorar <code>OutboxDispatcherService</code> para publicar no transport real</h4>
+<p><strong>Descrição:</strong> O dispatcher atual apenas marca como dispatched. Refatorar para:</p>
+<ol>
+<li>Receber <code>IProducer</code> (ou <code>ITransport</code>) por DI</li>
+<li>Ao leasear mensagens, chamar <code>producer.PublishAsync</code> com endpoint correto</li>
+<li>Só marcar <code>MarkDispatchedAsync</code> se o publish for bem-sucedido</li>
+<li>Manter lógica de <code>IncrementAttemptAsync</code> e <code>MarkDeadAsync</code> em caso de falha</li>
+</ol>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Outbox/OutboxDispatcherService.cs</code> — Refatoração principal</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Dispatcher publica no transport real (InMemory ou RabbitMQ)</li>
+<li>[ ] <code>MarkDispatchedAsync</code> só é chamado após publish bem-sucedido</li>
+<li>[ ] Falha no publish → <code>IncrementAttemptAsync</code> + após <code>MaxAttempts</code> → <code>MarkDeadAsync</code></li>
+<li>[ ] Métricas CorePulseDiagnostics.OutboxDispatchDuration refletem o tempo real de publish</li>
+<li>[ ] Teste existente <code>Dispatcher_processes_pending_messages</code> continua verde</li>
+<li>[ ] Teste existente <code>Dispatcher_marks_dead_after_max_attempts</code> continua verde</li>
+<li>[ ] Teste novo: dispatcher publica efetivamente no InMemory transport</li>
+</ol>
+<h4 id="task-13--integrar-outboxpublishfilter-no-builder-e-registrar-dependências">Task 1.3 — Integrar OutboxPublishFilter no builder e registrar dependências</h4>
+<p><strong>Descrição:</strong> No <code>CorePulseConfig</code>, quando <code>IsOutboxEnabled</code>:</p>
+<ul>
+<li>Registrar <code>IOutboxStorage</code> (se não registrado pelo usuário, lançar exceção)</li>
+<li>Registrar <code>OutboxPublishFilter</code> como decorator/interceptor do <code>IMessageBus.Publish</code></li>
+<li>Garantir que <code>IProducer</code> não seja criado se outbox está habilitado (evitar publish duplicado)</li>
+</ul>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Builder/CorePulseBuilderExtensions.cs</code> — Registrar filter</li>
+<li><code>src/CorePulse.Core/Builder/CorePulseConfig.cs</code> — Novo método de validação</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Builder lança <code>InvalidOperationException</code> se outbox habilitado mas sem storage registrado</li>
+<li>[ ] Builder lança <code>InvalidOperationException</code> se outbox habilitado mas sem transport</li>
+<li>[ ] Teste: <code>AddCorePulse(c =&gt; c.EnableOutbox().UseInMemoryTransport())</code> sem storage → exception</li>
+<li>[ ] Teste: <code>AddCorePulse(c =&gt; c.EnableOutbox().UseInMemoryTransport().AddEfCoreOutbox(...))</code> → OK</li>
+</ol>
+<h4 id="task-14--atualizar-testes-de-outbox-existentes">Task 1.4 — Atualizar testes de outbox existentes</h4>
+<p><strong>Descrição:</strong> Os testes atuais de <code>OutboxDispatcherSpecs</code> usam <code>FakeOutboxStorage</code> que simula sucesso sem transport. Refatorar para usar um transport injetável ou adaptar os fakes.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>tests/CorePulse.UnitTests/Outbox/OutboxDispatcherSpecs.cs</code></li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Todos os testes existentes continuam verdes</li>
+<li>[ ] Novo teste: <code>Dispatcher_publishes_to_transport_and_marks_dispatched</code> com InMemory transport</li>
+<li>[ ] Novo teste: <code>Dispatcher_increments_attempt_on_broker_failure</code> simulando falha de broker</li>
+</ol>
+<h3 id="14-dependências">1.4 Dependências</h3>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.2</td>
+<td>1.1 (precisa do filter para escrever no outbox)</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>1.1, 1.2</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>1.2</td>
+</tr>
+</tbody>
+</table>
+<p>As tasks <strong>1.1</strong> e <strong>1.2</strong> podem ser feitas em paralelo, 1.3 é a integração, 1.4 fecha.</p>
+<h3 id="15-estimativa-alto-2-3-sprints">1.5 Estimativa: <strong>Alto</strong> (2-3 sprints)</h3>
+<h3 id="16-riscos">1.6 Riscos</h3>
+<table>
+<thead>
+<tr>
+<th>Risco</th>
+<th>Probabilidade</th>
+<th>Impacto</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Quebra de contrato do OutboxDispatcher</strong> — testes atuais esperam <code>MarkDispatchedAsync</code> sem transport</td>
+<td>Alta</td>
+<td>Médio</td>
+<td>Refatorar fakes; manter interface <code>IOutboxStorage</code> estável</td>
+</tr>
+<tr>
+<td><strong>Publicação duplicada</strong> — dispatcher publica e filter também publica</td>
+<td>Média</td>
+<td>Alto</td>
+<td>Desabilitar criação do producer no bus quando outbox habilitado; dispatcher é o único publisher</td>
+</tr>
+<tr>
+<td><strong>Concorrência entre filter e dispatcher</strong> — filter escreve, dispatcher lê e publica</td>
+<td>Média</td>
+<td>Médio</td>
+<td>Garantir que filter apenas escreva; nunca publique direto</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="fase-2-serializer-formal-iserializer">Fase 2: Serializer Formal (ISerializer)</h2>
+<h3 id="21-objetivo">2.1 Objetivo</h3>
+<p>Extrair o acoplamento direto com <code>System.Text.Json</code> para uma interface <code>ISerializer</code> que permita implementações alternativas (MessagePack, protobuf, etc.) com testes de contrato.</p>
+<h3 id="22-situação-atual">2.2 Situação Atual</h3>
+<ul>
+<li><code>InMemoryProducer.Serialize&lt;T&gt;()</code> (linha 141-146) — chama <code>JsonSerializer.Serialize</code> diretamente</li>
+<li><code>RabbitMqProducer.Serialize&lt;T&gt;()</code> (linha 130-133) — chama <code>JsonSerializer.SerializeToUtf8Bytes</code> diretamente</li>
+<li><code>ConsumerHost.Deserialize()</code> (linha 150-154) — chama <code>JsonSerializer.Deserialize</code> diretamente</li>
+<li><code>RabbitMqProducer</code> define <code>JsonOptions</code> privado com <code>JsonNamingPolicy.CamelCase</code></li>
+<li>Nenhum consumer ou producer recebe <code>ISerializer</code> por DI</li>
+</ul>
+<h3 id="23-tasks-detalhadas">2.3 Tasks Detalhadas</h3>
+<h4 id="task-21--definir-iserializer-em-abstractions">Task 2.1 — Definir <code>ISerializer</code> em Abstractions</h4>
+<p><strong>Descrição:</strong> Criar interface em <code>CorePulse.Abstractions</code> (netstandard2.0).</p>
+<pre><code class="lang-csharp">public interface ISerializer
+{
+    byte[] Serialize&lt;T&gt;(T message);
+    T Deserialize&lt;T&gt;(byte[] data);
+    object? Deserialize(byte[] data, Type type);
+}
+</code></pre>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Abstractions/Serialization/ISerializer.cs</code> — Novo arquivo</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Interface definida em <code>netstandard2.0</code></li>
+<li>[ ] Métodos <code>Serialize&lt;T&gt;</code>, <code>Deserialize&lt;T&gt;</code>, <code>Deserialize(byte[], Type)</code></li>
+<li>[ ] XML docs com exemplos de uso</li>
+</ol>
+<h4 id="task-22--implementar-systemtextjsonserializer">Task 2.2 — Implementar <code>SystemTextJsonSerializer</code></h4>
+<p><strong>Descrição:</strong> Implementação default que usa <code>System.Text.Json</code> com opções configuráveis (naming policy, converters custom, etc.).</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Serialization/SystemTextJsonSerializer.cs</code> — Novo</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Serializa com <code>JsonNamingPolicy.CamelCase</code> por default</li>
+<li>[ ] Aceita <code>JsonSerializerOptions</code> custom via construtor</li>
+<li>[ ] Suporta <code>Type</code> para <code>Deserialize(byte[], Type)</code> (necessário no ConsumerHost)</li>
+<li>[ ] Teste: serializa → deserializa → objeto equivalente</li>
+<li>[ ] Teste: <code>Deserialize&lt;Message&gt;</code> com type-safety</li>
+</ol>
+<h4 id="task-23--substituir-jsonserializer-direto-nos-producers">Task 2.3 — Substituir <code>JsonSerializer</code> direto nos producers</h4>
+<p><strong>Descrição:</strong> Remover <code>Serialize</code> privado de <code>InMemoryProducer</code> e <code>RabbitMqProducer</code>, passando a receber <code>ISerializer</code> por injeção de dependência.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Transports.InMemory/Transport/InMemoryTransport.cs</code> — <code>InMemoryProducer</code> agora recebe <code>ISerializer</code></li>
+<li><code>src/CorePulse.Transports.RabbitMQ/RabbitMqProducer.cs</code> — Mesma alteração</li>
+<li><code>src/CorePulse.Transports.InMemory/InMemoryTransportExtensions.cs</code> — Passar serializer via DI</li>
+<li><code>src/CorePulse.Transports.RabbitMQ/RabbitMqTransportExtensions.cs</code> — Mesmo</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>InMemoryProducer.Serialize</code> usa <code>ISerializer</code></li>
+<li>[ ] <code>RabbitMqProducer.Serialize</code> usa <code>ISerializer</code></li>
+<li>[ ] Nenhum producer chama <code>JsonSerializer</code> diretamente</li>
+<li>[ ] Teste: producer com <code>SystemTextJsonSerializer</code> → mensagem serializada corretamente</li>
+<li>[ ] Teste: producer com mock de <code>ISerializer</code> → mock é chamado</li>
+</ol>
+<h4 id="task-24--substituir-jsonserializer-direto-no-consumerhost">Task 2.4 — Substituir <code>JsonSerializer</code> direto no ConsumerHost</h4>
+<p><strong>Descrição:</strong> <code>ConsumerHost.Deserialize()</code> (linha 150-154) recebe <code>ISerializer</code> por DI.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Consumers/ConsumerHost.cs</code> — Construtor recebe <code>ISerializer</code>, usar no método Deserialize</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>ConsumerHost.Deserialize</code> usa <code>ISerializer.Deserialize(byte[], Type)</code></li>
+<li>[ ] Nenhum <code>JsonSerializer</code> direto em ConsumerHost</li>
+<li>[ ] Teste: ConsumerHost com <code>SystemTextJsonSerializer</code> → deserializa corretamente</li>
+<li>[ ] Teste: ConsumerHost com mock <code>ISerializer</code> → mock é chamado</li>
+</ol>
+<h4 id="task-25--testes-de-contrato-para-iserializer">Task 2.5 — Testes de contrato para ISerializer</h4>
+<p><strong>Descrição:</strong> Criar testes parametrizados que validam que qualquer implementação de <code>ISerializer</code> mantém:</p>
+<ul>
+<li>Fidelidade de tipo (serializa + deserializa → mesmo objeto)</li>
+<li>Preservação de headers contextuais (MessageId, CorrelationId)</li>
+<li>Tratamento de <code>null</code> e edge cases</li>
+</ul>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>tests/CorePulse.UnitTests/Serialization/SerializerContractSpecs.cs</code> — Testes parametrizados</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Teste <code>Serialize_roundtrip_preserves_type</code> com <code>SystemTextJsonSerializer</code></li>
+<li>[ ] Teste <code>Serialize_roundtrip_preserves_message_fields</code> (MessageId, CorrelationId, Headers)</li>
+<li>[ ] Teste <code>Serialize_returns_non_empty_byte_array</code></li>
+<li>[ ] Teste <code>Deserialize_throws_on_invalid_data</code></li>
+<li>[ ] Teste <code>Deserialize_returns_null_on_empty_data</code> (ou lança, documentar)</li>
+</ol>
+<h4 id="task-26--registrar-iserializer-no-builder-di">Task 2.6 — Registrar ISerializer no builder DI</h4>
+<p><strong>Descrição:</strong> No <code>AddCorePulse</code>, registrar <code>ISerializer</code> como Singleton com <code>SystemTextJsonSerializer</code> como default. Permitir override via <code>config.Services.AddSingleton&lt;ISerializer&gt;(custom)</code>.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Builder/CorePulseBuilderExtensions.cs</code> — Linha após <code>AddSingleton&lt;IMessageBus&gt;</code></li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>ISerializer</code> registrado como Singleton</li>
+<li>[ ] Default é <code>SystemTextJsonSerializer</code> com opções camelCase</li>
+<li>[ ] Usuário pode substituir registrando seu próprio <code>ISerializer</code> antes de <code>AddCorePulse</code></li>
+<li>[ ] Teste: builder com override → producer usa serializer custom</li>
+</ol>
+<h3 id="24-dependências">2.4 Dependências</h3>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.3</td>
+<td>2.1, 2.2</td>
+</tr>
+<tr>
+<td>2.4</td>
+<td>2.1, 2.2</td>
+</tr>
+<tr>
+<td>2.5</td>
+<td>2.1, 2.2 (parcial)</td>
+</tr>
+<tr>
+<td>2.6</td>
+<td>2.1</td>
+</tr>
+</tbody>
+</table>
+<p>Tasks 2.1+2.2 podem ser feitas primeiro, depois 2.3-2.6 em paralelo.</p>
+<h3 id="25-estimativa-baixo-1-sprint">2.5 Estimativa: <strong>Baixo</strong> (1 sprint)</h3>
+<h3 id="26-riscos">2.6 Riscos</h3>
+<table>
+<thead>
+<tr>
+<th>Risco</th>
+<th>Probabilidade</th>
+<th>Impacto</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Quebra de compatibilidade de serialização</strong> — novo <code>DefaultMessageEnricher</code> ou opções diferentes</td>
+<td>Baixa</td>
+<td>Alto</td>
+<td>Testes de contrato 2.5 garantem roundtrip fiel</td>
+</tr>
+<tr>
+<td><strong>netstandard2.0</strong> — interface em abstrações não pode usar <code>Span&lt;byte&gt;</code></td>
+<td>Baixa</td>
+<td>Baixo</td>
+<td>Usar <code>byte[]</code> (como já feito)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="fase-3-redeliveryack-avançado">Fase 3: Redelivery/ACK Avançado</h2>
+<h3 id="31-objetivo">3.1 Objetivo</h3>
+<p>Evoluir o <code>ConsumerHost</code> para suportar:</p>
+<ul>
+<li>Timeout de processamento por mensagem</li>
+<li>Retry com backoff exponencial (+ jitter)</li>
+<li>DLQ (Dead-Letter Queue) após N falhas consecutivas</li>
+<li>Wiring real dos filtros de pipeline existentes no fluxo de consume</li>
+</ul>
+<h3 id="32-situação-atual">3.2 Situação Atual</h3>
+<ul>
+<li><code>ConsumerHost.HandleMessageAsync</code> tem try/catch simples: ack no sucesso, nack no erro</li>
+<li>Filtros de pipeline <strong>existem</strong>: <code>RetryFilter</code>, <code>RedeliveryFilter</code>, <code>DlqFilter</code>, <code>CircuitBreakerFilter</code>, <code>RateLimiterFilter</code></li>
+<li><code>PipelineBuilder</code> e <code>Pipeline&lt;TContext&gt;</code> existem e funcionam</li>
+<li><strong>Mas</strong> ConsumerHost não usa pipeline nenhum — chama o handler diretamente via reflection</li>
+<li>Testes de pipeline existem (RedeliveryDlqSpecs, RetryFilterSpecs, CircuitBreakerSpecs) mas são unitários, não integrados</li>
+<li>InMemoryConsumerChannel faz Nack jogando na DLQ da fila, mas sem backoff real</li>
+</ul>
+<h3 id="33-tasks-detalhadas">3.3 Tasks Detalhadas</h3>
+<h4 id="task-31--criar-consumerpipeline-que-encadeia-filtros-existentes">Task 3.1 — Criar <code>ConsumerPipeline</code> que encadeia filtros existentes</h4>
+<p><strong>Descrição:</strong> Criar um pipeline de consume padrão que empilha os filtros existentes na ordem correta:</p>
+<pre><code>Inbound → InboxFilter → RateLimiterFilter → CircuitBreakerFilter → RetryFilter → RedeliveryFilter → DlqFilter → Handler
+</code></pre>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Consumers/ConsumerPipelineFactory.cs</code> — Novo</li>
+<li><code>src/CorePulse.Core/Consumers/ConsumerPipeline.cs</code> — Novo (wrapper)</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Pipeline construído via <code>PipelineBuilder&lt;IConsumeContext&lt;T&gt;&gt;</code></li>
+<li>[ ] Ordem dos filtros documentada e testada</li>
+<li>[ ] InboxFilter só incluso se <code>IsInboxEnabled = true</code></li>
+<li>[ ] RateLimiterFilter só incluso se configurado</li>
+<li>[ ] CircuitBreakerFilter só incluso se configurado</li>
+<li>[ ] Teste: pipeline sem falhas → handler executado + ack chamado</li>
+<li>[ ] Teste: pipeline com falha → redelivery agendado + nack chamado</li>
+</ol>
+<h4 id="task-32--implementar-timeout-de-processamento-no-consumerhost">Task 3.2 — Implementar timeout de processamento no ConsumerHost</h4>
+<p><strong>Descrição:</strong> Ao processar mensagem, usar <code>CancellationTokenSource.CreateLinkedTokenSource</code> com timeout configurável (<code>ConsumerOptions.ProcessingTimeoutSeconds</code>). Se estourar, tratar como falha.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Consumers/ConsumerHost.cs</code> — Adicionar timeout</li>
+<li><code>src/CorePulse.Core/Consumers/ConsumerOptions.cs</code> — Nova classe</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>ConsumerOptions.ProcessingTimeoutSeconds</code> com default 30s</li>
+<li>[ ] Timeout cancela o <code>CancellationToken</code> passado ao handler</li>
+<li>[ ] Timeout é logado como <code>LogLevel.Warning</code> com mensagem e MessageId</li>
+<li>[ ] Timeout dispara Nack com requeue (ou vai para redelivery)</li>
+<li>[ ] Teste: handler que dorme 100ms com timeout=10ms → timeout + nack</li>
+<li>[ ] Teste: handler rápido (1ms) com timeout=10s → execução normal</li>
+</ol>
+<h4 id="task-33--implementar-retry-com-backoff-no-consume">Task 3.3 — Implementar retry com backoff no consume</h4>
+<p><strong>Descrição:</strong> Wiring do <code>RetryFilter</code> existente no pipeline de consume. Configurar política default com:</p>
+<ul>
+<li>Exponential backoff: 1s, 2s, 4s, 8s (max 4 retries)</li>
+<li>Jitter: +/- 20%</li>
+<li>Threshold: apenas <code>TransientOperationException</code> e <code>TimeoutException</code></li>
+</ul>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Consumers/ConsumerPipelineFactory.cs</code> — Configurar filtro</li>
+<li><code>src/CorePulse.Core/Pipeline/RetryPolicy.cs</code> — Verificar se jitter já está implementado</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] RetryFilter incluso no pipeline de consume</li>
+<li>[ ] Política configurável via <code>ConsumerOptions.RetryPolicy</code></li>
+<li>[ ] Falha transiente → retry com backoff (sem nack)</li>
+<li>[ ] Falha não-transiente → passa para próximo filtro (redelivery/DLQ)</li>
+<li>[ ] Todas as tentativas exauridas → exceção propaga</li>
+<li>[ ] Teste: retry bem-sucedido na 3a tentativa → sucesso + ack</li>
+<li>[ ] Teste: retry exaure todas tentativas → exceção propaga</li>
+</ol>
+<h4 id="task-34--implementar-dlq-automática-no-consume">Task 3.4 — Implementar DLQ automática no consume</h4>
+<p><strong>Descrição:</strong> Wiring do <code>DlqFilter</code> existente. Quando redelivery ou retry exaurem, rotear mensagem para DLQ configurada.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Consumers/ConsumerPipelineFactory.cs</code> — Incluir DlqFilter</li>
+<li><code>src/CorePulse.Core/Pipeline/DlqFilter.cs</code> — Verificar IDlqRouter implementation</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Após N redeliveries sem sucesso, mensagem vai para DLQ</li>
+<li>[ ] DLQ nomeada <code>{endpoint-name}_error</code> (já é convenção no InMemoryTransport)</li>
+<li>[ ] Headers de erro incluídos na mensagem da DLQ</li>
+<li>[ ] Métrica <code>messaging.dlq.count</code> incrementada</li>
+<li>[ ] Teste: 3 falhas consecutivas → DLQ recebe mensagem</li>
+<li>[ ] Teste: sucesso na 2a redelivery → sem DLQ</li>
+</ol>
+<h4 id="task-35--atualizar-consumerhost-para-usar-pipeline-em-vez-de-reflection">Task 3.5 — Atualizar ConsumerHost para usar pipeline em vez de reflection</h4>
+<p><strong>Descrição:</strong> Substituir a invocação direta por reflection por uma chamada ao <code>ConsumerPipeline</code>.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Consumers/ConsumerHost.cs</code> — <code>HandleMessageAsync</code> agora usa <code>ConsumerPipeline</code></li>
+<li><code>src/CorePulse.Core/Consumers/ConsumerRegistry.cs</code> — Permitir pipeline por consumer</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>ConsumerHost.HandleMessageAsync</code> cria pipeline e chama <code>SendAsync</code></li>
+<li>[ ] Remover invocação direta por reflection do handler (linhas 115-138)</li>
+<li>[ ] Pipeline é criado uma vez por consumer, cacheado</li>
+<li>[ ] Teste: integration test publish → consumer processa via pipeline</li>
+<li>[ ] Teste: ConsumerHost com filtros configurados → todos executam na ordem</li>
+</ol>
+<h3 id="34-dependências">3.4 Dependências</h3>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1</td>
+<td>— (filtros existem, só precisa criar factory)</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td>—</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td>3.1</td>
+</tr>
+<tr>
+<td>3.4</td>
+<td>3.1</td>
+</tr>
+<tr>
+<td>3.5</td>
+<td>3.1, 3.2, 3.3, 3.4</td>
+</tr>
+</tbody>
+</table>
+<p>Tasks 3.1 e 3.2 podem ser paralelas. 3.3, 3.4 dependem de 3.1. 3.5 é a integração final.</p>
+<h3 id="35-estimativa-alto-2-3-sprints">3.5 Estimativa: <strong>Alto</strong> (2-3 sprints)</h3>
+<h3 id="36-riscos">3.6 Riscos</h3>
+<table>
+<thead>
+<tr>
+<th>Risco</th>
+<th>Probabilidade</th>
+<th>Impacto</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Pipeline overhead</strong> — pipeline com 6 filtros pode impactar latência P95</td>
+<td>Média</td>
+<td>Alto</td>
+<td>Benchmark comparativo; permitir pular filtros não configurados; cache de pipeline</td>
+</tr>
+<tr>
+<td><strong>Timeout mal sincronizado</strong> — timeout cancela mas handler já terminou</td>
+<td>Média</td>
+<td>Médio</td>
+<td>Usar <code>CancellationTokenSource.CreateLinkedTokenSource</code> com <code>Dispose</code> seguro</td>
+</tr>
+<tr>
+<td><strong>Reflection removal</strong> — ConsumerHost usa reflection pesada (linha 115-138) para invocar handler</td>
+<td>Baixa</td>
+<td>Baixo</td>
+<td>Pipeline usa tipos genéricos; reflection permanece só para resolver consumer de DI</td>
+</tr>
+<tr>
+<td><strong>Consumo de memória</strong> — pipeline cacheado por consumer pode crescer</td>
+<td>Baixa</td>
+<td>Baixo</td>
+<td>Pipeline é Singleton por tipo de consumer</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="fase-4-opentelemetry-compatível-com-net-10">Fase 4: OpenTelemetry Compatível com .NET 10</h2>
+<h3 id="41-objetivo">4.1 Objetivo</h3>
+<p>Garantir que <code>AddCorePulseTelemetry()</code> funcione corretamente com .NET 10 SDK, ou documentar workaround/upgrade path.</p>
+<h3 id="42-situação-atual">4.2 Situação Atual</h3>
+<ul>
+<li><code>Directory.Packages.props</code> referencia <code>OpenTelemetry</code> 1.12.0</li>
+<li><code>CorePulseTelemetryExtensions.cs</code> usa <code>AddOpenTelemetry()</code>, <code>WithMetrics()</code>, <code>WithTracing()</code></li>
+<li>SDK atual é .NET 10 (preview/RC)</li>
+<li>Relato de incompatibilidade: OpenTelemetry 1.12.0 pode não ser compatível com .NET 10 SDK</li>
+</ul>
+<h3 id="43-tasks-detalhadas">4.3 Tasks Detalhadas</h3>
+<h4 id="task-41--diagnosticar-incompatibilidade-otel--net-10">Task 4.1 — Diagnosticar incompatibilidade OTel + .NET 10</h4>
+<p><strong>Descrição:</strong> Criar teste de smoke que:</p>
+<ol>
+<li>Configura <code>AddCorePulseTelemetry()</code> com export OTLP</li>
+<li>Publica uma mensagem</li>
+<li>Verifica se métricas/traces são emitidos sem exceção</li>
+</ol>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>tests/CorePulse.UnitTests/Diagnostics/TelemetrySmokeSpecs.cs</code> — Teste de smoke</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Teste falha com erro claro se OTel não é compatível</li>
+<li>[ ] Teste passa quando versão compatível é encontrada</li>
+<li>[ ] Log de diagnóstico mostra versão do OTel SDK e do .NET runtime</li>
+<li>[ ] Se falha, mensagem clara: &quot;OpenTelemetry {version} is incompatible with .NET {version}. Minimum required: ...&quot;</li>
+</ol>
+<h4 id="task-42--atualizar-versões-do-otel-sdk">Task 4.2 — Atualizar versões do OTel SDK</h4>
+<p><strong>Descrição:</strong> Tentar upgrade para última versão do OpenTelemetry (1.13+, 1.14+ se disponível). Verificar release notes para .NET 10 support.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>Directory.Packages.props</code> — Atualizar versões</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Smoke test passa com nova versão</li>
+<li>[ ] Sem breaking changes na API (ou adaptar código)</li>
+<li>[ ] Todos os testes de diagnóstico continuam verdes</li>
+<li>[ ] Hello World com Jaeger funciona (publish → consume → trace visível)</li>
+</ol>
+<h4 id="task-43--documentar-workaround-se-necessário">Task 4.3 — Documentar workaround (se necessário)</h4>
+<p><strong>Descrição:</strong> Se OTel SDK não suportar .NET 10 na data da release, documentar:</p>
+<ul>
+<li>Como usar <code>EventListener</code> provisório</li>
+<li>Como downgrade para .NET 8 target</li>
+<li>Como contribuir para o upstream</li>
+</ul>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>docs/opentelemetry-compatibility.md</code> — Novo</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Documento claro com steps de workaround</li>
+<li>[ ] Link para issue upstream do OTel</li>
+<li>[ ] Data estimada de correção upstream</li>
+</ol>
+<h4 id="task-44--verificar-spans-e-métricas-semconv">Task 4.4 — Verificar spans e métricas semconv</h4>
+<p><strong>Descrição:</strong> Auditar se <code>ActivitySource.CorePulse.Messaging</code>, <code>Outbox</code>, <code>Inbox</code> estão emitindo spans com nomes e tags semconv OTel mensageria.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Diagnostics/CorePulseDiagnostics.cs</code></li>
+<li><code>tests/CorePulse.UnitTests/Diagnostics/TelemetrySpecs.cs</code></li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Span de publish tem tags: <code>messaging.operation</code>, <code>messaging.message_type</code>, <code>messaging.destination.name</code></li>
+<li>[ ] Span de consume tem tags: <code>messaging.operation</code>, <code>messaging.message_type</code>, <code>messaging.source.name</code></li>
+<li>[ ] Métricas usam naming <code>messaging.*</code> (semconv)</li>
+<li>[ ] Métricas de outbox usam prefixo <code>cp.outbox.*</code> (custom)</li>
+<li>[ ] Teste: span capturado via <code>ActivityListener</code> tem tags semconv</li>
+</ol>
+<h3 id="44-dependências">4.4 Dependências</h3>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td>4.1</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td>4.1 (se falha)</td>
+</tr>
+<tr>
+<td>4.4</td>
+<td>— (pode ser em paralelo)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="45-estimativa-médio-1-sprint-podendo-ser-bloqueante">4.5 Estimativa: <strong>Médio</strong> (1 sprint, podendo ser bloqueante)</h3>
+<h3 id="46-riscos">4.6 Riscos</h3>
+<table>
+<thead>
+<tr>
+<th>Risco</th>
+<th>Probabilidade</th>
+<th>Impacto</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Upstream incompatível</strong> — OpenTelemetry SDK não suporta .NET 10 ainda</td>
+<td>Alta</td>
+<td>Alto</td>
+<td>Documentar workaround; manter .NET 8 target funcional</td>
+</tr>
+<tr>
+<td><strong>Breaking change na API OTel</strong> — método <code>AddOtlpExporter</code> muda assinatura</td>
+<td>Média</td>
+<td>Médio</td>
+<td>Testes de compatibilidade; CI multi-target</td>
+</tr>
+<tr>
+<td><strong>Prometheus exporter beta</strong> — <code>1.12.0-beta.1</code> quebra com .NET 10</td>
+<td>Média</td>
+<td>Baixo</td>
+<td>Remover Prometheus exporter do core; documentar como add-on</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="fase-5-dashboard-e9-e-cli-e8-end-to-end">Fase 5: Dashboard (E9) e CLI (E8) End-to-End</h2>
+<h3 id="51-objetivo">5.1 Objetivo</h3>
+<p>Transformar Dashboard e CLI de stubs com dados hardcoded em ferramentas reais que consultam o storage e transport.</p>
+<h3 id="52-situação-atual">5.2 Situação Atual</h3>
+<p><strong>Dashboard:</strong></p>
+<ul>
+<li>Páginas scaffolded com valores hardcoded &quot;0&quot;</li>
+<li>Nenhum backend service (<code>IMetricsCollector</code>, <code>IOutboxInspector</code>) implementado</li>
+<li><code>MapCorePulseDashboard</code> comentado no sample HelloWorld</li>
+<li><code>AddCorePulseDashboard()</code> registra <code>DashboardOptions</code> + Razor Components, mas não injeta nenhum serviço real</li>
+</ul>
+<p><strong>CLI:</strong></p>
+<ul>
+<li><code>Program.cs</code> com 314 linhas de stubs</li>
+<li><code>metrics</code> mostra &quot;0&quot; para tudo</li>
+<li><code>outbox inspect</code> mostra tabela vazia</li>
+<li><code>outbox replay</code> retorna sucesso sem fazer nada</li>
+<li><code>new consumer</code> e <code>new producer</code> reportam geração mas não escrevem arquivos</li>
+<li><code>doctor</code> tem 4 checks estáticos</li>
+<li>Nenhum comando acessa storage real ou transport</li>
+</ul>
+<h3 id="53-tasks-detalhadas">5.3 Tasks Detalhadas</h3>
+<h4 id="task-51--criar-ioutboxinspector-service-real">Task 5.1 — Criar <code>IOutboxInspector</code> service real</h4>
+<p><strong>Descrição:</strong> Interface e implementação para consultar outbox storage:</p>
+<ul>
+<li><code>GetPendingAsync()</code> → mensagens pendentes</li>
+<li><code>GetDeadAsync()</code> → mensagens em DLQ/dead</li>
+<li><code>GetByMessageIdAsync(string messageId)</code> → timeline de uma mensagem</li>
+<li><code>ReplayAsync(Guid messageId)</code> → reinscrever mensagem para dispatch</li>
+</ul>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Abstractions/Diagnostics/IOutboxInspector.cs</code> — Novo</li>
+<li><code>src/CorePulse.Core/Diagnostics/OutboxInspector.cs</code> — Implementação</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>GetPendingAsync()</code> retorna mensagens com <code>State == Pending</code></li>
+<li>[ ] <code>GetDeadAsync()</code> retorna mensagens com <code>State == Dead</code></li>
+<li>[ ] <code>GetByMessageIdAsync</code> retorna histórico completo (todas tentativas)</li>
+<li>[ ] <code>ReplayAsync</code> chama <code>IOutboxStorage.MarkPendingAsync</code> (ou re-enqueue)</li>
+<li>[ ] Teste: <code>OutboxInspector</code> com <code>FakeOutboxStorage</code> retorna dados corretos</li>
+</ol>
+<h4 id="task-52--criar-imetricscollector-service-real">Task 5.2 — Criar <code>IMetricsCollector</code> service real</h4>
+<p><strong>Descrição:</strong> Interface e implementação para expor métricas agregadas do CorePulse:</p>
+<ul>
+<li><code>GetProducedCountAsync()</code> → contador de mensagens produzidas</li>
+<li><code>GetConsumedCountAsync()</code> → contador de mensagens consumidas</li>
+<li><code>GetDlqCountAsync()</code> → contador de DLQ</li>
+<li><code>GetOutboxBacklogAsync()</code> → mensagens pendentes no outbox</li>
+<li><code>GetTimelineAsync(DateTimeOffset from, DateTimeOffset to)</code> → eventos por período</li>
+</ul>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Abstractions/Diagnostics/IMetricsCollector.cs</code> — Novo</li>
+<li><code>src/CorePulse.Core/Diagnostics/MetricsCollector.cs</code> — Implementação (pode usar <code>InstrumentSource</code> ou storage)</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Métricas retornam valores reais (não hardcoded)</li>
+<li>[ ] <code>GetProducedCount</code> e <code>GetConsumedCount</code> podem vir de contadores OTel</li>
+<li>[ ] <code>GetOutboxBacklog</code> consulta <code>IOutboxStorage</code></li>
+<li>[ ] Teste: <code>MetricsCollector</code> com dados simulados retorna valores corretos</li>
+</ol>
+<h4 id="task-53--conectar-dashboard-aos-serviços-reais">Task 5.3 — Conectar Dashboard aos serviços reais</h4>
+<p><strong>Descrição:</strong> Substituir valores hardcoded nas páginas Razor por chamadas a <code>IMetricsCollector</code> e <code>IOutboxInspector</code>. Implementar <code>MapCorePulseDashboard</code> endpoint.</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Dashboard/Components/Pages/Home.razor</code> — Dados reais</li>
+<li><code>src/CorePulse.Dashboard/Components/Pages/Dlq.razor</code> — Lista DLQ real</li>
+<li><code>src/CorePulse.Dashboard/Components/Pages/OutboxBacklog.razor</code> — Outbox real</li>
+<li><code>src/CorePulse.Dashboard/Components/Pages/Metrics.razor</code> — Métricas reais</li>
+<li><code>src/CorePulse.Dashboard/Components/Pages/Timeline.razor</code> — Busca real</li>
+<li><code>src/CorePulse.Dashboard/DashboardServiceExtensions.cs</code> — Registrar dependências</li>
+<li><code>src/CorePulse.Dashboard/DashboardEndpointExtensions.cs</code> — <code>MapCorePulseDashboard()</code> (novo ou existente)</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] Home mostra contagens reais de mensagens, outbox, DLQ</li>
+<li>[ ] Página DLQ lista mensagens mortas com data, endpoint, erro</li>
+<li>[ ] Página Outbox lista mensagens pendentes com estado e tentativas</li>
+<li>[ ] Página Métricas mostra gráficos ou tabelas com dados reais</li>
+<li>[ ] Página Timeline busca por MessageId/CorrelationId e mostra resultado</li>
+<li>[ ] <code>MapCorePulseDashboard(&quot;/corepulse&quot;)</code> registra endpoint funcional</li>
+<li>[ ] Dashboard funciona no sample HelloWorld (teste manual ou automatizado)</li>
+</ol>
+<h4 id="task-54--conectar-cli-a-serviços-reais">Task 5.4 — Conectar CLI a serviços reais</h4>
+<p><strong>Descrição:</strong> Substituir stubs do CLI por chamadas reais a <code>IOutboxInspector</code> e <code>IMetricsCollector</code> (quando em modo server) ou a <code>IOutboxStorage</code> diretamente (quando standalone, via connection string).</p>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Tools.Cli/Program.cs</code> — Todos os comandos stubs</li>
+<li><code>src/CorePulse.Tools.Cli/Services/CliServiceProvider.cs</code> — DI setup para CLI</li>
+<li><code>src/CorePulse.Tools.Cli/CorePulse.Tools.Cli.csproj</code> — Dependente de CorePulse.Core + Storage</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>dotnet corepulse metrics</code> mostra valores reais da aplicação</li>
+<li>[ ] <code>dotnet corepulse outbox inspect</code> lista mensagens reais do storage</li>
+<li>[ ] <code>dotnet corepulse outbox replay &lt;id&gt;</code> realmente re-enfileira mensagem</li>
+<li>[ ] <code>dotnet corepulse doctor</code> valida conexão com broker e storage</li>
+<li>[ ] <code>dotnet corepulse new consumer OrderCreated</code> gera arquivo <code>.cs</code> real no disco</li>
+<li>[ ] <code>dotnet corepulse new producer OrderPlaced</code> gera evento + producer reais</li>
+<li>[ ] Modo <code>--json</code> retorna JSON válido em todos os comandos</li>
+<li>[ ] CLI funciona standalone com connection string via <code>--connection-string</code></li>
+</ol>
+<h4 id="task-55--implementar-dotnet-corepulse-new-scaffold-real">Task 5.5 — Implementar <code>dotnet corepulse new</code> scaffold real</h4>
+<p><strong>Descrição:</strong> Os comandos <code>new consumer</code> e <code>new producer</code> atualmente só logam. Implementar geração real de templates:</p>
+<ul>
+<li>Templates Razor (T4-like) ou interpolated strings</li>
+<li>Consumer: handler class + DI registration comment</li>
+<li>Producer: event class + producer class</li>
+</ul>
+<p><strong>Arquivos afetados:</strong></p>
+<ul>
+<li><code>src/CorePulse.Tools.Cli/Templates/</code> — Pasta com templates</li>
+<li><code>src/CorePulse.Tools.Cli/Program.cs</code> — Comandos NewConsumerCommand, NewProducerCommand</li>
+</ul>
+<p><strong>Critérios de aceite:</strong></p>
+<ol>
+<li>[ ] <code>dotnet corepulse new consumer OrderCreated</code> → <code>OrderCreatedConsumer.cs</code> gerado com classe + DI</li>
+<li>[ ] <code>dotnet corepulse new producer OrderPlaced</code> → <code>OrderPlaced.cs</code> (evento) + <code>OrderPlacedProducer.cs</code></li>
+<li>[ ] Arquivos gerados têm namespaces compatíveis com o projeto</li>
+<li>[ ] Teste: scaffold em pasta temporária → arquivos existem com conteúdo esperado</li>
+</ol>
+<h3 id="54-dependências">5.4 Dependências</h3>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.1</td>
+<td>Fase 1 (outbox storage)</td>
+</tr>
+<tr>
+<td>5.2</td>
+<td>— (pode usar contadores OTel)</td>
+</tr>
+<tr>
+<td>5.3</td>
+<td>5.1, 5.2</td>
+</tr>
+<tr>
+<td>5.4</td>
+<td>5.1, 5.2</td>
+</tr>
+<tr>
+<td>5.5</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="55-estimativa-médio-2-sprints">5.5 Estimativa: <strong>Médio</strong> (2 sprints)</h3>
+<h3 id="56-riscos">5.6 Riscos</h3>
+<table>
+<thead>
+<tr>
+<th>Risco</th>
+<th>Probabilidade</th>
+<th>Impacto</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dashboard depende de storage real</strong> — sem storage, dashboard não mostra nada</td>
+<td>Alta</td>
+<td>Médio</td>
+<td>Fallback para valores &quot;N/A&quot; ou &quot;unconfigured&quot; quando storage não disponível</td>
+</tr>
+<tr>
+<td><strong>CLI depende de connection string</strong> — sem ela, CLI não consegue acessar dados</td>
+<td>Alta</td>
+<td>Médio</td>
+<td>Comandos específicos mostram erro claro; <code>doctor</code> guia configuração</td>
+</tr>
+<tr>
+<td><strong>Scaffold generator complexo</strong> — gerar arquivos .cs com indentação correta</td>
+<td>Média</td>
+<td>Baixo</td>
+<td>Usar templates embutidos (string interpolation simples)</td>
+</tr>
+<tr>
+<td><strong>MapCorePulseDashboard conflita com Blazor Server</strong> — dependência de runtime interativo</td>
+<td>Média</td>
+<td>Baixo</td>
+<td>Documentar que Dashboard requer Blazor Server; fallback para HTML estático</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="dependências-entre-fases">Dependências Entre Fases</h2>
+<pre><code>Fase 2 (Serializer) ──────► Fase 3 (Redelivery/ACK)
+        │                          │
+        │                          ▼
+        └─────────────────► Fase 3.2 (requires ISerializer on ConsumerHost)
+
+Fase 1 (Outbox) ──────────► Fase 5 (Dashboard + CLI needs OutboxInspector)
+        │
+        ▼
+Fase 5.1 (requires IOutboxStorage)
+
+Fase 4 (OTel) ───────────── Independente
+</code></pre>
+<p><strong>Recomendação de ordem de execução:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Sprint</th>
+<th>Foco</th>
+<th>Fases</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Fundação</td>
+<td>Fase 2 (Serializer) + Fase 4 (OTel diagnóstico)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Outbox core</td>
+<td>Fase 1 (Tasks 1.1, 1.2)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Outbox integração</td>
+<td>Fase 1 (Tasks 1.3, 1.4)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Pipeline consume</td>
+<td>Fase 3 (Tasks 3.1, 3.2)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Pipeline avançado</td>
+<td>Fase 3 (Tasks 3.3, 3.4, 3.5)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Dashboard + CLI</td>
+<td>Fase 5 (Tasks 5.1-5.5) + Fase 4 (correção final)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="resumo-de-esforço-total">Resumo de Esforço Total</h2>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Esforço</th>
+<th>Sprints</th>
+<th>Testes a criar</th>
+<th>Arquivos a modificar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1 — Outbox</td>
+<td>Alto</td>
+<td>2-3</td>
+<td>~10</td>
+<td>5-7</td>
+</tr>
+<tr>
+<td>2 — Serializer</td>
+<td>Baixo</td>
+<td>1</td>
+<td>~8</td>
+<td>5-8</td>
+</tr>
+<tr>
+<td>3 — Redelivery/ACK</td>
+<td>Alto</td>
+<td>2-3</td>
+<td>~12</td>
+<td>5-8</td>
+</tr>
+<tr>
+<td>4 — OTel</td>
+<td>Médio</td>
+<td>1</td>
+<td>~4</td>
+<td>2-3</td>
+</tr>
+<tr>
+<td>5 — Dashboard + CLI</td>
+<td>Médio</td>
+<td>2</td>
+<td>~8</td>
+<td>15-20</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td></td>
+<td><strong>8-10 sprints</strong></td>
+<td><strong>~42 testes</strong></td>
+<td><strong>~30-45 arquivos</strong></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="métricas-de-sucesso">Métricas de Sucesso</h2>
+<p>Após cada fase, verificar:</p>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Métrica</th>
+<th>Critério</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Testes de outbox</td>
+<td>Todos verdes (incluindo novos)</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Publish via outbox</td>
+<td>Mensagem escrita no storage → dispatcher publica no transport</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Testes de contrato ISerializer</td>
+<td>100% passando com <code>SystemTextJsonSerializer</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Producers sem <code>JsonSerializer</code> direto</td>
+<td>Nenhum <code>using System.Text.Json</code> restante em producers</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Pipeline de consume funcional</td>
+<td>Publish → consume → pipeline executa todos os filtros configurados</td>
+</tr>
+<tr>
+<td>3</td>
+<td>DLQ automática</td>
+<td>Mensagem falha N vezes → DLQ recebe mensagem</td>
+</tr>
+<tr>
+<td>4</td>
+<td>OTel smoke test</td>
+<td>Teste passa sem exceção</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Span semconv</td>
+<td>Tags obrigatórias presentes</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Dashboard exibe dados reais</td>
+<td>Não há &quot;0&quot; hardcoded nas páginas</td>
+</tr>
+<tr>
+<td>5</td>
+<td>CLI consulta storage</td>
+<td><code>outbox inspect</code> retorna dados reais</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Scaffold gera arquivos</td>
+<td><code>new consumer</code> gera arquivo em disco</td>
+</tr>
+<tr>
+<td><strong>Global</strong></td>
+<td>Testes totais</td>
+<td>≥ 170 testes passando</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><strong>Gerado por:</strong> Morgan (AIOX Product Manager)
+<strong>Revisões:</strong> v1.0 — Plano inicial baseado em análise de codebase</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/evolution-plan.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

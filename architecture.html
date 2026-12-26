@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Arquitetura T&#233;cnica — CorePulse | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Arquitetura T&#233;cnica — CorePulse | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/architecture.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="arquitetura-técnica--corepulse">Arquitetura Técnica — CorePulse</h1>
+
+<p><strong>Produto:</strong> CorePulse — Framework .NET 10 de Mensageria, Observável, Open-Source
+<strong>Versão do Documento:</strong> 1.0.0
+<strong>Autor:</strong> Aria (AIOX Architect)
+<strong>Data:</strong> 2026-07-14
+<strong>Status:</strong> Draft — alinhado ao <code>docs/prd.md</code> v1.0.0
+<strong>Épics cobertos:</strong> E1–E10</p>
+<hr>
+<h2 id="1-visão-arquitetural-geral">1. Visão Arquitetural Geral</h2>
+<h3 id="11-diagrama-de-containers-ascii">1.1 Diagrama de Containers (ASCII)</h3>
+<pre><code>                                ┌─────────────────────────────────────────────────────┐
+                                │                  APPLICATION HOST                    │
+                                │      (Generic Host / ASP.NET Core  /  Worker)        │
+                                └─────────────────────────────────────────────────────┘
+                                                          │
+                                                          │  DI / IMessageBusBuilder
+                                                          ▼
+        ┌─────────────────────────────────────────────────────────────────────────────┐
+        │                             CAMADA DOMAIN / ABSTRACTIONS                    │
+        │   CorePulse.Abstractions  ( netstandard2.0 )                                │
+        │   IMessageBus · Message · ICommand · IEvent · IRequest · IReply             │
+        │   IConsumer&lt;T&gt; · IConsumeContext&lt;T&gt; · IPublishContext&lt;T&gt; · ISendContext&lt;T&gt;  │
+        │   Headers · MessageId · CorrelationId · ITransportCapabilities             │
+        └─────────────────────────────────────────────────────────────────────────────┘
+                                                          │  contratos
+                                                          ▼
+        ┌─────────────────────────────────────────────────────────────────────────────┐
+        │                                  CAMADA CORE                                 │
+        │   CorePulse.Core  ( net10.0 ; net8.0 )                                       │
+        │   ┌────────────────┐  ┌────────────────┐  ┌───────────────────┐            │
+        │   │  Pipeline      │  │  Dispatcher    │  │  Configuration    │            │
+        │   │ IFilter&lt;TCtx&gt;  │  │  (Consume /    │  │  IMessageBusBuilder│           │
+        │   │  Middleware    │  │   Request /    │  │  IOptions bindings  │           │
+        │   │  Registry      │  │   Outbox)      │  │                   │            │
+        │   └────────────────┘  └────────────────┘  └───────────────────┘            │
+        │   ┌────────────────┐  ┌────────────────┐  ┌───────────────────┐            │
+        │   │  Retry / DLQ    │  │  Inbox filter  │  │  CorePulseHost     │           │
+        │   │  Redelivery    │  │  Idempotência  │  │  IHostedService    │           │
+        │   └────────────────┘  └────────────────┘  └───────────────────┘            │
+        └─────────────────────────────────────────────────────────────────────────────┘
+            │  Ports (SPI)            │  Ports (SPI)            │  Ports (SPI)
+            ▼                         ▼                         ▼
+  ┌───────────────────────┐  ┌──────────────────────┐  ┌───────────────────────────┐
+  │  CAMADA TRANSPORT      │  │  CAMADA STORAGE      │  │  CAMADA OBSERVABILITY     │
+  │  (Adapter)             │  │  (Adapter)           │  │  (Adapter)                │
+  │                        │  │                       │  │                           │
+  │ Transports.RabbitMQ    │  │ Storage.EFCore        │  │ Observability.Telemetry   │
+  │  · ITransport           │  │  · IOutboxStorage    │  │  · ActivitySource         │
+  │  · IProducer           │  │  · IInboxStorage     │  │    &quot;CorePulse.Messaging&quot;  │
+  │  · IConsumerChannel    │  │  · SqlServer/Npgsql   │  │    &quot;CorePulse.Outbox&quot;    │
+  │  · ITopologyPlanner     │  │  · SKIP LOCKED/-...   │  │  · Metrics (Meter)       │
+  │  · DLX/DLQ convenção    │  │                       │  │  · IMessageEnricher      │
+  │                        │  │ Storage.Marten        │  │  · AddCorePulseTelemetry │
+  │ Transports.InMemory   │  │  · schema cp.*        │  │                           │
+  │  · TestHarness         │  │  · transactional      │  │                           │
+  │  · ITestClock (virtual)│  │                       │  │                           │
+  └───────────────────────┘  └──────────────────────┘  └───────────────────────────┘
+            │                                                  ▲
+            │                                                  │ hooks
+            ▼                                                  │
+  ┌───────────────────────────────────────────────────────┐   │
+  │            CAMADA UX / FERRAMENTAL                     │───┘
+  │  Tools.Cli  ( dotnet-corepulse )  → Spectre.Console    │
+  │      · new consumer / producer · doctor · outbox …     │
+  │  Dashboard  ( Blazor Server embarcado )                │
+  │      · MapCorePulseDashboard() · métricas · DLQ view   │
+  │  Testing   ( TestHarness para Reqnroll )               │
+  └───────────────────────────────────────────────────────┘
+            │                                          │
+            ▼                                          ▼
+  ┌───────────────────────┐                ┌────────────────────────┐
+  │  Samples              │                │  Docs  ( DocFX, PT/EN ) │
+  │  samples/HelloWorld   │                │  GitHub Pages          │
+  │  docker-compose:      │                │                        │
+  │  RabbitMQ+Postgres+   │                │                        │
+  │  Jaeger+App           │                │                        │
+  └───────────────────────┘                └────────────────────────┘
+</code></pre>
+<h3 id="12-princípios-arquiteturais">1.2 Princípios Arquiteturais</h3>
+<table>
+<thead>
+<tr>
+<th>Princípio</th>
+<th>Aplicação no CorePulse</th>
+<th>Porquê</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Clean Architecture</strong></td>
+<td>Dependências sempre apontam para dentro (<code>Abstractions</code> é o polo mais estável). Transportes, storages e telemetria são adaptadores externos jamais referenciados por <code>Core</code>.</td>
+<td>Permite trocar RabbitMQ por Kafka, ou EF Core por Marten, sem tocar em código de domínio/infra do consumidor.</td>
+</tr>
+<tr>
+<td><strong>SOLID</strong></td>
+<td><code>IMessageBus</code> como abstração minimal (ISP); filtros têm responsabilidade única (SRP); extensões via composição (OCP); <code>IOutboxStorage</code> permite múltiplas implementações (LSP); <code>IMessageBusBuilder</code> é facade fluent (DIP).</td>
+<td>Manutenção incremental; novos recursos = novos filtros/adaptadores, não refatoração.</td>
+</tr>
+<tr>
+<td><strong>Inversion of Control / DI</strong></td>
+<td>Todo componente resolve dependências via <code>Microsoft.Extensions.DependencyInjection</code>. Não há <code>new</code> de transports no código de app. Facilita teste, lifetime e troca de implementação.</td>
+<td>Vida útil consistente; shutdown gracioso coordenado pelo <code>IHostApplicationLifetime</code>.</td>
+</tr>
+<tr>
+<td><strong>Composition over Inheritance</strong></td>
+<td>Pipeline é composto por <code>IFilter&lt;TContext&gt;</code> encadeados, não por herança de <code>MessageBusBase</code>. Filtros = decorators.</td>
+<td>Reutilização sem hierarquia frágil; ordem configurável por declaração.</td>
+</tr>
+<tr>
+<td><strong>Ports &amp; Adapters (SPI)</strong></td>
+<td><code>ITransport</code>, <code>IProducer</code>, <code>IConsumerChannel</code>, <code>ITopologyPlanner</code>, <code>IOutboxStorage</code>, <code>IInboxStorage</code>, <code>IMessageEnricher</code> são ports. Cada adapter (<code>Transports.RabbitMQ</code>, <code>Storage.EFCore</code>) implementa um port.</td>
+<td>Isola tecnológica específica; testabilidade com <code>InMemory</code> e <code>TestHarness</code>.</td>
+</tr>
+<tr>
+<td><strong>Convenção sobre configuração</strong></td>
+<td>Routing de mensagens por tipo → exchange/fila com nome derivado (<code>OrderCreated</code> → <code>order-created</code> exchange topic / <code>order-created</code> queue); DLQ <code>{queue}_error</code> automática.</td>
+<td>Reduz boilerplate; rota previsível para migrantes MassTransit.</td>
+</tr>
+<tr>
+<td><strong>Idempotência por design</strong></td>
+<td>Toda mensagem possui <code>MessageId</code> (GUID determinístico quando possível); Inbox dedupe por <code>(MessageId, Endpoint)</code>; producer idempotente via Outbox transactional.</td>
+<td>At-least-once com exactly-once-effect sem depender de broker transacional.</td>
+</tr>
+<tr>
+<td><strong>Observabilidade desde a linha 1</strong></td>
+<td><code>ActivitySource</code> declarado em <code>CorePulse.Core</code>; nenhum span criado em adapter que não esteja previsto em semconv; métricas via <code>System.Diagnostics.Metrics</code>.</td>
+<td>Custo baixo de adoção; uniformidade entre times; dados comparáveis no Jaeger/Tempo.</td>
+</tr>
+<tr>
+<td><strong>AOT-friendly</strong></td>
+<td>Reflexão mínima nos caminhos quentes; registros via source generator opcional; <code>PublishAot</code> testado em sample.</td>
+<td>Sobreviver à tendência AOT do .NET 10 (NFR-16).</td>
+</tr>
+<tr>
+<td><strong>Backwards-compatibility das abstrações</strong></td>
+<td><code>Abstractions</code> em <code>netstandard2.0</code> e com política de breaking-change zero pós-v1.0.</td>
+<td>Consumidores legados (libs em netstandard2.0) podem referenciar o framework.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="13-justificativas-tracing-das-decisões">1.3 Justificativas (tracing das decisões)</h3>
+<ol>
+<li><strong>Por que <code>Abstractions</code> separado em netstandard2.0?</strong> Permite libs de domínio compartilhado entre .NET Framework legado e .NET 10 referenciarem <code>IMessageBus</code> sem puxar implementações pesadas. Adotantes migram incrementalmente (E1). NFR-13.</li>
+<li><strong>Por que pipeline unificado (<code>IFilter&lt;TContext&gt;</code>) e não interceptadores por reflexão?</strong> Composição declarativa, ordenação previsível, sem reflection — alinhado a AOT e testável. ADR-002.</li>
+<li><strong>Por que Outbox por polling <code>SKIP LOCKED</code>?</strong> Custo operacional baixo, sem infra CDC extra (Kafka Connect/Debezium), robusto a múltiplas instâncias sem lock central. CDC fica para v2.0. ADR-003.</li>
+<li><strong>Por que Inbox por composite key <code>(MessageId, Endpoint)</code>?</strong> Mesma mensagem pode ser consumida por &gt;1 consumer sem deadlock; tolerante a rota diferente. ADR-004.</li>
+<li><strong>Por que Blazor Server embarcado e não SPA separada?</strong> Reuso do host ASP.NET Core; sem node build; deploy único; CORS resolvido por default. ADR-008.</li>
+<li><strong>Por que Reqnroll como cidadão oficial?</strong> Specs de behavior válidas como documentação viva e regressão para retry/DLQ/outbox — áreas onde bugs custam caro em produção. ADR-009.</li>
+<li><strong>Por que Apache 2.0 + CLA + DCO?</strong> Garante proteção de patentes para adotantes corporativos e proveniência rastreável — crítica para fintechs migrando de MassTransit comercial. ADR-007. NFR-18.</li>
+</ol>
+<hr>
+<h2 id="2-estrutura-de-pacotes-e-camadas">2. Estrutura de Pacotes e Camadas</h2>
+<h3 id="21-projetos-da-solução-corepulsesln">2.1 Projetos da solução <code>CorePulse.sln</code></h3>
+<table>
+<thead>
+<tr>
+<th>Projeto</th>
+<th>TFM</th>
+<th>Responsabilidade</th>
+<th>Depende de</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/CorePulse.Abstractions</code></td>
+<td><code>netstandard2.0</code></td>
+<td>Contratos do domínio: <code>IMessageBus</code>, <code>Message</code>, <code>ICommand</code>, <code>IEvent</code>, <code>IRequest</code>, <code>IReply</code>, <code>IConsumer&lt;T&gt;</code>, <code>IConsumeContext&lt;T&gt;</code>, <code>IPublishContext&lt;T&gt;</code>, <code>ISendContext&lt;T&gt;</code>, <code>Headers</code>, <code>MessageId</code>, <code>CorrelationId</code>, <code>ITransportCapabilities</code>, <code>MessageId</code>/<code>CorrelationId</code> (strongly-typed).</td>
+<td>— (apenas <code>Microsoft.Bcl.AsyncInterfaces</code> para netstandard2.0)</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core</code></td>
+<td><code>net10.0</code>; <code>net8.0</code></td>
+<td>Pipeline <code>IFilter&lt;TContext&gt;</code>, <code>IPipeline</code> composition, <code>MessageDispatcher</code>, <code>RequestReplyCoordinator</code>, <code>IMessageBusBuilder</code> + DI extensions, <code>CorePulseHost</code> (<code>IHostedService</code>), <code>ActivitySource</code> providers.</td>
+<td><code>Abstractions</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Transports.RabbitMQ</code></td>
+<td><code>net10.0</code>; <code>net8.0</code></td>
+<td>Adapter <code>RabbitMQ.Client</code>: <code>ITransport</code>, <code>IProducer</code> (publisher confirms), <code>IConsumerChannel</code> (prefetch + ack/nack), <code>ITopologyPlanner</code> (declare-idempotente), DLX/DLQ por convenção, reconexão com backoff.</td>
+<td><code>Abstractions</code>, <code>Core</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Transports.InMemory</code></td>
+<td><code>net10.0</code>; <code>net8.0</code></td>
+<td>Adapter puro gerenciado; <code>Channel&lt;T&gt;</code> por destinação; <code>ITestClock</code> virtual injetável; latência programável; faults forçados. TestHarness.</td>
+<td><code>Abstractions</code>, <code>Core</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Storage.EFCore</code></td>
+<td><code>net10.0</code>; <code>net8.0</code></td>
+<td><code>IOutboxStorage</code>, <code>IInboxStorage</code> sobre EF Core (<code>Microsoft.EntityFrameworkCore.SqlServer</code> ou <code>Npgsql.EntityFrameworkCore.PostgreSQL</code>); migrations; <code>SKIP LOCKED</code> (Postgres) / <code>READPAST</code> (SqlServer).</td>
+<td><code>Abstractions</code>, <code>Core</code>, <code>EFCore</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Storage.Marten</code></td>
+<td><code>net10.0</code>; <code>net8.0</code></td>
+<td><code>IOutboxStorage</code>, <code>IInboxStorage</code> sobre Marten/PostgreSQL; schema <code>cp.*</code>; saga store futuro.</td>
+<td><code>Abstractions</code>, <code>Core</code>, <code>Marten</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Observability.Telemetry</code></td>
+<td><code>net10.0</code>; <code>net8.0</code></td>
+<td><code>ActivitySource</code> (&quot;CorePulse.Messaging&quot;, &quot;CorePulse.Outbox&quot;); <code>Meter</code> (&quot;CorePulse.Messaging&quot;); ext methods <code>AddCorePulseTelemetry()</code>; <code>IMessageEnricher</code>.</td>
+<td><code>Abstractions</code>, <code>Core</code>, <code>OpenTelemetry.*</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Tools.Cli</code></td>
+<td><code>net10.0</code></td>
+<td>Tool global <code>dotnet-corepulse</code> (Spectre.Console): <code>new consumer</code>, <code>new producer</code>, <code>doctor</code>, <code>outbox inspect/replay</code>, <code>metrics</code>, <code>info</code>, <code>--json</code>.</td>
+<td><code>Abstractions</code>, <code>Core</code>, <code>Spectre.Console</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Dashboard</code></td>
+<td><code>net10.0</code></td>
+<td>Componentes Blazor Server; <code>AddCorePulseDashboard()</code>; <code>MapCorePulseDashboard(&quot;/corepulse&quot;)</code>; páginas: timeline, DLQ, outbox backlog, métricas, search por <code>MessageId</code>/<code>CorrelationId</code>.</td>
+<td><code>Abstractions</code>, <code>Core</code>, <code>Observability.Telemetry</code></td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Testing</code></td>
+<td><code>net10.0</code>; <code>net8.0</code></td>
+<td><code>TestHarness</code> para BDD/Reqnroll: bootstrap in-memory determinístico, asserts de mensagens, <code>ITestClock</code>, fakes de <code>IOutboxStorage</code>.</td>
+<td><code>Abstractions</code>, <code>Core</code>, <code>Transports.InMemory</code></td>
+</tr>
+<tr>
+<td><code>tests/CorePulse.UnitTests</code></td>
+<td><code>net10.0</code></td>
+<td>Unit tests puros (xUnit + FluentAssertions) sobre <code>Abstractions</code>, <code>Core</code>, filtros.</td>
+<td>todos os <code>src</code></td>
+</tr>
+<tr>
+<td><code>tests/CorePulse.Specs</code></td>
+<td><code>net10.0</code></td>
+<td>Features Reqnroll (Gherkin) + Testcontainers (RabbitMQ, Postgres, SqlServer). BDD-first.</td>
+<td><code>Testing</code>, <code>src</code></td>
+</tr>
+<tr>
+<td><code>tests/CorePulse.IntegrationTests</code></td>
+<td><code>net10.0</code></td>
+<td>Integration tests com containers Testcontainers (caminhos cross-adapter).</td>
+<td><code>src</code></td>
+</tr>
+<tr>
+<td><code>samples/HelloWorld</code></td>
+<td><code>net10.0</code></td>
+<td>Producer + Consumer + <code>docker-compose</code> (RabbitMQ + Postgres + Jaeger + app). Quickstart.</td>
+<td><code>src</code> (NuGet local)</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>—</td>
+<td>DocFX, PT/EN, guide migração MassTransit → CorePulse.</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-diagrama-de-dependências-entre-projetos-ascii">2.2 Diagrama de dependências entre projetos (ASCII)</h3>
+<pre><code>                  ┌────────────────────────────────────────────────────┐
+                  │            CorePulse.Abstractions                  │
+                  │  (netstandard2.0 — polo mais estável, sem deps)     │
+                  └────────────────────────────────────────────────────┘
+                                 ▲             ▲            ▲            ▲
+                                 │             │            │            │
+            ┌────────────────────┴──┐  ┌───────┴──────┐  ┌──┴─────────┐  │
+            │  CorePulse.Core       │  │ Testing      │  │ Dashboard  │  │
+            │  (pipeline,middleware)│  │ (TestHarness)│  │            │  │
+            └──────────┬────────────┘  └──────┬───────┘  └─────┬──────┘  │
+                       │                      │                │         │
+        ┌──────────────┼──────────────┐       │ InMemory       │         │
+        │              │              │       │                │         │
+  ┌─────┴──────┐ ┌─────┴─────┐ ┌─────┴─────┐  │                │         │
+  │Transports. │ │Transports.│ │Observability│            ┌───┴──────┐  │
+  │RabbitMQ    │ │InMemory   │ │.Telemetry │            │Tools.Cli │  │
+  └─────┬──────┘ └─────┬─────┘ └─────┬─────┘            └──────────┘  │
+        │              │              │                                  │
+        │              │              │                                  │
+        │              │              │  ┌────────────────────┐          │
+        │              │              └──┤ Storage.EFCore     │◄─────────┤
+        │              │                 │ Storage.Marten     │          │
+        │              │              ┌──┴────────────────────┘          │
+        │              │              │                                  │
+        ▼              ▼              ▼                                  ▼
+  ┌───────────────────────────────────────────────────────────────────────────┐
+  │                      samples/HelloWorld  +  tests/*                       │
+  │              (consomem via pacote NuGet local / ProjectReference)          │
+  └───────────────────────────────────────────────────────────────────────────┘
+</code></pre>
+<p><strong>Regras de dependência enforced (CI via ArchUnitNET, NFR-15):</strong></p>
+<ul>
+<li><code>Abstractions</code> <strong>não depende de ninguém</strong> (apenas BCL + <code>Microsoft.Bcl.AsyncInterfaces</code>).</li>
+<li><code>Core</code> depende apenas de <code>Abstractions</code> + BCL + MS DI abstractions (<code>Microsoft.Extensions.DependencyInjection.Abstractions</code>).</li>
+<li>Adapters (<code>Transports.*</code>, <code>Storage.*</code>, <code>Observability.*</code>) dependem de <code>Core</code> + <code>Abstractions</code>. <strong>Nunca</strong> dependem entre si.</li>
+<li><code>Tools.Cli</code> e <code>Dashboard</code> dependem de <code>Core</code> + <code>Abstractions</code> + <code>Observability.Telemetry</code>. Não dependem de transports/storages concretos (binding feito pelo app via <code>IMessageBusBuilder</code>).</li>
+<li><code>Abstractions</code> jamais referencia <code>Microsoft.Extensions.*</code> concreto além do mínimo (<code>DependencyInjection.Abstractions</code>, <code>Logging.Abstractions</code>, <code>Options</code>).</li>
+<li><strong>Zero dependências circulares</strong> — verificado em CI.</li>
+</ul>
+<hr>
+<h2 id="3-componentes-core-detalhe">3. Componentes Core (detalhe)</h2>
+<h3 id="31-imessagebus--barramento-abstrato">3.1 <code>IMessageBus</code> — barramento abstrato</h3>
+<p><strong>Responsabilidade:</strong> primitiva central de mensageria. Provê <code>Publish</code>, <code>Send</code>, <code>CreateRequestClient</code>, e (internamente) o registro de consumers. É a única facede exposta ao código de aplicação.</p>
+<p><strong>Interface pública (resumo):</strong></p>
+<pre><code class="lang-csharp">public interface IMessageBus
+{
+    Task Publish&lt;T&gt;(T message, IPublishContext&lt;T&gt; context, CancellationToken ct = default)
+        where T : class, IEvent;
+    Task Send&lt;T&gt;(T command, ISendContext&lt;T&gt; context, CancellationToken ct = default)
+        where T : class, ICommand;
+    IRequestClient&lt;T&gt; CreateRequestClient&lt;T&gt;(CancellationToken ct = default)
+        where T : class, IRequest;
+    // lifecycle gerenciado pelo CorePulseHost
+}
+</code></pre>
+<p><strong>Dependências:</strong> <code>ITransport</code> (resolvido por DI), <code>IFilterRegistry</code>, <code>IMessageIdGenerator</code>, ActivitySource <code>CorePulse.Messaging</code>, <code>IOutboxDispatcher</code> (opcional).</p>
+<p><strong>Lifecycle:</strong> <code>Singleton</code> por padrão (segmentos robustos); <code>ITransport</code> também singleton mas com factories internas thread-safe.</p>
+<p><strong>Fluxo de execução ( Publish ):</strong></p>
+<ol>
+<li><code>MessageId</code>/<code>CorrelationId</code> atribuídos se ausentes (<code>IMessageIdGenerator</code>).</li>
+<li><code>IPublishContext&lt;T&gt;</code> criado, preenchido com Headers + tracing current (<code>Activity.Current</code>).</li>
+<li>Pipeline de <strong>publish filters</strong> executado: <code>TelemetryFilter</code> → <code>OutboxFilter</code> (se outbox habilitado) → <code>RetryFilter</code> → <code>TransportPublishFilter</code>.</li>
+<li>Transport publica (ou persiste no outbox) e retorna <code>MessageDelivery</code> com <code>DeliveryTag</code>.</li>
+<li>Span <code>messaging.publish</code> fechado.</li>
+</ol>
+<hr>
+<h3 id="32-pipeline-de-middleware--ifiltertcontext">3.2 Pipeline de Middleware — <code>IFilter&lt;TContext&gt;</code></h3>
+<p><strong>Responsabilidade:</strong> composição cross-cutting (retry, outbox, telemetry, redelivery, circuit breaker, inbox, business) de forma ordenada, declarativa e testável. Único mecanismo de extensão em runtime — sem reflection.</p>
+<p><strong>Interfaces públicas:</strong></p>
+<pre><code class="lang-csharp">public interface IFilter&lt;in TContext&gt; where TContext : IContextBase
+{
+    Task Send(TContext context, IFilter&lt;TContext&gt; next, CancellationToken ct);
+}
+
+public interface IPublishFilter : IFilter&lt;IPublishContext&gt; { }
+public interface IConsumeFilter : IFilter&lt;IConsumeContext&gt; { }
+public interface ISendFilter    : IFilter&lt;ISendContext&gt;    { }
+</code></pre>
+<p><strong>Ordem default (publish):</strong></p>
+<pre><code>UseTelemetry → UseOutbox → UseRetry → UseConcurrencyLimit → TransportPublish
+</code></pre>
+<p><strong>Ordem default (consume):</strong></p>
+<pre><code>UseTelemetry → UseInbox → UseConcurrencyLimit → UseRetry → UseRedelivery → UseCircuitBreaker → Consumer
+</code></pre>
+<p><strong>Composição no builder (exemplo DSL):</strong></p>
+<pre><code class="lang-csharp">cfg.UseTelemetry()
+   .UseOutbox&lt;EFCoreOutboxStorage&gt;()
+   .UseRetry(r =&gt; r.Exponential(TimeSpan.FromMilliseconds(50), TimeSpan.FromSeconds(5)).Jitter())
+   .UseCircuitBreaker(cb =&gt; cb.Threshold(5).Cooldown(TimeSpan.FromSeconds(30)))
+   .UseInbox&lt;EFCoreInboxStorage&gt;();
+</code></pre>
+<p><strong>Por que filters e não interceptadores/behaviors (mediatr-like)?</strong> Ver ADR-002. Resumidamente: ordem explícita, sem reflexão, sem resolução de container interna, AOT-friendly.</p>
+<p><strong>Dependências:</strong> <code>IFilterRegistry</code> (mapeamento tipo-contexto → lista ordenada). Pipeline aplicado por <code>MessageDispatcher</code> antes/depois do handler.</p>
+<p><strong>Fluxo (consume):</strong></p>
+<pre><code>Transport receive → IConsumeContext&lt;T&gt; → Pipeline (UseTelemetry → UseInbox → ...) → IConsumer&lt;T&gt;.Consume
+                                                                  └─ next.Send() em cadeia
+</code></pre>
+<hr>
+<h3 id="33-transport-spi--ports">3.3 Transport SPI — Ports</h3>
+<p><strong>Responsabilidade:</strong> definir o contrato que todo adapter de transporte implementa. Permite que RabbitMQ, InMemory e (futuro) Kafka/ASB sejam intercambiáveis.</p>
+<p><strong>Interfaces públicas (resumo):</strong></p>
+<pre><code class="lang-csharp">public interface ITransport
+{
+    ITransportCapabilities Capabilities { get; }
+    ValueTask&lt;IProducer&gt; CreateProducerAsync(CancellationToken ct);
+    ValueTask&lt;IConsumerChannel&gt; CreateConsumerAsync(ConsumerEndpoint endpoint, CancellationToken ct);
+    ValueTask&lt;ITopologyPlanner&gt; CreateTopologyPlannerAsync(CancellationToken ct);
+    ValueTask StartAsync(CancellationToken ct);
+    ValueTask StopAsync(CancellationToken ct);
+}
+
+public interface IProducer
+{
+    ValueTask&lt;DeliveryReceipt&gt; PublishAsync(IPublishContext context, CancellationToken ct);
+    ValueTask&lt;DeliveryReceipt&gt; SendAsync(ISendContext context, CancellationToken ct);
+}
+
+public interface IConsumerChannel : IAsyncDisposable
+{
+    event AsyncEvent&lt;DeliveredMessage&gt; OnMessage;
+    ValueTask AcknowledgeAsync(DeliveryTag tag, CancellationToken ct);
+    ValueTask NackAsync(DeliveryTag tag, bool requeue, CancellationToken ct);
+}
+
+public interface ITopologyPlanner
+{
+    ValueTask DeclareEndpointAsync(EndpointSpec spec, CancellationToken ct);
+    ValueTask DeclareDlqAsync(EndpointSpec spec, CancellationToken ct);
+}
+
+public interface ITransportCapabilities
+{
+    bool SupportsPublisherConfirms { get; }
+    bool SupportsDeferredDelivery { get; }
+    bool SupportsPriorities { get; }
+    bool SupportsTransactions { get; }
+    long? MaxMessageSizeBytes { get; }
+}
+</code></pre>
+<p><strong>Capacidades negociadas:</strong> <code>Core</code> consulta <code>ITransportCapabilities</code> antes de aplicar features (ex.: <code>UseRedelivery</code> exige <code>SupportsDeferredDelivery</code>, senão fallback para outbox-scheduled).</p>
+<p><strong>Dependências:</strong> Os adapters dependem do driver nativo (RabbitMQ.Client / nada) e da <code>Abstractions</code>.</p>
+<hr>
+<h3 id="34-outbox--ioutboxstorage--ioutboxdispatcher">3.4 Outbox — <code>IOutboxStorage</code> / <code>IOutboxDispatcher</code></h3>
+<p><strong>Responsabilidade:</strong> persistir mensagens a serem publicadas no mesmo commit transacional do estado de negócio (at-least-once garantido), retomando em crash. O dispatcher, como <code>IHostedService</code>, faz polling concorrente com locking SQL.</p>
+<p><strong>Interfaces:</strong></p>
+<pre><code class="lang-csharp">public interface IOutboxStorage
+{
+    ValueTask EnqueueAsync(OutboxMessage msg, IDbTransaction tx, CancellationToken ct);
+    ValueTask&lt;IReadOnlyList&lt;OutboxMessage&gt;&gt; LeaseAsync(int batchSize, CancellationToken ct);  // SKIP LOCKED
+    ValueTask MarkDispatchedAsync(OutboxMessage msg, CancellationToken ct);
+    ValueTask&lt;int&gt; PurgeAsync(DateTime olderThan, CancellationToken ct);
+}
+
+public interface IOutboxDispatcher : IHostedService
+{
+    TimeSpan PollInterval { get; set; }
+    int BatchSize { get; set; }
+    int MaxConcurrency { get; set; }
+}
+</code></pre>
+<p><strong>Esquema tabela (comum EF Core / Marten):</strong></p>
+<pre><code class="lang-sql">-- cp_outbox_messages
+id                 UUID         PRIMARY KEY
+message_id         UUID         NOT NULL      -- correlation id
+correlation_id     UUID
+endpoint           VARCHAR(256) NOT NULL      -- destino (exchange/queue)
+type               VARCHAR(512) NOT NULL      -- nome do tipo fully qualified
+payload            JSONB / NVARCHAR(MAX) NOT NULL
+headers            JSONB / NVARCHAR(MAX) NOT NULL
+created_at         TIMESTAMPTZ  NOT NULL DEFAULT now()
+dispatched_at      TIMESTAMPTZ  NULL
+dispatch_attempts  INT          NOT NULL DEFAULT 0
+last_error         TEXT         NULL
+state              SMALLINT     NOT NULL DEFAULT 0  -- 0=pending, 1=dispatched, 2=dead
+</code></pre>
+<p><strong>Indexes:</strong> <code>(state, dispatched_at)</code>, <code>(message_id)</code>, <code>(created_at)</code>.</p>
+<p><strong>Dispatcher loop:</strong></p>
+<pre><code>while !stoppingToken.IsCancellationRequested:
+    batch = storage.LeaseAsync(BatchSize)         -- SELECT FOR UPDATE SKIP LOCKED (Postgres)
+                                                   -- WITH(READPAST,UPDLOCK) (SqlServer)
+    parallel.ForEach(batch, MaxConcurrency):
+        try:
+            transport.PublishAsync(msg)
+            storage.MarkDispatchedAsync(msg)      -- span messaging.outbox.dispatch
+        catch ex:
+            storage.IncrementAttemptAsync(msg, ex.Message)
+            if attempts &gt;= maxAttempts: storage.MarkDeadAsync(msg)   -- DLQ manual para Outbox
+    await Task.Delay(PollInterval)
+</code></pre>
+<p><strong>Retention:</strong> job paralelo <code>IHostedService</code> roda diário e executa <code>PurgeAsync(DateTime.UtcNow - retention)</code> (default 7 dias, configurável).</p>
+<p><strong>Concorrência multi-instância:</strong> garantida por <code>SKIP LOCKED</code>/<code>READPAST</code> — múltiplos dispatchers nunca pegam a mesma linha. Inbox no consumer ainda atua como rede de segurança contra eventual duplicação (at-least-once → exactly-once-effect).</p>
+<hr>
+<h3 id="35-inbox--idempotência--iinboxstorage">3.5 Inbox / Idempotência — <code>IInboxStorage</code></h3>
+<p><strong>Responsabilidade:</strong> registrar mensagens já processadas com chave composta para dedup no consumer.</p>
+<pre><code class="lang-csharp">public interface IInboxStorage
+{
+    ValueTask&lt;bool&gt; AlreadyHandledAsync(MessageId id, string endpoint, CancellationToken ct);
+    ValueTask MarkHandledAsync(MessageId id, string endpoint, IDbTransaction tx, CancellationToken ct);
+    ValueTask&lt;int&gt; PurgeAsync(DateTime olderThan, CancellationToken ct);
+}
+</code></pre>
+<p><strong>Esquema:</strong></p>
+<pre><code class="lang-sql">-- cp_inbox_messages
+message_id    UUID          NOT NULL
+endpoint      VARCHAR(256)  NOT NULL
+consumer_id   VARCHAR(128)  NULL        -- opcional, default NULL
+received_at   TIMESTAMPTZ   NOT NULL DEFAULT now()
+processed_at  TIMESTAMPTZ   NULL
+state         SMALLINT      NOT NULL DEFAULT 0  -- 0=received,1=processed
+PRIMARY KEY (message_id, endpoint, consumer_id)
+</code></pre>
+<p><strong>Index adicional:</strong> <code>(received_at)</code>.</p>
+<p><strong>Fluxo no pipeline (UseInbox filter):</strong></p>
+<pre><code>1. ctx.MessageId/Endpoint → storage.AlreadyHandledAsync()
+2. Se já handled: short-circuit (não chama next). Logs info &quot;Inbox hit, skipping&quot;.
+3. Se não: chama next (consumer). Se success → MarkHandledAsync(ctx.MessageId, endpoint) (no mesmo tx se suportado).
+4. Em caso de exception, NÃO marca — deixa o transporte redeliver (at-least-once) ou entra na DLQ pelos filtros acima.
+</code></pre>
+<p><strong>Tolerância a crash:</strong> se o crash antes de <code>MarkHandled</code>, a re-entrega reprocessa o handler. Handlers devem ser idempotentes ao nível de efeito. Inbox elimina duplicação de <em>ações externas observáveis</em> se o handler integra com <code>MarkHandled</code> no mesmo tx de efeito.</p>
+<p><strong>Retention:</strong> igual ao outbox (default 7 dias, configurável).</p>
+<hr>
+<h3 id="36-retry--redelivery">3.6 Retry / Redelivery</h3>
+<p><strong>Responsabilidade:</strong> retentar consumo sob falha transitória; redelivery adia re-entrega sem perder idempotência.</p>
+<p><strong>Filtros:</strong></p>
+<ul>
+<li><code>UseRetry</code> — aplica política exponencial <strong>in-memory</strong> (sem nova round-trip ao broker). Adequado para falhas transitórias.</li>
+<li><code>UseRedelivery</code> — agenda re-entrega via Delayed Exchange (RabbitMQ) ou fila delayed no InMemory. Mantém idempotência via Inbox.</li>
+</ul>
+<p><strong>Política default:</strong></p>
+<pre><code>Retry: 5 tentativas, backoff exponencial 50ms base × 2^n + jitter(20%)
+Redelivery: 3 entregas com delays [10s, 30s, 2min]
+Após esgotar → nack com requeue=false → DLQ
+</code></pre>
+<p><strong>Polly interoperabilidade:</strong> exposto <code>IPolicyAdapter</code> para quem quiser usar <code>Polly.Retry</code> direct (deps opcional, não referenciada por default).</p>
+<p><strong>Categorias de erro (ver §9.1):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Comportamento</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Transient (timeout broker, deadlock SQL)</td>
+<td>RetryPolicty applies</td>
+</tr>
+<tr>
+<td>Poison (desserialização, esquema inválido)</td>
+<td>Não retentar → DLQ direto</td>
+</tr>
+<tr>
+<td>Business (<code>DomainException</code>)</td>
+<td>Não retentar → DLQ (configurável: suprimir)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 id="37-dlq--poison">3.7 DLQ / Poison</h3>
+<p><strong>Responsabilidade:</strong> rotear mensagens venenosas para fila/queue específica para diagnóstico e reprocessamento manual (via CLI <code>outbox replay</code> ou via transporte).</p>
+<p><strong>RabbitMQ (convenção):</strong></p>
+<ul>
+<li>Cada queue declarada ganha <code>x-dead-letter-exchange = {queue}.dlx</code>.</li>
+<li><code>ITopologyPlanner</code> declara exch DLX tipo <code>direct</code> + queue <code>{queue}_error</code>.</li>
+<li>Após <code>maxAttempts</code> no filtro <code>UseRetry</code> → <code>nack(requeue=false)</code> → broker roteia por <code>x-death</code>.</li>
+<li>Mensagem em <code>{queue}_error</code> com header <code>x-death</code> contendo histório.</li>
+</ul>
+<p><strong>InMemory:</strong></p>
+<ul>
+<li>Fila virtual por endpoint: <code>{endpoint}_error</code>.</li>
+<li><code>IOutboxStorage</code> em caso de <code>MarkDead</code> oferece queue paralela para inspeção.</li>
+</ul>
+<p><strong>Política de poison (não retentar):</strong></p>
+<ul>
+<li>Desserialização falha → <code>PoisonException</code> → bypass filtro Retry → DLQ.</li>
+<li><code>IInboxStorage</code> não marcado (permite reprocessar após fix).</li>
+</ul>
+<hr>
+<h3 id="38-opentelemetry">3.8 OpenTelemetry</h3>
+<p><strong>Responsabilidade:</strong> instrumentação native com semconv OTel mensageria (stable semconv). Sem patch manual por parte do adotante.</p>
+<p><strong>ActivitySources:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Propósito</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CorePulse.Messaging</code></td>
+<td>Spans lifecycle de mensagens</td>
+</tr>
+<tr>
+<td><code>CorePulse.Outbox</code></td>
+<td>Spans de dispatcher/lease/mark</td>
+</tr>
+<tr>
+<td><code>CorePulse.Inbox</code></td>
+<td>Spans de dedup (verbose opt-in)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Spans (semconv mensageria):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Span name</th>
+<th>Attributes (sample)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{dest_kind} create</code></td>
+<td><code>messaging.system</code>, <code>messaging.destination.name</code>, <code>messaging.operation.type=create</code></td>
+</tr>
+<tr>
+<td><code>{dest_kind} publish</code></td>
+<td>+ <code>messaging.message.id</code>, <code>messaging.message.size</code>, <code>messaging.destination.kind</code></td>
+</tr>
+<tr>
+<td><code>{dest_kind} send</code></td>
+<td>(idem, command)</td>
+</tr>
+<tr>
+<td><code>{dest_kind} receive</code></td>
+<td>+ <code>messaging.destination.partition.id</code></td>
+</tr>
+<tr>
+<td><code>{dest_kind} process</code></td>
+<td>+ <code>messaging.consumer.name</code>, error if any</td>
+</tr>
+<tr>
+<td><code>{dest_kind} settle</code></td>
+<td>+ <code>messaging.settlement.kind=ack\|nack</code></td>
+</tr>
+<tr>
+<td><code>outbox enqueue</code></td>
+<td><code>cp.outbox.id</code>, <code>cp.outbox.endpoint</code></td>
+</tr>
+<tr>
+<td><code>outbox lease</code></td>
+<td><code>cp.outbox.batch_size</code>, <code>cp.outbox.attempt</code></td>
+</tr>
+<tr>
+<td><code>outbox dispatch</code></td>
+<td>trace context propagation via headers</td>
+</tr>
+<tr>
+<td><code>outbox purge</code></td>
+<td><code>cp.outbox.purged_rows</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Métricas (<code>System.Diagnostics.Meters</code>):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Metrica</th>
+<th>Tipo</th>
+<th>Unit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>messaging.duration</code></td>
+<td>Histogram</td>
+<td>ms</td>
+</tr>
+<tr>
+<td><code>messaging.produced.count</code></td>
+<td>Counter</td>
+<td>msg</td>
+</tr>
+<tr>
+<td><code>messaging.consumed.count</code></td>
+<td>Counter</td>
+<td>msg</td>
+</tr>
+<tr>
+<td><code>messaging.dlq.count</code></td>
+<td>Counter</td>
+<td>msg</td>
+</tr>
+<tr>
+<td><code>messaging.inflight.count</code></td>
+<td>UpDownCounter</td>
+<td>msg</td>
+</tr>
+<tr>
+<td><code>cp.outbox.backlog</code></td>
+<td>UpDownCounter</td>
+<td>msg</td>
+</tr>
+<tr>
+<td><code>cp.outbox.dispatch.duration</code></td>
+<td>Histogram</td>
+<td>ms</td>
+</tr>
+<tr>
+<td><code>cp.retry.attempts</code></td>
+<td>Counter</td>
+<td>n</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Propagação:</strong> W3C <code>traceparent</code> + <code>baggage</code> injetados em <code>Headers</code> (<code>traceparent</code>, <code>tracestate</code>, <code>baggage</code>) no <code>IPublishContext.DefaultHeaders</code>. Adapter extrai corretamente.</p>
+<p><strong>Ponto de extensão:</strong></p>
+<pre><code class="lang-csharp">public interface IMessageEnricher
+{
+    void Enrich(Activity span, IContextBase context);  // adicionar attrs específicos do tenant/ambiente
+}
+</code></pre>
+<p>Default enricher adiciona <code>tenant.id</code> (se <code>Headers[&quot;x-tenant&quot;]</code> presente) e <code>messaging.correlation.id</code>.</p>
+<p><strong>Configuração adotante:</strong></p>
+<pre><code class="lang-csharp">builder.Services.AddCorePulseTelemetry(o =&gt; {
+    o.AddOtlpExporter();                // OTLP ao Jaeger/Tempo/Collector
+    o.AddPrometheusExporter(scrapePath: &quot;/metrics&quot;);
+});
+</code></pre>
+<p>Adicionar CorePulse NÃO remove nada de OTel SDK já presente — same <code>TracerProvider</code> extendido.</p>
+<hr>
+<h3 id="39-configuration--imessagebusbuilder-fluente">3.9 Configuration — <code>IMessageBusBuilder</code> (fluente)</h3>
+<p><strong>Responsabilidade:</strong> ponto único de configuração, binding <code>IOptions&lt;CorePulseOptions&gt;</code> + extensões por adapter.</p>
+<pre><code class="lang-csharp">public interface IMessageBusBuilder
+{
+    IMessageBusBuilder UseRabbitMQ(Action&lt;RabbitMqOptions&gt; cfg);
+    IMessageBusBuilder UseInMemory(Action&lt;InMemoryOptions&gt; cfg);
+    IMessageBusBuilder AddOutbox&lt;TStorage&gt;(Action&lt;OutboxOptions&gt; cfg) where TStorage : IOutboxStorage;
+    IMessageBusBuilder AddInbox&lt;TStorage&gt;(Action&lt;InboxOptions&gt; cfg)  where TStorage : IInboxStorage;
+    IMessageBusBuilder AddConsumer&lt;TConsumer&gt;() where TConsumer : class, IConsumer;
+    IMessageBusBuilder AddConsumer(Type consumerType);
+    IMessageBusBuilder AddRequestClient&lt;TRequest&gt;(Action&lt;RequestClientOptions&gt; cfg = null);
+    IMessageBusBuilder ConfigurePipeline(Action&lt;IPipelineConfigurator&gt; cfg);
+}
+</code></pre>
+<p>Extension methods no <code>Microsoft.Extensions.Hosting</code>:</p>
+<pre><code class="lang-csharp">public static IServiceCollection AddCorePulse(this IServiceCollection s, Action&lt;IMessageBusBuilder&gt; cfg);
+</code></pre>
+<p><strong>Bindings via IOptions:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Options</th>
+<th>Validado</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CorePulseOptions</code></td>
+<td>Validate(...)</td>
+<td><code>CorePulse</code> section</td>
+</tr>
+<tr>
+<td><code>RabbitMqOptions</code></td>
+<td>Validate conexões, topologia</td>
+<td><code>CorePulse:RabbitMQ</code></td>
+</tr>
+<tr>
+<td><code>InMemoryOptions</code></td>
+<td>Validate delay ranges</td>
+<td><code>CorePulse:InMemory</code></td>
+</tr>
+<tr>
+<td><code>OutboxOptions</code></td>
+<td>retention≥1min, batch≥1</td>
+<td><code>CorePulse:Outbox</code></td>
+</tr>
+<tr>
+<td><code>InboxOptions</code></td>
+<td>idem</td>
+<td><code>CorePulse:Inbox</code></td>
+</tr>
+<tr>
+<td><code>TelemetryOptions</code></td>
+<td>bridge to OTel SDK</td>
+<td><code>CorePulse:Telemetry</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h3 id="310-corepulsehost--ihostedservice">3.10 <code>CorePulseHost</code> — <code>IHostedService</code></h3>
+<p><strong>Responsabilidade:</strong> orquestrar ciclo de vida: transport <code>StartAsync</code>, consumers registration, <code>OutboxDispatcher</code> start, gracioso shutdown.</p>
+<pre><code>StartAsync:
+  1. ITopologyPlanner.DeclareEndpointAsync( todos endpoints conhecidos )
+  2. ITransport.StartAsync()
+  3. Para cada registered consumer, CreateConsumerAsync() → OnMessage += MessageDispatcher
+  4. OutboxDispatcher.StartAsync()
+  5. activitySource.NotifyStart
+
+StopAsync( IHostApplicationLifetime.ApplicationStopping ):
+  1. Para aceitar novos OnMessage → ChannelCompleter
+  2. Aguarda inflight (timeout configurable: 30s default) → GracefulDrain
+  3. OutboxDispatcher.StopAsync() → finalizar batch em curso
+  4. Transport.StopAsync()
+  5. Spans flush
+</code></pre>
+<p><strong>Gracioso drain:</strong> fila interna por consumer tem <code>Channel.Complete()</code> que aguarda mensagens em processamento; após timeout, mannack com <code>requeue=true</code> para o broker devolver à fila (at-least-once recuperado em restart).</p>
+<hr>
+<h2 id="4-componentes-transport">4. Componentes Transport</h2>
+<h3 id="41-corepulsetransportsrabbitmq">4.1 <code>CorePulse.Transports.RabbitMQ</code></h3>
+<p><strong>Binding:</strong> <code>RabbitMQ.Client</code> 7.x.</p>
+<p><strong>Topology por convenção:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Mensagem</th>
+<th>Exchange</th>
+<th>Routing key</th>
+<th>Queue</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IEvent</code> (Publish)</td>
+<td><code>{type-short-name}</code> (topic)</td>
+<td><code>#</code> / namespaces como <code>orders.created</code></td>
+<td>1 queue por consumer, bound com <code>#</code></td>
+</tr>
+<tr>
+<td><code>ICommand</code> (Send)</td>
+<td><code>{type-short-name}</code> (direct)</td>
+<td><code>{correlation-or-default}</code></td>
+<td><code>{type-short-name}.queue</code> (1 instância)</td>
+</tr>
+<tr>
+<td><code>IRequest</code> (req/reply)</td>
+<td>como command + reply-to ephemeral <code>amq.rabbitmq.reply-to</code></td>
+<td>—</td>
+<td>ephemeral queue</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Publisher confirms:</strong> habilitado por default (<code>PublisherConfirmation = true</code>). <code>IProducer.PublishAsync</code> aguarda <code>BasicAcks</code> (timeout default 5s). Em timeout → tratado como <code>TransientException</code> → filtro Retry.</p>
+<p><strong>Mandatory publishes:</strong> <code>Mandatory=true</code> + <code>BasicReturn</code> handler → exception <code>NoRouteException</code> (sinaliza config errada).</p>
+<p><strong>Consumer:</strong></p>
+<ul>
+<li><code>ConsumerPool</code> com <code>MaxConcurrentConsumers</code> configurável (default = <code>Environment.ProcessorCount * 2</code>).</li>
+<li><code>PrefetchCount</code> default 64 (configurável).</li>
+<li><code>BasicAck</code> após handler success e inbox gravado.</li>
+<li><code>BasicNack(requeue=false)</code> em poison → DLX roteia para <code>{queue}_error</code>.</li>
+<li><code>BasicNack(requeue=true)</code> em transient + retry interno já esgotado reservado para integrações externas (Polly).</li>
+</ul>
+<p><strong>DLX/DLQ por convenção:</strong> cada queue declarada com <code>x-dead-letter-exchange = &quot;{queue}.dlx&quot;</code>. <code>ITopologyPlanner.DeclareDlqAsync</code> cria <code>direct</code> exchange <code>{queue}.dlx</code> + queue <code>{queue}_error</code>, bind por routing key <code>&quot;{queue}&quot;</code>.</p>
+<p><strong>Reconexão:</strong> <code>ConnectionFactory</code> <code>AutomaticRecoveryEnabled=true</code>, com topologia recovery habilitado. Em desconexão对学生, log + break circuit (filtroCB) e backoff exponencial no reconectar do channel.</p>
+<p><strong>Propagação w3c:</strong> headers <code>traceparent</code>, <code>tracestate</code>, <code>baggage</code> extraídos no <code>DeliveredMessage</code> → <code>IConsumeContext.Headers</code>.</p>
+<p><strong>Tarefas do <code>ITopologyPlanner</code> (declare-idempotente):</strong></p>
+<ul>
+<li><code>ExchangeDeclarePassive</code> antes de <code>Declare</code> para detectar divergência.</li>
+<li>Detecção de mismatch type (ex.: tentar declarar <code>fanout</code> em exchange existente como <code>topic</code>) gera <code>TopologyConflictException</code> communicate fix ao operador.</li>
+</ul>
+<h3 id="42-corepulsetransportsinmemory">4.2 <code>CorePulse.Transports.InMemory</code></h3>
+<p><strong>Canais por destinação:</strong></p>
+<ul>
+<li><code>ConcurrentDictionary&lt;string, Channel&lt;DeliveredMessage&gt;&gt;</code>.</li>
+<li>Ordering preservada dentro do endpoint (single-writer por channel).</li>
+<li>Concorrência consumidor tem limite por <code>PrefetchCount</code> (simulado).</li>
+</ul>
+<p><strong><code>ITestClock</code> (Clock virtual injetável):</strong></p>
+<ul>
+<li><code>ITestClock.AdvanceTo(DateTime)</code> / <code>Advance(TimeSpan)</code>.</li>
+<li>Scheduler + scheduled redelivery ficam travados até <code>Advance()</code> → testes determinísticos de retry/timeout.</li>
+</ul>
+<p><strong>Latência programável:</strong> <code>InMemoryOptions.Latency = TimeSpan.FromMilliseconds(50)</code> (default 0). Para testes de timeout.</p>
+<p><strong>Faults forçados (para BDD):</strong></p>
+<pre><code class="lang-csharp">var harness = new TestHarness()
+    .WithFault&lt;FaultTransientThrower&gt;(typeof(PaymentAuthorizedEvent), times: 2);
+harness.Bus.Publish(new PaymentAuthorizedEvent{...});
+await harness.Assert.Consumed&lt;PaymentAuthorizedEvent&gt;(within: TimeSpan.FromSeconds(1));
+await harness.Assert.Retry(times: 2);
+await harness.Assert.NotInDlq&lt;PaymentAuthorizedEvent&gt;();
+</code></pre>
+<p>Tests determinísticos: nenhum <code>Task.Delay</code> externo; o clock controla tudo.</p>
+<hr>
+<h2 id="5-componentes-storage">5. Componentes Storage</h2>
+<h3 id="51-corepulsestorageefcore">5.1 <code>CorePulse.Storage.EFCore</code></h3>
+<p><strong>Providers suportados:</strong> <code>Microsoft.EntityFrameworkCore.SqlServer</code> 8.x/10.x, <code>Npgsql.EntityFrameworkCore.PostgreSQL</code> 8.x/10.x.</p>
+<p><strong>DbContext:</strong></p>
+<pre><code class="lang-csharp">public class CorePulseDbContext : DbContext
+{
+    public DbSet&lt;OutboxMessage&gt; OutboxMessages =&gt; Set&lt;OutboxMessage&gt;();
+    public DbSet&lt;InboxMessage&gt;  InboxMessages  =&gt; Set&lt;InboxMessage&gt;();
+    protected override void OnModelCreating(ModelBuilder mb) {
+        mb.ApplyCorePulseOutbox();
+        mb.ApplyCorePulseInbox();
+    }
+}
+</code></pre>
+<p><strong>Migrations:</strong> separadas por provider (<code>Migrations/SqlServer</code>, <code>Migrations/Postgres</code>) — não unificadas por comprometer sintaxe.</p>
+<p><strong>Dispatcher locking strategy:</strong></p>
+<pre><code class="lang-sql">-- PostgreSQL (SKIP LOCKED)
+SELECT * FROM cp_outbox_messages
+WHERE state = 0 AND dispatched_at IS NULL
+ORDER BY created_at
+LIMIT $batch
+FOR UPDATE SKIP LOCKED;
+
+-- SQL Server (READPAST + UPDLOCK)
+SELECT TOP ($batch) * FROM cp_outbox_messages WITH (UPDLOCK, READPAST)
+WHERE state = 0 AND dispatched_at IS NULL
+ORDER BY created_at;
+</code></pre>
+<p><strong>Outbox + Inbox no mesmo DbContext:</strong> a integração com o usuário é &quot;escreva sua transação normally + <code>dbContext.AddRange(msg)</code>&quot;. Registro da mensagem no outbox faz parte da mesma transação do EF Core.</p>
+<p><strong>Indexes:</strong> como em §3.4/§3.5 já listado.</p>
+<p><strong>Retry counters:</strong> <code>dispatch_attempts</code> incrementado a cada loop. Estado <code>2=dead</code> após <code>max_attempts</code> → mensagem fica imutável para inspeção/replay.</p>
+<h3 id="52-corepulsestoragemarten">5.2 <code>CorePulse.Storage.Marten</code></h3>
+<p><strong>Schema:</strong> <code>cp.*</code> (schema Postgres dedicado).</p>
+<p><strong>Tabela equivalente — Marten</strong> trata <code>OutboxMessage</code> e <code>InboxMessage</code> como documentos JSONB. Em produção, preferimos tabela relacional custom炙ada via <code>MultiTenancyWith catalogsSchema</code> quando performance crítica; doc table storage como fallback flexível.</p>
+<p><strong>Transactional guarantee:</strong> Marten sessions (DocumentSession) usam a mesma DbTransaction do NpgsqlConnection. <code>SaveChangesAsync()</code> faz o commit atômico do estado de negócio + enqueue outbox.</p>
+<p><strong>Saga store futuro (v1.2):</strong> mesma infra de outbox/inbox é base para Saga state — Aria já reserva tipos <code>ISagaState</code> em <code>Abstractions</code> para evitar breaking change.</p>
+<hr>
+<h2 id="6-diagramas-de-sequência-ascii">6. Diagramas de Sequência (ASCII)</h2>
+<h3 id="61-publish-com-outbox-transactional">6.1 Publish com Outbox (transactional)</h3>
+<pre><code>App Code            DbContext         IOutboxStorage      OutboxDispatcher     Transport         Consumer   Inbox     Handler
+   │                    │                    │                    │                  │                │         │          │
+   │ begin tx           │                    │                    │                  │                │         │          │
+   │───────────────────►│                    │                    │                  │                │         │          │
+   │ BusinessUpdate()   │                    │                    │                  │                │         │          │
+   │───────────────────►│                    │                    │                  │                │         │          │
+   │ Publish(evt,outbox)│                    │                    │                  │                │         │          │
+   │──┐                 │                    │                    │                  │                │         │          │
+   │  │ UseOutbox filter│                    │                    │                  │                │         │          │
+   │  │► EnqueueAsync(msg,tx)│              │                    │                  │                │         │          │
+   │  │────────────────────────────────────►│                    │                  │                │         │          │
+   │  │◄─────────────────────────────────── │ ok                  │                  │                │         │          │
+   │◄─┘                                       │                    │                  │                │         │          │
+   │ commit tx          │                    │                    │                  │                │         │          │
+   │───────────────────►│ (commit persiste estado + cp_outbox...)  │                  │                │         │          │
+   │                    │                    │                    │                  │                │         │          │
+   │ return (assíncrono)│                    │                    │                  │                │         │          │
+   │                    │                    │                    │                  │                │         │          │
+   │                    │                    │      poll loop     │                  │                │         │          │
+   │                    │                    │◄───────────────────│                  │                │         │          │
+   │                    │                    │ LeaseAsync(batch)  │                  │                │         │          │
+   │                    │                    │ (SKIP LOCKED)      │                  │                │         │          │
+   │                    │                    │───────────────────►│ (rows marcadas leased)            │         │          │
+   │                    │                    │◄───────────────────│                  │                │         │          │
+   │                    │                    │                    │ PublishAsync(msg)│                │         │          │
+   │                    │                    │                    │─────────────────►│                │         │          │
+   │                    │                    │                    │◄───── ack broker │                │         │          │
+   │                    │                    │                    │ MarkDispatchedAsync            │         │          │
+   │                    │                    │◄───────────────────│                  │                │         │          │
+   │                    │                    │                    │                  │ deliver (OnMessage)      │          │
+   │                    │                    │                    │                  │──────────────►│         │          │
+   │                    │                    │                    │                  │               │ UseInbox │          │
+   │                    │                    │                    │                  │               │────────►│          │
+   │                    │                    │                    │                  │               │ ok      │          │
+   │                    │                    │                    │                  │               │ handler.Consume(ctx)│
+   │                    │                    │                    │                  │               │────────────────────►│
+   │                    │                    │                    │                  │               │◄───────────────────│
+   │                    │                    │                    │                  │               │ MarkHandledAsync     │
+   │                    │                    │                    │                  │               │────►│              │
+   │                    │                    │                    │                  │ ack           │      │              │
+   │                    │                    │                    │                  │◄──────────────│      │              │
+</code></pre>
+<h3 id="62-consume-com-retry--dlq">6.2 Consume com Retry + DLQ</h3>
+<pre><code>Transport.OnMessage → Dispatcher → [Telemetry] → [Inbox] → [RetryLoop]
+                                                                    │
+                                                              Consumer.Consume
+                                                                    │
+                                                            ┌─── ok ? ───┐
+                                                            │             │
+                                                          ok            throw
+                                                            │             │
+                                                       ack return      captured
+                                                                            │
+                                                                   RetryPolicty.Apply
+                                                                            │
+                                                                       sleep (jitter)
+                                                                            │
+                                                                  next.Send(retry N)
+                                                                            │
+                                                                      attempts &gt;= max
+                                                                            │
+                                                                   nack(requeue=false)
+                                                                            │
+                                                                   broker → DLX
+                                                                            │
+                                                                        {queue}_error
+                                                                            │
+                                                                  (logs DLQ metrics++)
+
+PoisonException (deserialize/invalid) ─► bypass Retry ─► nack(requeue=false) → DLQ
+</code></pre>
+<h3 id="63-requestreply">6.3 Request/Reply</h3>
+<pre><code>Requester                          RequestClient&lt;T&gt;           Transport          Replier (consumer)
+   │                                    │                          │                     │
+   │ CreateRequestClient&lt;T&gt;()           │                          │                     │
+   │───────────────────────────────────►│                          │                     │
+   │                                    │ build reply-to ephemeral │                     │
+   │ request.Send(payload)              │                          │                     │
+   │───────────────────────────────────►│ correlationId = Guid.New ─►                     │
+   │                                    │ headers: reply-to        │                     │
+   │                                    │─────────────────────────►│ PublishAsync        │
+   │                                    │                          │────────────────────►│
+   │                                    │ register TaskCompletionSource                   │
+   │                                    │   (keyed by CorrelationId)│                     │
+   │ await reply                         │                          │                     │
+   │                                    │                          │   reply correlation │
+   │                                    │                          │◄─────────────────── │
+   │                                    │◄─────────────────────────│  reply msg          │
+   │                                    │ complete TCS             │                     │
+   │◄───────────────────────────────────│                          │                     │
+   │ await result   │
+</code></pre>
+<p>Timeout default 30s → <code>RequestTimeoutException</code>; configurável em <code>RequestClientOptions.Timeout</code>.</p>
+<h3 id="64-otel-trace-completo-producer--consumer">6.4 OTel trace completo (producer → consumer)</h3>
+<pre><code>[Producer service]                                                  [Consumer service]
+Activity: CorePulse.Messaging / publish create ─┐
+  attrs: messaging.system=rabbitmq             │ traceparent: 00-&lt;traceId&gt;-&lt;spanId&gt;-01
+  messaging.operation.type=publish              │
+  messaging.destination.name=order-created      │
+  messaging.message.id=...                      │
+  messaging.message.size=120                   │
+                                                │ publish (with traceparent header)
+                                                ▼
+                                  ┌──── broker / queue ────┐
+                                  └────────────────────────┘
+                                                │
+                                                │ receive
+                                                ▼
+Activity: CorePulse.Messaging / receive ───────┐
+  attrs: messaging.operation.type=receive      │
+  propagated traceId from header               │
+                                                │
+Activity: CorePulse.Messaging / process         │
+  attrs: messaging.consumer.name=OrderConsumer │
+  messaging.destination.name=order-created     │
+  SpanLinks: [publish]                         │ ← link para span de publicação
+                                                │
+Activity: CorePulse.Messaging / settle          │
+  attrs: messaging.settlement.kind=ack          │
+                                                │
+Linked: outbox enqueue + outbox dispatch        │
+  (se outbox habilitado)                        │
+Spans mostrados no Jaeger como uma árvore distribuída com mesmo traceId.
+</code></pre>
+<hr>
+<h2 id="7-architecture-decision-records-adrs">7. Architecture Decision Records (ADRs)</h2>
+<h3 id="adr-001--transport-agnostic-via-spi-portsadapters">ADR-001 — Transport-agnostic via SPI ports/adapters</h3>
+<p><strong>Context:</strong> CorePulse precisa suportar RabbitMQ, InMemory, Kafka (v1.1) e Azure Service Bus (v1.1) sem alterar código de aplicação. MassTransit faz isso via topologia de transport concepts, elegantes mas acoplados à ênfase de mensageria AMQP.</p>
+<p><strong>Decision:</strong> Definir ports (<code>ITransport</code>, <code>IProducer</code>, <code>IConsumerChannel</code>, <code>ITopologyPlanner</code>, <code>ITransportCapabilities</code>) em <code>Abstractions</code>, com adapters separados em projetos distintos. <code>Core</code> nunca referencia adapter concreto; binding feito via DI + <code>IMessageBusBuilder</code>.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Kafka/ASB adicionáveis sem mudanças no Core.</li>
+<li>(+) Apps trocam transporte via config (sem recompilar handlers).</li>
+<li>(+) Testes com <code>InMemory</code> determinístico.</li>
+<li>(−) Features especificas do broker (ex.: Kafka transactions) precisam de abstração negociada via <code>ITransportCapabilities</code> ou extensão.</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>Abordagem &quot;transport concepts&quot; estilo MassTransit — poderosa mas complexa e acoplada a AMQP.</li>
+<li>Abstrações muito finas (<code>IBus.Publish&lt;T&gt;()</code> only) — gera leaks de features por adapter.</li>
+</ul>
+<hr>
+<h3 id="adr-002--pipeline-de-middleware-com-ifiltert-vs-interceptorsbehaviors">ADR-002 — Pipeline de middleware com <code>IFilter&lt;T&gt;</code> (vs interceptors/behaviors)</h3>
+<p><strong>Context:</strong> Cross-cutting (retry, outbox, telemetry, circuit breaker, redelivery, inbox) precisa ser composto, ordenável, testável.</p>
+<p><strong>Decision:</strong> Pipeline unificado baseado em <code>IFilter&lt;TContext&gt;</code> com <code>next</code> explícito (decorator-like). Registro e ordem no <code>IPipelineConfigurator</code>.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Ordem explícita, verificável no log.</li>
+<li>(+) Composição AOT-friendly (sem reflexão de decorator assembly).</li>
+<li>(+) Reusável para publish/consume/send.</li>
+<li>(−) Verbosidade VR para casos simples — mitigada com defaults.</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>Interceptors MediatR pipeline (<code>IPipelineBehavior&lt;T,R&gt;</code>) — reflexão na resolução; ordem implícita.</li>
+<li>Pipeline baseado em eventos (<code>PrePublish</code>, <code>PostPublish</code>) — dificulta fluxo com retries.</li>
+</ul>
+<hr>
+<h3 id="adr-003--outbox-via-polling-skip-locked-vs-cdc-vs-triggers">ADR-003 — Outbox via polling <code>SKIP LOCKED</code> (vs CDC, vs triggers)</h3>
+<p><strong>Context:</strong> At-least-once publishing com consistência transacional. Não queremos infra extra no MVP (Kafka Connect, Debezium).</p>
+<p><strong>Decision:</strong> <code>IOutboxStorage</code> com dispatcher <code>IHostedService</code> fazendo <code>SELECT ... FOR UPDATE SKIP LOCKED</code> (Postgres) / <code>WITH (UPDLOCK, READPAST)</code> (SqlServer) em batch. CDC reservado para v2.0.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Zero infra extra; só DB e app.</li>
+<li>(+) Suficiente para throughput moderado (até ~1k msg/s por instância).</li>
+<li>(+) Múltiplas instâncias seguras sem lock central.</li>
+<li>(−) Latência de publish fica limitada ao polling interval (default 250ms, ajustável).</li>
+<li>(−) Polling gera carga contínua; mitigado com polling adaptativo.</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>CDC via Debezium/SqlServer CDC — robusto, mas infra pesada para MVP.</li>
+<li>DB triggers publicando — alto acoplamento broker/DB; frágil em restore.</li>
+</ul>
+<hr>
+<h3 id="adr-004--inboxidempotência-por-composite-key-messageid-endpoint-consumerid">ADR-004 — Inbox/Idempotência por Composite Key <code>(MessageId, Endpoint[, ConsumerId])</code></h3>
+<p><strong>Context:</strong> Mesma <code>MessageId</code> pode ser desejada por múltiplos consumers (pub/sub). Idempotência só no <code>MessageId</code> global quebra pub/sub.</p>
+<p><strong>Decision:</strong> Chave composta <code>(MessageId, Endpoint)</code>. <code>ConsumerId</code> opcional para casos onde mais de um consumer do mesmo tipo coexistem na mesma fila com semântica distinta.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Pub/sub correto; cada consumer idempotente independentemente.</li>
+<li>(+) Tolerante a re-roteamento entre endpoints.</li>
+<li>(−) Mais espaço de storage (uma linha por MessageId×Endpoint).</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>Idempotência só no <code>MessageId</code> — quebra pub/sub (1 consumer bloqueia outro).</li>
+<li>Idempotência no nível do handler manual — ad-hoc, sem observabilidade.</li>
+</ul>
+<hr>
+<h3 id="adr-005--opentelemetry-semconv-nativo-desde-a-linha-1">ADR-005 — OpenTelemetry semconv nativo desde a linha 1</h3>
+<p><strong>Context:</strong> Times instrumentam mensageria manualmente, gerando dados inconsistentes em Jaeger/Tempo.</p>
+<p><strong>Decision:</strong> Instrumentação nativa em <code>Core</code> / <code>Observability.Telemetry</code>, seguindo <strong>stable semconv mensageria</strong> OTel. Nenhum adaptador de OpenTelemetry SDK é dependência obrigatória do app — opt-in via <code>AddCorePulseTelemetry()</code>.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Adotantes não instrumentam; out-of-the-box observável.</li>
+<li>(+) Compatível com Prometheus/Grafana/Jaeger/Tempo comum.</li>
+<li>(−) Semconv ainda evolui; camada <code>IMessageEnricher</code> adicionada para versionar.</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>Tag custom por time → caos de naming.</li>
+<li>OpenTelemetry sem OCR — força consumo de SDK pesado sempre.</li>
+</ul>
+<hr>
+<h3 id="adr-006--tfms-net100--net80-lts-abstrações-em-netstandard20">ADR-006 — TFMs: net10.0 + net8.0 LTS; abstrações em netstandard2.0</h3>
+<p><strong>Context:</strong> Adotantes corporativos ainda em .NET 8 LTS; elegemo .NET 10 para diferenciação/performance. Libs legadas em netstandard2.0.</p>
+<p><strong>Decision:</strong></p>
+<ul>
+<li><code>Abstractions</code>: <code>netstandard2.0</code> (compatibilidade máxima).</li>
+<li>Implementações (<code>Core</code>, <code>Transports.*</code>, <code>Storage.*</code>, <code>Observability.*</code>): <code>net10.0; net8.0</code>.</li>
+<li>CLI / Dashboard / Testing: <code>net10.0</code> (DX modern).</li>
+</ul>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Adotantes .NET 8 LTS podem usar sem atualizar.</li>
+<li>(+) Abstrações consumíveis por libs em netstandard2.0/.NET Framework.</li>
+<li>(−) Esforço de multi-target nos source generators.</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>Somente <code>net10.0</code> — exige adotantes migrarem agora.</li>
+<li><code>netstandard2.1</code> para Abstractions — exclui .NET Framework.</li>
+</ul>
+<hr>
+<h3 id="adr-007--apache-20--cla--dco">ADR-007 — Apache 2.0 + CLA + DCO</h3>
+<p><strong>Context:</strong> MassTransit virou comercial; fintechs temem forks restritivos.</p>
+<p><strong>Decision:</strong> Apache 2.0 (com proteção de patentes), CLA corporativo para contribuições significantes, DCO (<code>Signed-off-by</code>) em todos commits.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Adocação corporativa segura.</li>
+<li>(+) Compatibilidade voraz com eventuais deps Apache 2.0.</li>
+<li>(−) Sobrecarga de revision de CLAs — mitigado com CLA Assistant.</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>MIT — sem proteção de patentes.</li>
+<li>LGPL — restrições de linking.</li>
+</ul>
+<hr>
+<h3 id="adr-008--blazor-server-embarcado-para-dashboard-vs-spa-vs-avalonia">ADR-008 — Blazor Server embarcado para dashboard (vs SPA, vs Avalonia)</h3>
+<p><strong>Context:</strong> Dashboard deve ser runtime observability, fácil de embedar no host ASP.NET Core existente, sem build JS separado.</p>
+<p><strong>Decision:</strong> Componente RCL <code>CorePulse.Dashboard</code> Blazor Server com extension <code>MapCorePulseDashboard(&quot;/corepulse&quot;)</code>. Sem node, sem http separado.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Deploy único; reusar auth do host.</li>
+<li>(+) Sem bundler JS pipeline.</li>
+<li>(−) Real-time limited por SignalR stream; OK para escala de ops internas.</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>SPA React/Angular — infra extra; CORS; build JS.</li>
+<li>Avalonia nativa — ótimo para rich client desktop, mas perde alvo web-ops.</li>
+</ul>
+<hr>
+<h3 id="adr-009--reqnroll--testcontainers-como-cidadão-oficial-de-testes-bdd-first">ADR-009 — Reqnroll + Testcontainers como cidadão oficial de testes (BDD-first)</h3>
+<p><strong>Context:</strong> Comportamentos críticos (retry, DLQ, outbox, inbox) sofrem regressões frequentes; unit_tests cobrem estrutura mas não comportamento cross-adapter.</p>
+<p><strong>Decision:</strong> <code>tests/CorePulse.Specs</code> com Reqnroll (Gherkin) + Testcontainers (RabbitMQ, Postgres, SqlServer). Specs são source-of-truth de comportamento e documentação viva.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Specs servem de doc e regressão para migrantes.</li>
+<li>(+) Bugs de produção capturados cedo como novas features.</li>
+<li>(−) Pipeline mais lento (containers).</li>
+</ul>
+<p><strong>Alternativas:</strong></p>
+<ul>
+<li>Apenas xUnit — perde Gherkin legible para ops/qa.</li>
+<li>SpecFlow (decessor) — Reqnroll é o fork vivo OSS.</li>
+</ul>
+<hr>
+<h3 id="adr-010--source-generators-opcional-para-aot-friendliness-futuro">ADR-010 — Source generators opcional para AOT-friendliness (futuro)</h3>
+<p><strong>Context:</strong> <code>PublishAot</code> do .NET 10 não tolera reflexão em código hot. CLI/Dashboard não são AOT-relevantes, mas libs consumers podem publicar AOT.</p>
+<p><strong>Decision:</strong> Source generator opcional (<code>CorePulse.SourceGenerator</code>, futuro pós-MVP) que gera metadados de tipo e <code>IConsumer&lt;T&gt;</code> registration sem reflexão. Mantido opt-in para evitar complexidade no MVP.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Compatível com AOT quando pronto.</li>
+<li>(+) Reduce startup time via eliminação de reflexão.</li>
+<li>(−) Aumenta surpresa do adotante (&quot;cadê minha reflexão?&quot;).</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>Reflection-only → incompatível com AOT (NFR-16 broken).</li>
+<li>ILTrimming manual — frágil.</li>
+</ul>
+<hr>
+<h3 id="adr-011--di-first-configuration-via-imessagebusbuilder-fluente">ADR-011 — DI-first configuration via <code>IMessageBusBuilder</code> fluente</h3>
+<p><strong>Context:</strong> Configuração de mensageria costuma ser mágica (topology auto, reflection para find consumers). Adotantes expressam host_configuração.</p>
+<p><strong>Decision:</strong> <code>IServiceCollection.AddCorePulse(b =&gt; b.UseRabbitMQ(...).AddOutbox(...).AddConsumer&lt;T&gt;())</code> is entrance. Bindings via <code>IOptions&lt;T&gt;</code>, validadas em startup.</p>
+<p><strong>Consequences:</strong></p>
+<ul>
+<li>(+) Configuração explícita em código, version-able, testável.</li>
+<li>(+) Composição natural em apps com Generic Host.</li>
+<li>(−) Configuração possível somente via código + <code>IOptions</code> (~JSON).</li>
+</ul>
+<p><strong>Alternatives:</strong></p>
+<ul>
+<li>Attribute scanning only — mágico, opacity alto.</li>
+<li>YAML custom — fonte externa de erros.</li>
+</ul>
+<hr>
+<h2 id="8-dsl-fluente-de-configuration">8. DSL Fluente de Configuration</h2>
+<h3 id="81-setup-básico--rabbitmq--outbox-ef-core-postgres">8.1 Setup básico — RabbitMQ + Outbox EF Core (Postgres)</h3>
+<pre><code class="lang-csharp">// Program.cs — Worker Service
+var builder = Host.CreateApplicationBuilder(args);
+
+builder.Services.AddDbContext&lt;CorePulseDbContext&gt;(opt =&gt;
+    opt.UseNpgsql(builder.Configuration.GetConnectionString(&quot;Postgres&quot;)));
+
+builder.Services.AddCorePulse(b =&gt; b
+    .UseRabbitMQ(r =&gt; {
+        r.Connections = [&quot;amqp://guest:guest@localhost:5672&quot;];
+        r.PrefetchCount = 64;
+        r.PublisherConfirms = true;
+        r.Topology.ConventionNaming = NamingConvention.KebabCase;
+    })
+    .AddOutbox&lt;EFCoreOutboxStorage&gt;(o =&gt; {
+        o.PollInterval  = TimeSpan.FromMilliseconds(250);
+        o.BatchSize     = 100;
+        o.MaxConcurrency = 8;
+        o.Retention      = TimeSpan.FromDays(7);
+        o.DbContextType  = typeof(CorePulseDbContext);
+    })
+    .AddInbox&lt;EFCoreInboxStorage&gt;(o =&gt; {
+        o.Retention = TimeSpan.FromDays(7);
+    })
+    .AddConsumer&lt;OrderCreatedConsumer&gt;()
+    .AddConsumer&lt;PaymentFailedConsumer&gt;()
+    .AddRequestClient&lt;CheckInventory&gt;(rc =&gt; rc.Timeout = TimeSpan.FromSeconds(15))
+    .ConfigurePipeline(p =&gt; p
+        .UseTelemetry()
+        .UseOutbox()
+        .UseRetry(r =&gt; r.Exponential(50, TimeSpan.FromSeconds(5)).Jitter(0.2).MaxAttempts(5))
+        .UseCircuitBreaker(cb =&gt; cb.Threshold(5).Cooldown(TimeSpan.FromSeconds(30)))
+        .UseInbox()
+    )
+);
+
+builder.Services.AddCorePulseTelemetry(t =&gt; {
+    t.AddOtlpExporter();
+    t.AddPrometheusExporter(&quot;/metrics&quot;);
+});
+
+builder.Services.AddCorePulseDashboard();
+
+var app = builder.Build();
+
+app.UseCorePulseDashboard();  // mapa &quot;/corepulse&quot;
+app.Run();
+</code></pre>
+<h3 id="82-setup-inmemory-para-testes">8.2 Setup InMemory para testes</h3>
+<pre><code class="lang-csharp">// em TestsSetup.cs
+var services = new ServiceCollection();
+services.AddCorePulse(b =&gt; b
+    .UseInMemory(o =&gt; {
+        o.Latency = TimeSpan.FromMilliseconds(50);
+        o.EnableFaultInjection = true;
+    })
+    .AddConsumer&lt;OrderCreatedConsumer&gt;()
+    .ConfigurePipeline(p =&gt; p
+        .UseTelemetry()
+        .UseInbox&lt;InMemoryInboxStorage&gt;()
+        .UseRetry(r =&gt; r.Constant(50ms, attempts: 3))
+    )
+);
+
+_harness = services.BuildTestHarness();
+await _harness.StartAsync();
+
+await _harness.Bus.Publish(new OrderCreated { Id = Guid.NewGuid() });
+await _harness.Assert.Consumed&lt;OrderCreated&gt;(within: 1.Seconds());
+await _harness.Assert.NotInDlq&lt;OrderCreated&gt;();
+</code></pre>
+<h3 id="83-setup-com-múltiplos-transportes-multi-bus">8.3 Setup com múltiplos transportes (multi-bus)</h3>
+<pre><code class="lang-csharp">// Two buses: orders via RabbitMQ; telemetry-command via InMemory
+builder.Services.AddCorePulse(&quot;orders&quot;, b =&gt; b
+    .UseRabbitMQ(...).AddOutbox&lt;EFCoreOutboxStorage&gt;()
+    .AddConsumer&lt;OrderConsumer&gt;()
+);
+
+builder.Services.AddCorePulse(&quot;ops&quot;, b =&gt; b
+    .UseInMemory()
+    .AddConsumer&lt;HealthCheckConsumer&gt;()
+);
+
+// resolution:
+public class MyService
+{
+    private readonly IMessageBus _orders;
+    private readonly IMessageBus _ops;
+    public MyService(IMessageBusKeyed keyed) {
+        _orders = keyed.Get(&quot;orders&quot;);
+        _ops    = keyed.Get(&quot;ops&quot;);
+    }
+}
+</code></pre>
+<blockquote>
+<p>Nota: keyed DI é nativo em .NET 8+ via <code>IKeyedServiceProvider</code>. Políticas de routing entre buses não são MVP; o adotante escolhe bus por uso.</p>
+</blockquote>
+<h3 id="84-consumidor-declarado-via-consumet-attribute-ou-via-builder">8.4 Consumidor declarado via <code>[Consume&lt;T&gt;]</code> (attribute) ou via builder</h3>
+<p><strong>Via attribute (source generator future; fallback via reflection para MVP):</strong></p>
+<pre><code class="lang-csharp">[Consume(typeof(OrderCreated), Endpoint = &quot;order-created&quot;)]
+public class OrderCreatedConsumer : IConsumer&lt;OrderCreated&gt;
+{
+    public Task Consume(IConsumeContext&lt;OrderCreated&gt; ctx, CancellationToken ct)
+    {
+        // handler
+        return Task.CompletedTask;
+    }
+}
+
+// Registration:
+builder.Services.AddCorePulse(b =&gt; b
+    .UseRabbitMQ(...)
+    .AddConsumersFromAssembly(typeof(OrderCreatedConsumer).Assembly)  // scanning via attribute
+);
+</code></pre>
+<p><strong>Via builder (explícita):</strong></p>
+<pre><code class="lang-csharp">builder.Services.AddCorePulse(b =&gt; b
+    .UseRabbitMQ(...)
+    .AddConsumer&lt;OrderCreatedConsumer&gt;(cfg =&gt; {
+        cfg.Endpoint        = &quot;order-created&quot;;
+        cfg.PrefetchCount   = 32;
+        cfg.Retry.Policy     = RetryPolicy.Exponential(50ms, 5s).MaxAttempts(5);
+        cfg.Dlq.MaxAttempts = 5;
+    })
+);
+</code></pre>
+<hr>
+<h2 id="9-tratamento-de-cross-cutting-concerns">9. Tratamento de Cross-Cutting Concerns</h2>
+<h3 id="91-tratamento-de-exceções">9.1 Tratamento de exceções</h3>
+<p>Três categorias determinam comportamento do pipeline:</p>
+<table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Exceção base (.Core)</th>
+<th>Retry?</th>
+<th>DLQ?</th>
+<th>Inbox marca?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Transient</strong></td>
+<td><code>TransientMessagingException</code> (timeout, lock, broker disconnect)</td>
+<td>Sim (UseRetry)</td>
+<td>Sim se exceder max</td>
+<td>Não (ainda não processado)</td>
+</tr>
+<tr>
+<td><strong>Poison</strong></td>
+<td><code>PoisonMessageException</code> (deserialize, quant schema, size exceeded)</td>
+<td>Não (bypass)</td>
+<td>Imediatamente</td>
+<td>Não (replayable via CLI)</td>
+</tr>
+<tr>
+<td><strong>Business</strong></td>
+<td><code>BusinessDomainException</code> (lançada por handler)</td>
+<td>Não (default)</td>
+<td>Sim (configurável: suprimir → ack silencioso)</td>
+<td>Sim se no tx do handler</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Regras:</strong></p>
+<ul>
+<li><code>UseRetry</code> captura apenas <code>TransientMessagingException</code> e não-categorized exceptions (assumidas transient para DX).</li>
+<li><code>IExceptionClassifier</code> permite customizar classificação (ex.: tratar <code>SqlException.Number == 1205</code> como transient).</li>
+<li>Stack trace preservado em <code>last_error</code> da outbox e em atributos <code>exception.*</code> do span <code>process</code>.</li>
+</ul>
+<h3 id="92-logging-estruturado">9.2 Logging estruturado</h3>
+<p><strong>Princípios:</strong></p>
+<ul>
+<li><code>ILogger&lt;T&gt;</code> via DI em todos componentes; nunca <code>Console.WriteLine</code>.</li>
+<li>Log scopes para correlation:
+<pre><code class="lang-csharp">using var scope = logger.BeginScope(new Dictionary&lt;string, object&gt; {
+    [&quot;MessageId&quot;]      = ctx.MessageId,
+    [&quot;CorrelationId&quot;]  = ctx.CorrelationId,
+    [&quot;Endpoint&quot;]       = ctx.Endpoint
+});
+</code></pre>
+</li>
+<li>Event IDs centralizados em <code>CorePulseLogEvents</code> (constantes) — ex.: <code>OutboxDispatched = 2001</code>, <code>DlqPublished = 3004</code>.</li>
+<li>Níveis: <code>Trace</code> (lifecycle de filtros), <code>Debug</code> (dispatcher loop), <code>Information</code> (eventos de domínio de operação: outbox dispatched, consumer started), <code>Warning</code> (retry, redelivery, inbox hit), <code>Error</code> (DLQ, dispatcher fail, crash), <code>Critical</code> (broker total indisponibility).</li>
+<li><strong>Segredos nunca loggados.</strong> <code>IConfiguration</code> connection strings são sanitizadas (<code>***@host:port</code>).</li>
+<li>Trace correlação: logs sempre incluem <code>traceId</code>/<code>spanId</code> via <code>ILogger</code> enrichment (OTel SDK escutando).</li>
+</ul>
+<h3 id="93-segurança">9.3 Segurança</h3>
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Regra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Connection strings</strong></td>
+<td>Via <code>IConfiguration</code> (<code>ConnectionStrings:RabbitMQ</code>, <code>ConnectionStrings:Postgres</code>). User-secrets em dev. Variable env em prod. Nunca hard-coded.</td>
+</tr>
+<tr>
+<td><strong>TLS</strong></td>
+<td>RabbitMQ <code>ConnectionFactory.Ssl</code> configurável via <code>RabbitMqOptions:Tls</code> (options: server name, cert path, version).</td>
+</tr>
+<tr>
+<td><strong>SASL</strong></td>
+<td>Suporte PLAIN/EXTERNAL; mecanismo opt-in. Credenciais como <code>ICredentials</code> injetável.</td>
+</tr>
+<tr>
+<td><strong>Secrets</strong></td>
+<td>Connection strings nunca serializadas em logs/telemetria; <code>Redactor</code> 安価redact em span attrs.</td>
+</tr>
+<tr>
+<td><strong>Authn do Dashboard</strong></td>
+<td>Desabilitada por default (opt-in <code>Dashboard:RequireAuthentication</code>). Exposes middleware hook para ASP.NET Core auth delgada.</td>
+</tr>
+<tr>
+<td><strong>RBAC noCLI</strong></td>
+<td>Sem Ro; local tool.</td>
+</tr>
+<tr>
+<td><strong>Headers seguros</strong></td>
+<td><code>Headers[&quot;Authorization&quot;]</code> ou similar nunca propagados para logs; lista de <code>SensitiveHeaders</code> em constants.</td>
+</tr>
+<tr>
+<td><strong>Inbox/Outbox data</strong></td>
+<td>Payload pode conter PII; tabelle são criptografadas em rest via DB encryption (TDE SqlServer / pgcrypto) — guideline docs.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="94-resiliência">9.4 Resiliência</h3>
+<table>
+<thead>
+<tr>
+<th>Mecanismo</th>
+<th>Implementação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Shutdown gracioso</strong></td>
+<td><code>CorePulseHost</code> observa <code>IHostApplicationLifetime.ApplicationStopping</code>. Drena mensagens inflight (default 30s). Timeout configurável. Em timeout, <code>nack(requeue=true)</code> para o broker ressincronizar.</td>
+</tr>
+<tr>
+<td><strong>Backpressure</strong></td>
+<td><code>ConsumerPool</code> com <code>MaxConcurrentConsumers</code> limita parallelismo. Channel interno bounded (<code>Channel.Bounded(capacity: prefetchCount)</code>) — bloqueia entrada quando saturado.</td>
+</tr>
+<tr>
+<td><strong>Reconexão broker</strong></td>
+<td>RabbitMQ.Client <code>AutomaticRecoveryEnabled</code>. Backoff exponencial para re-declare topologia. Em persistente falha, circuit breaker abre (<code>UseCircuitBreaker</code>).</td>
+</tr>
+<tr>
+<td><strong>DB dispatch recovery</strong></td>
+<td>OutboxDispatcher: falha de lease → log + backoff curto + retry; em DB indisponível, espera (sem DLQ interno do outbox).</td>
+</tr>
+<tr>
+<td><strong>Idempotência</strong></td>
+<td>Inbox + Outbox → at-least-once + exactly-once-effect.</td>
+</tr>
+<tr>
+<td><strong>Crash mid-publish</strong></td>
+<td>Entre commit Tx e dispatch: mensagem permanece em outbox; dispatcher em restart retorna.</td>
+</tr>
+<tr>
+<td><strong>Crash mid-consume</strong></td>
+<td>Sem ack entre handler/consumer → reentrega. Inbox (+ idempotência) protege.</td>
+</tr>
+<tr>
+<td><strong>DLQ bulk alert</strong></td>
+<td>Métrica <code>messaging.dlq.count</code>rising &gt; threshold → scrape Prometheus → alert.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="95-multitenancy">9.5 Multitenancy</h3>
+<table>
+<thead>
+<tr>
+<th>Suporte</th>
+<th>Como</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Identificação do tenant</strong></td>
+<td>Headers padrão <code>x-tenant-id</code> (string) + <code>x-tenant-key</code> (PartitionKey).</td>
+</tr>
+<tr>
+<td><strong>Routing por tenant</strong></td>
+<td>Mensagens podem rodar em bus dedicado por tenant via <code>IMessageBusKeyed.Get(tenantKey)</code>.</td>
+</tr>
+<tr>
+<td><strong>PartitionKey</strong></td>
+<td><code>IPublishContext.PartitionKey</code> propaga para RabbitMQ routing key suffix (<code>{exchange}-{partitionKey}</code>) ou Kafka partition (futuro).</td>
+</tr>
+<tr>
+<td><strong>Storage</strong></td>
+<td>EF Core <code>HasQueryFilter</code> em <code>CorePulseDbContext</code> para outbox/inbox multi-tenant (default disabled; guidado para single-tenant). Para multi-tenant schema-per-tenant, guideline de docs.</td>
+</tr>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>Filtros por tenant em timeline/search.</td>
+</tr>
+<tr>
+<td><strong>Telemetria</strong></td>
+<td><code>IMessageEnricher</code> default adiciona <code>tenant.id</code> ao span (se header presente).</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="10-plano-de-testes-matriz">10. Plano de Testes (matriz)</h2>
+<h3 id="101-quatro-camadas">10.1 Quatro camadas</h3>
+<table>
+<thead>
+<tr>
+<th>Camada</th>
+<th>Quando roda</th>
+<th>Stack</th>
+<th>Cobre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Unit</strong></td>
+<td>Cada commit</td>
+<td>xUnit + FluentAssertions (<code>tests/CorePulse.UnitTests</code>)</td>
+<td>Filtros isolados, dispatcher logic, idempotência pura, default policies, headers, abstractions contract conformance</td>
+</tr>
+<tr>
+<td><strong>In-memory</strong></td>
+<td>Cada commit + samples</td>
+<td><code>CorePulse.Testing.TestHarness</code> + xUnit (<code>tests/CorePulse.UnitTests</code> / <code>Specs/InMemory</code>)</td>
+<td>Comportamento end-to-end com <code>InMemory</code> transport; pipeline full; retry/dlq/outbox/inbox com <code>ITestClock</code> determinístico</td>
+</tr>
+<tr>
+<td><strong>Container (integration)</strong></td>
+<td>PR / nightly</td>
+<td>Reqnroll <code>.feature</code> + <code>Testcontainers</code> RabbitMQ/Postgres/SqlServer (<code>tests/CorePulse.Specs</code>, <code>tests/CorePulse.IntegrationTests</code>)</td>
+<td>RTL RabbitMQ confirms, DLX routing, SKIP LOCKED real, migrations, reconexão, multi-instância dispatcher</td>
+</tr>
+<tr>
+<td><strong>E2E docker-compose</strong></td>
+<td>Nightly</td>
+<td><code>samples/HelloWorld/docker-compose</code> + assert script</td>
+<td>Lisbon: <code>docker compose up</code> &lt; 5min; producer→consumer→outbox→jaeger spans; mensagem entregue; ship pub subflow completo</td>
+</tr>
+</tbody>
+</table>
+<h3 id="102-matriz-por-épico">10.2 Matriz por épico</h3>
+<table>
+<thead>
+<tr>
+<th>Épico</th>
+<th>Unit</th>
+<th>In-memory</th>
+<th>Container</th>
+<th>E2E</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>E1 Abstrações</strong></td>
+<td>✅ conformance contratos ×3 TFM</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>E2 RabbitMQ</strong></td>
+<td>(sem adapter pure unit)</td>
+<td>✅ (via interface mocks)</td>
+<td>✅ Testcontainers RabbitMQ: confirms, DLX, reconexão, prefetch</td>
+<td>✅ Hello World stack</td>
+</tr>
+<tr>
+<td><strong>E3 InMemory</strong></td>
+<td>✅ channels/clocks</td>
+<td>✅ TestHarness assertions</td>
+<td>—</td>
+<td>✅ Hello World (alt transport)</td>
+</tr>
+<tr>
+<td><strong>E4 Pipeline/Retry/DLQ</strong></td>
+<td>✅ cada filtro isolado</td>
+<td>✅ BDD: &quot;Given handler falhas 2x → retry 2 → consume success&quot; / &quot;Given poison → DLQ&quot;</td>
+<td>✅ RabbitMQ: redelivery with delay</td>
+<td>✅ retry visível no Jaeger</td>
+</tr>
+<tr>
+<td><strong>E5 Outbox</strong></td>
+<td>✅ Lease logic / state machine</td>
+<td>✅ Outbox + InMemory + Dispatcher; crash et simulate</td>
+<td>✅ SKIP LOCKED com múltiplas instâncias; recovery em crash entre commit e dispatch</td>
+<td>✅ dispatcher visível, sparkline backlog</td>
+</tr>
+<tr>
+<td><strong>E6 Inbox</strong></td>
+<td>✅ dedup por composite key</td>
+<td>✅ BDD &quot;publish 3x → consume 1x&quot;</td>
+<td>✅ EFCore + Marten; mesmo message id эндpoint diferentes</td>
+<td>✅ promise idempotência no Hello World</td>
+</tr>
+<tr>
+<td><strong>E7 OTel</strong></td>
+<td>✅ attr/metrics names</td>
+<td>✅ spans gerados com ActivityListener</td>
+<td>✅ exportador OTLP → Jaeger em container</td>
+<td>✅ Hello World mostra trace no Jaeger</td>
+</tr>
+<tr>
+<td><strong>E8 CLI</strong></td>
+<td>✅ argparse Spectre</td>
+<td>✅ doctor simulado (sem broker)</td>
+<td>✅ doctor conectado</td>
+<td>—</td>
+</tr>
+<tr>
+<td><strong>E9 Dashboard</strong></td>
+<td>✅ Blazor component unidade</td>
+<td>✅ TestHarness para alimentar dados</td>
+<td>—</td>
+<td>✅ acessível no docker-compose (opcional auth)</td>
+</tr>
+<tr>
+<td><strong>E10 Docs/Samples</strong></td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>✅ CI build docs + sample run + smoke test README commands</td>
+</tr>
+</tbody>
+</table>
+<h3 id="103-estratégia-reqnroll--testcontainers">10.3 Estratégia Reqnroll + Testcontainers</h3>
+<pre><code>tests/CorePulse.Specs/
+├── Features/
+│   ├── Outbox/
+│   │   ├── OutboxCrashRecovery.feature
+│   │   ├── OutboxMultiInstanceNoDuplication.feature
+│   │   └── OutboxRetentionCleanup.feature
+│   ├── Inbox/
+│   │   ├── InboxIdempotency.feature
+│   │   └── InboxMultiConsumer.feature
+│   ├── Pipeline/
+│   │   ├── RetryExponentialJitter.feature
+│   │   ├── RedeliveryDelayed.feature
+│   │   ├── PoisonImmediateDLQ.feature
+│   │   └── CircuitBreakerOpenHalfOpen.feature
+│   ├── Transport/
+│   │   ├── RabbitMQDlxRouting.feature
+│   │   ├── RabbitMQReconnection.feature
+│   │   └── RequestReplyTimeout.feature
+│   └── Telemetry/
+│       ├── TraceparentPropagation.feature
+│       └── MetricsExposePrometheus.feature
+├── Steps/
+│   └── *.cs
+├── Hooks/
+│   └── TestContainersHook.cs   // sobe RabbitMQ + Postgres + SqlServer no BeforeScenarioTag
+└── CorePulse.Specs.csproj
+</code></pre>
+<p>Exemplo de feature:</p>
+<pre><code class="lang-gherkin">Feature: Inbox Idempotência efetiva
+  Como um consumer
+  Quero que mensagens repetidas (mesmo MessageId) sejam processadas uma única vez
+  Para que efeitos colaterais não sejam duplicados
+
+  Scenario: Mensagem publicada 3x → handler chamado 1x
+    Given um consumer OrderCreatedConsumer registrado
+    And uma mensagem OrderCreated com MessageId &quot;abc-123&quot;
+    When a mensagem é publicada 3x consecutivas
+    Then o handler deve ser chamado 1x
+    And a métrica &quot;messaging.consumed.count&quot; deve ser 1
+    And a inbox deve conter 1 entrada para &quot;abc-123&quot; no endpoint &quot;order-created&quot;
+</code></pre>
+<hr>
+<h2 id="11-plano-de-implantação--versionamento">11. Plano de Implantação / Versionamento</h2>
+<h3 id="111-versionamento--semver-20">11.1 Versionamento — SemVer 2.0</h3>
+<table>
+<thead>
+<tr>
+<th>Mudança</th>
+<th>Tipo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Breaking change em <code>Abstractions</code> (após 1.0)</td>
+<td>MAJOR</td>
+</tr>
+<tr>
+<td>Nova feature em <code>Core</code>/Adapter sem breaking</td>
+<td>MINOR</td>
+</tr>
+<tr>
+<td>Bug fix / perf</td>
+<td>PATCH</td>
+</tr>
+<tr>
+<td>Pre-release</td>
+<td><code>-alpha.N</code>, <code>-beta.N</code>, <code>-rc.N</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Política pós-v1.0:</strong> <code>Abstractions</code> estável por no mínimo 12 meses (sem breaking). Adições via interface default methods quando possível. Breaking eventual exige MAJOR e migration guide.</p>
+</blockquote>
+<h3 id="112-branching--trunk-based--release-branches">11.2 Branching — Trunk-based + release branches</h3>
+<pre><code>main (always green) ─── feature/* branches de vida curta (&lt;1 semana) ─── PR squash merge
+              │
+              ├── release/1.0  ← tagada v1.0.0; hotfix cherry-picks denecegáveis
+              ├── release/1.1
+              └── release/2.0
+</code></pre>
+<p>Optamos por <strong>trunk-based</strong> (vs GitFlow) porque o MVP é conduzido em 12 semanas com PRs pequenos e CI forte — feature branches longas viram dívida. Release branches são criadas a partir do tag de release para eventuais hotfix.</p>
+<h3 id="113-cicd--github-actions-mínimo">11.3 CI/CD — GitHub Actions (mínimo)</h3>
+<table>
+<thead>
+<tr>
+<th>Pipeline</th>
+<th>Trigger</th>
+<th>Steps</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ci.yml</strong></td>
+<td>push/PR em <code>main</code></td>
+<td>restore → build (<code>dotnet build -WarnAsError</code>) → ArchUnitNET deps check → <code>dotnet test</code> (unit + in-memory) → coverage report (coverlet, ≥80%) → docs build (DocFX) → quickstart smoke test</td>
+</tr>
+<tr>
+<td><strong>integration.yml</strong></td>
+<td>nightly + label <code>run:integration</code></td>
+<td>unit + in-memory + container specs (Reqnroll+Testcontainers) → publicação artefato de traces</td>
+</tr>
+<tr>
+<td><strong>e2e.yml</strong></td>
+<td>nightly</td>
+<td><code>docker compose up samples/HelloWorld</code> → run smoke tests (curl producer endpoint, wait consumer grava inbox, assert)</td>
+</tr>
+<tr>
+<td><strong>aot.yml</strong></td>
+<td>nightly</td>
+<td><code>dotnet publish samples/HelloWorld -r linux-x64 /p:PublishAot=true</code> → run + smoke</td>
+</tr>
+<tr>
+<td><strong>release.yml</strong></td>
+<td>tag <code>v*</code></td>
+<td>build determinístico → pacotes NuGet (+ .snupkg + sourcelink) → publish GitHub Release notes + upload <code>nuget.org</code> → docs deploy GitHub Pages</td>
+</tr>
+</tbody>
+</table>
+<p><strong>ReproducibleBuilds / Deterministic builds:</strong> <code>&lt;Deterministic&gt;true&lt;/Deterministic&gt;</code>, <code>&lt;ContinuousIntegrationBuild&gt;true&lt;/ContinuousIntegrationBuild&gt;</code>, <code>&lt;EmbedUntrackedSources&gt;true&lt;/EmbedUntrackedSources&gt;</code>, SourceLink habilitado, símbolos <code>.snupkg</code> publicados.</p>
+<p><strong>Cobertura:</strong> Coverlet coleta por projeto; report合并ado; gate ≥ 80% lines, 70% branches (NFR-14). Persistido em artefato + cobertura HTML publicada em GitHub Pages subpath.</p>
+<h3 id="114-publicação-nuget">11.4 Publicação NuGet</h3>
+<ul>
+<li>Pacotes publicados: <code>CorePulse.Abstractions</code>, <code>CorePulse.Core</code>, <code>CorePulse.Transports.RabbitMQ</code>, <code>CorePulse.Transports.InMemory</code>, <code>CorePulse.Storage.EFCore</code> (SqlServer e Postgres variante via single proj multi-target provider), <code>CorePulse.Storage.Marten</code>, <code>CorePulse.Observability.Telemetry</code>, <code>CorePulse.Tools.Cli</code>, <code>CorePulse.Dashboard</code>, <code>CorePulse.Testing</code>.</li>
+<li><strong>Publicação manual v1.0:</strong> release manager executa tag ovarian + clicar em <code>Publish</code> da pipeline após sign <code>nuget.org API KEY</code> armazenada em GH Secrets. Versões automáticas de pre-release a partir de <code>main</code> (公办ada).</li>
+<li>Symbols + source link: adotantes com F12 no Visual Studio vão direto ao source GitHub.</li>
+<li>README de pacote: arquimedo extraído para NuGet via <code>&lt;PackageReadmeFile&gt;</code> (<code>README.md</code> por projeto).</li>
+</ul>
+<hr>
+<h2 id="apêndice-a--convenções-de-naming">Apêndice A — Convenções de Naming</h2>
+<table>
+<thead>
+<tr>
+<th>Conceito</th>
+<th>Nome (kebab-case default)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Exchange para <code>OrderCreated</code> (event)</td>
+<td><code>order-created</code> (topic)</td>
+</tr>
+<tr>
+<td>Queue para consumer <code>OrderCreatedConsumer</code></td>
+<td><code>order-created:ordercreatedconsumer</code></td>
+</tr>
+<tr>
+<td>Routing key default event</td>
+<td><code>order-created.#</code></td>
+</tr>
+<tr>
+<td>Command Send destination</td>
+<td><code>order-created.cmd</code> (direct exchange + queue)</td>
+</tr>
+<tr>
+<td>DLX</td>
+<td><code>order-created:ordercreatedconsumer.dlx</code></td>
+</tr>
+<tr>
+<td>DLQ queue</td>
+<td><code>order-created:ordercreatedconsumer_error</code></td>
+</tr>
+<tr>
+<td>Reply-to (ephemeral)</td>
+<td><code>corepulse.reply.{guid}</code> auto-delete</td>
+</tr>
+</tbody>
+</table>
+<p>Convenção overridável via <code>RabbitMqTopologyOptions:NamingConvention</code> (<code>KebabCase | SnakeCase | Custom</code>).</p>
+<h2 id="apêndice-b--mapeamento-masstransit--corepulse">Apêndice B — Mapeamento MassTransit → CorePulse</h2>
+<table>
+<thead>
+<tr>
+<th>MassTransit</th>
+<th>CorePulse</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>IPublishEndpoint.Publish&lt;T&gt;</code></td>
+<td><code>IMessageBus.Publish&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td><code>ISendEndpoint.Send&lt;T&gt;</code></td>
+<td><code>IMessageBus.Send&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td><code>IRequestClient&lt;T&gt;</code></td>
+<td><code>IRequestClient&lt;T&gt;</code> (mesmo nome intencional)</td>
+</tr>
+<tr>
+<td><code>Consumer&lt;T&gt;</code> + <code>ConsumeContext&lt;T&gt;</code></td>
+<td><code>IConsumer&lt;T&gt;</code> + <code>IConsumeContext&lt;T&gt;</code></td>
+</tr>
+<tr>
+<td><code>UseMessageRetry</code></td>
+<td><code>UseRetry(...)</code> filter</td>
+</tr>
+<tr>
+<td><code>UseInMemoryOutbox</code></td>
+<td><code>UseOutbox&lt;InMemoryOutboxStorage&gt;()</code></td>
+</tr>
+<tr>
+<td><code>EntityFrameworkOutbox</code></td>
+<td><code>AddOutbox&lt;EFCoreOutboxStorage&gt;()</code></td>
+</tr>
+<tr>
+<td><code>Dead Letter Queue / DLX</code></td>
+<td>idem com convenção <code>{queue}_error</code></td>
+</tr>
+<tr>
+<td><code>ReceiveEndpoint</code></td>
+<td><code>ConsumerEndpoint</code></td>
+</tr>
+<tr>
+<td><code>IHostedService</code> host lifecycle</td>
+<td><code>CorePulseHost</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><strong>Gerado por:</strong> Aria (AIOX Architect)
+<strong>Alinhado a:</strong> PRD CorePulse v1.0.0, épics E1-E10
+<strong>Data:</strong> 2026-07-14
+<strong>Revisões:</strong> 1.0.0 — versão inicial; ADRs兮 estavam a ser abertos para revisão pelo PO/Architect review board.</p>
+<hr>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/architecture.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

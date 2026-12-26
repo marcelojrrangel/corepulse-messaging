@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>QA Report — Fases 1-5 (feature/serializer-abstraction) | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="QA Report — Fases 1-5 (feature/serializer-abstraction) | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/qa-report-fases-1-5.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="qa-report--fases-1-5-featureserializer-abstraction">QA Report — Fases 1-5 (feature/serializer-abstraction)</h1>
+
+<p><strong>Author:</strong> Quinn (Test Architect &amp; Quality Advisor)
+<strong>Date:</strong> 2026-07-15
+<strong>Branch:</strong> <code>feature/serializer-abstraction</code>
+<strong>Commit:</strong> <code>fe0d431</code>
+<strong>Build:</strong> ✅ 0 warnings, 0 errors (HelloWorld sample)
+<strong>Tests:</strong> ✅ 132/132 passed (7.36s)</p>
+<hr>
+<h2 id="executive-summary">Executive Summary</h2>
+<p>The 5-phase evolution introduces <strong>serializer abstraction</strong>, <strong>outbox pipeline</strong>, <strong>consumer retry/DLQ</strong>, <strong>OTel telemetry resilience</strong>, and a <strong>dashboard/CLI skeleton</strong>. The codebase demonstrates strong architectural patterns — separation of concerns, DI-friendly design, and comprehensive pipeline middleware. Zero build errors and a full green test suite.</p>
+<p><strong>Quality Gate: 🟢 PASS</strong> — Advisory recommendations below.</p>
+<hr>
+<h2 id="phase-by-phase-review">Phase-by-Phase Review</h2>
+<h3 id="fase-1-outboxdispatcher--messagebus-outbox-pipeline">Fase 1: OutboxDispatcher + MessageBus outbox pipeline</h3>
+<p><strong>Files:</strong> <code>OutboxDispatcher.cs</code>, <code>OutboxDispatcherService.cs</code>, <code>MessageBus.cs</code> (outbox branch)</p>
+<p><strong>What was done:</strong></p>
+<ul>
+<li><code>MessageBus.Publish&lt;TEvent&gt;()</code> and <code>Send&lt;TCommand&gt;()</code> branch to outbox when <code>_outboxStorage</code> + <code>_serializer</code> are both non-null</li>
+<li><code>OutboxDispatcherService</code> is a <code>BackgroundService</code> that leases pending messages, dispatches via <code>OutboxDispatcher.DispatchAsync()</code>, and marks as dispatched/dead</li>
+<li><code>OutboxDispatcher</code> uses reflection to invoke <code>IProducer.PublishAsync</code> with runtime-resolved types</li>
+</ul>
+<p><strong>Findings:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Issue</th>
+<th>Location</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🟡 Medium</td>
+<td><strong>No-op <code>SetHeader</code></strong> in <code>PublishContextImpl</code></td>
+<td><code>OutboxDispatcher.cs:59</code></td>
+<td>Headers set via <code>SetHeader()</code> are silently discarded. Consider implementing or documenting that this is intentionally no-op</td>
+</tr>
+<tr>
+<td>🟡 Medium</td>
+<td><strong>Reflection-based generic dispatch</strong> has no caching</td>
+<td><code>OutboxDispatcher.cs:15,24</code></td>
+<td><code>MakeGenericMethod</code> is called per message. Cache <code>MethodInfo</code> per message type in a <code>ConcurrentDictionary&lt;Type, MethodInfo&gt;</code></td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td>Nullable <code>_transport</code>/<code>_serializer</code> in <code>OutboxDispatcherService</code></td>
+<td><code>OutboxDispatcherService.cs:29-30</code></td>
+<td>If transport/serializer are null, dispatch is silently skipped but <code>MarkDispatchedAsync</code> is still called — meaning messages are acked without being sent. Add a guard log</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><code>MarkDispatchedAsync</code> called before <code>MarkDeadAsync</code> on failures</td>
+<td><code>OutboxDispatcherService.cs:79</code> vs <code>91-98</code></td>
+<td>Flow is correct (mark dispatched on success, increment/mark dead on failure). No issue found</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tests:</strong> ✅ 5 tests covering basic dispatch, concurrency, dead-letter, retention, and empty queue polling.</p>
+<hr>
+<h3 id="fase-2-iserializer-interface--systemtextjsonserializer">Fase 2: ISerializer Interface + SystemTextJsonSerializer</h3>
+<p><strong>Files:</strong> <code>ISerializer.cs</code>, <code>SystemTextJsonSerializer.cs</code></p>
+<p><strong>What was done:</strong></p>
+<ul>
+<li><code>ISerializer</code> in <code>CorePulse.Serialization</code> namespace with <code>Serialize&lt;T&gt;</code>, <code>Deserialize&lt;T&gt;</code>, and non-generic <code>Deserialize(byte[], Type)</code></li>
+<li><code>SystemTextJsonSerializer</code> as a sealed concrete implementation using <code>System.Text.Json</code></li>
+</ul>
+<p><strong>Findings:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Issue</th>
+<th>Location</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🟠 Low</td>
+<td><strong>No serialization unit tests</strong></td>
+<td>—</td>
+<td>There is no <code>Serialization/SystemTextJsonSerializerSpecs.cs</code>. The serializer is implicitly tested via integration, but edge cases (null handling, polymorphic types, circular refs) are untested</td>
+</tr>
+<tr>
+<td>🟠 Low</td>
+<td><strong>Null-forgiving operator</strong> on <code>Deserialize&lt;T&gt;</code></td>
+<td><code>SystemTextJsonSerializer.cs:24</code></td>
+<td><code>JsonSerializer.Deserialize&lt;T&gt;()</code> can return <code>null</code>. The <code>!</code> will suppress analysis but throw NRE. Add explicit null check and throw <code>InvalidOperationException</code></td>
+</tr>
+<tr>
+<td>🟡 Medium</td>
+<td><strong><code>Options</code> is <code>static readonly</code></strong> (good for thread-safety)</td>
+<td><code>SystemTextJsonSerializer.cs:11</code></td>
+<td>Correct — but <code>JsonSerializerOptions</code> is immutable after first serialization. Consider <code>new JsonSerializerOptions()</code> per instance if customization is needed later</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><code>WriteIndented = false</code> is the default</td>
+<td><code>SystemTextJsonSerializer.cs:14</code></td>
+<td>Redundant but harmless</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td>Interface uses <code>CorePulse.Contracts.Message</code> constraint</td>
+<td><code>ISerializer.cs:8,10</code></td>
+<td>This couples serialization to the <code>Message</code> base type. Consider relaxation for future non-Message types</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tests:</strong> ❌ None dedicated. The contract spec <code>Event_is_json_round_trippable_via_SystemTextJson</code> partially covers serialization at the message level, but <code>ISerializer</code> itself lacks direct tests.</p>
+<hr>
+<h3 id="fase-3-consumerhost-retry--dlq-logic">Fase 3: ConsumerHost Retry / DLQ Logic</h3>
+<p><strong>Files:</strong> <code>ConsumerHost.cs</code>, <code>ConsumeContext.cs</code>, <code>ConsumerRegistry.cs</code>, <code>IConsumerChannel.cs</code></p>
+<p><strong>What was done:</strong></p>
+<ul>
+<li><code>ConsumerHost</code> as a <code>BackgroundService</code> that creates consumer channels for all registered consumers</li>
+<li>On message delivery: deserializes → creates DI scope → resolves consumer → invokes Consume → ack/nack</li>
+<li>Retry: Nack with <code>requeue: true</code> up to <code>_maxDeliveryAttempts</code> (default 3)</li>
+<li>DLQ: Nack with <code>requeue: false</code> after max attempts exceeded</li>
+</ul>
+<p><strong>Findings:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Issue</th>
+<th>Location</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🟡 Medium</td>
+<td><strong><code>IsSettled</code> from <code>ConsumeContext</code> is never checked</strong></td>
+<td><code>ConsumerHost.cs:106-171</code></td>
+<td><code>ConsumeContext.Acknowledge()</code>/<code>Negate()</code>/<code>Fault()</code> modify <code>_settled</code>, but <code>ConsumerHost</code> always calls <code>channel.AcknowledgeAsync</code> after consume. This makes the settle mechanism dead code</td>
+</tr>
+<tr>
+<td>🟡 Medium</td>
+<td><strong><code>SetHeader</code> in <code>ConsumeContext</code> is no-op</strong></td>
+<td><code>ConsumeContext.cs:63-65</code></td>
+<td>Same pattern as OutboxDispatcher — headers set during consume are discarded. If this is intentional, add a comment</td>
+</tr>
+<tr>
+<td>🟠 Low</td>
+<td><strong>Busy-wait loop</strong> in <code>ExecuteAsync</code></td>
+<td><code>ConsumerHost.cs:95-103</code></td>
+<td>The <code>while (!stoppingToken)</code> loop calls <code>DeliverOnceAsync</code> + <code>Task.Delay(10)</code> for each channel. For event-driven transports (RabbitMQ), <code>DeliverOnceAsync</code> is a no-op — the 10ms delay still runs. Consider a signaling mechanism or configurable delay</td>
+</tr>
+<tr>
+<td>🟠 Low</td>
+<td><strong>Reflection-based consumer resolution</strong> uses <code>Activator.CreateInstance</code></td>
+<td><code>ConsumerHost.cs:130-131</code></td>
+<td><code>Activator.CreateInstance</code> for <code>ConsumeContext&lt;T&gt;</code> is called per message. Could cache via compiled expressions or factory</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><strong>LoggerMessage delegates</strong> for high-perf logging</td>
+<td><code>ConsumerHost.cs:18-46</code></td>
+<td>Excellent use of compile-time logging source generators</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><strong>DI scoping</strong> per message via <code>_scopeFactory.CreateScope()</code></td>
+<td><code>ConsumerHost.cs:126</code></td>
+<td>Correct pattern for scoped consumer services</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tests:</strong> Consumer retry/DLQ logic is tested indirectly at the <strong>pipeline filter level</strong> (<code>RedeliveryDlqSpecs</code> — 11 tests). The <code>ConsumerHost</code> itself is tested via builder integration (<code>AddConsumer_RegistersConsumerInDi</code>).</p>
+<hr>
+<h3 id="fase-4-corepulsetelemetryextensions--otel-resilience">Fase 4: CorePulseTelemetryExtensions — OTel Resilience</h3>
+<p><strong>Files:</strong> <code>CorePulseTelemetryExtensions.cs</code></p>
+<p><strong>What was done:</strong></p>
+<ul>
+<li>Extension method <code>AddCorePulseTelemetry</code> that configures OpenTelemetry metrics (Meter) and tracing (ActivitySource)</li>
+<li>Conditionally adds OTLP exporter and/or Prometheus exporter</li>
+<li>Wraps entire OTel setup in try/catch with comment about .NET 10 compatibility</li>
+</ul>
+<p><strong>Findings:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Issue</th>
+<th>Location</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🟠 Low</td>
+<td><strong>Empty catch block</strong> swallows all exceptions</td>
+<td><code>CorePulseTelemetryExtensions.cs:50-54</code></td>
+<td>Current comment says &quot;exporter pode falhar silenciosamente&quot;. This suppresses ALL setup failures — a misconfigured OTLP endpoint or invalid options are invisible. At minimum, log a warning</td>
+</tr>
+<tr>
+<td>🟠 Low</td>
+<td><strong>No <code>EnableMessagingSource</code> / <code>EnableInboxSource</code> / <code>EnableOutboxSource</code> flags used independently</strong></td>
+<td><code>CorePulseTelemetryExtensions.cs:23</code></td>
+<td>The condition checks individual flags, but the <code>WithTracing</code> block always adds all 3 sources unconditionally. The flags have no effect on tracing (only on metrics)</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><strong><code>ConfigureOtlp</code></strong> always uses gRPC protocol</td>
+<td><code>CorePulseTelemetryExtensions.cs:62</code></td>
+<td>HTTP/protobuf is not supported. This is acceptable if gRPC is the target</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><code>Prometheus.AspNetCore</code> exporter referenced</td>
+<td><code>.csproj</code></td>
+<td>Ensure <code>UsePrometheus</code> is called in the app pipeline as well (not in scope of this PR)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tests:</strong> ✅ Telemetry extension specs exist (<code>TelemetrySpecs</code> — 5 tests) but cover pipeline filters, not the extension method itself. OTel integration tests require infrastructure.</p>
+<hr>
+<h3 id="fase-5-dashboardendpointextensions--cli-skeleton">Fase 5: DashboardEndpointExtensions + CLI Skeleton</h3>
+<p><strong>Files:</strong> <code>DashboardEndpointExtensions.cs</code>, <code>HelloWorld/Program.cs</code></p>
+<p><strong>What was done:</strong></p>
+<ul>
+<li><code>MapCorePulseDashboard()</code> exposes a single <code>GET /corepulse/health</code> endpoint returning <code>{ status: &quot;healthy&quot;, service: &quot;CorePulse&quot;, version: &quot;1.0.0-preview.1&quot; }</code></li>
+<li>HelloWorld sample wires it up: <code>app.MapCorePulseDashboard()</code></li>
+<li><strong>CLI skeleton</strong> — No CLI project was found in the changed files. The only CLI-like aspect is the dashboard minimal API</li>
+</ul>
+<p><strong>Findings:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Severity</th>
+<th>Issue</th>
+<th>Location</th>
+<th>Recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>🟡 Medium</td>
+<td><strong>&quot;CLI skeleton&quot; not found</strong></td>
+<td>—</td>
+<td>Fase 5 description mentions CLI skeleton, but no CLI project or commands were added. Only the dashboard minimal API is present</td>
+</tr>
+<tr>
+<td>🟠 Low</td>
+<td><strong>Dashboard endpoint is minimal</strong></td>
+<td><code>DashboardEndpointExtensions.cs:11-18</code></td>
+<td>Single health endpoint. Full dashboard (Blazor components, metrics pages) exists in the <code>Components/</code> folder but lacks endpoint mappings</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><strong><code>AddCorePulseDashboard()</code> extension</strong> used in HelloWorld</td>
+<td><code>Program.cs:21</code></td>
+<td>Registered via DI — correct pattern</td>
+</tr>
+<tr>
+<td>🟢 Info</td>
+<td><strong>Hardcoded version string</strong></td>
+<td><code>DashboardEndpointExtensions.cs:17</code></td>
+<td>Should come from <code>Assembly.GetEntryAssembly()?.GetName().Version</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Tests:</strong> ❌ None. Dashboard endpoints are not tested in the unit test project. Integration or E2E tests would be needed.</p>
+<hr>
+<h2 id="cross-cutting-concerns">Cross-Cutting Concerns</h2>
+<h3 id="security">Security</h3>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Finding</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Null checks in constructors</td>
+<td>All public service constructors use <code>ArgumentNullException.ThrowIfNull</code> (or manual null check) — ✅</td>
+<td>🟢</td>
+</tr>
+<tr>
+<td>No secrets exposure</td>
+<td>No hardcoded credentials, tokens, or connection strings in source code</td>
+<td>🟢</td>
+</tr>
+<tr>
+<td>Reflection</td>
+<td><code>Activator.CreateInstance</code> and <code>MethodInfo.Invoke</code> used in 3 places — no user-input type resolution</td>
+<td>🟢 Info</td>
+</tr>
+<tr>
+<td>NRE risk in deserialization</td>
+<td><code>SystemTextJsonSerializer.Deserialize&lt;T&gt;()</code> uses null-forgiving operator</td>
+<td>🟠 Low</td>
+</tr>
+</tbody>
+</table>
+<h3 id="performance">Performance</h3>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Finding</th>
+<th>Severity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Reflection caching</td>
+<td><code>OutboxDispatcher.PublishAsyncMethod</code> is <code>static readonly</code> — good. But <code>MakeGenericMethod</code> per call is not cached</td>
+<td>🟡 Medium</td>
+</tr>
+<tr>
+<td>Consumer reflection</td>
+<td><code>ConsumerHost</code> uses <code>MakeGenericType</code> and <code>Activator.CreateInstance</code> per message</td>
+<td>🟠 Low</td>
+</tr>
+<tr>
+<td>LoggerMessage delegates</td>
+<td>ConsumerHost uses pre-compiled <code>LoggerMessage.Define</code> delegates — ✅ best practice</td>
+<td>🟢</td>
+</tr>
+<tr>
+<td>Busy-wait</td>
+<td>ConsumerHost main loop uses 10ms <code>Task.Delay</code> — acceptable for current scale</td>
+<td>🟢 Info</td>
+</tr>
+</tbody>
+</table>
+<h3 id="test-coverage">Test Coverage</h3>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Tests</th>
+<th>Coverage Assessment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Builder/DI</strong></td>
+<td>10</td>
+<td>✅ Comprehensive</td>
+</tr>
+<tr>
+<td><strong>Bus/Contracts</strong></td>
+<td>11</td>
+<td>✅ Good coverage</td>
+</tr>
+<tr>
+<td><strong>Outbox</strong></td>
+<td>12</td>
+<td>✅ Service + storage specs</td>
+</tr>
+<tr>
+<td><strong>Pipeline (retry, DLQ, CB, rate-limit)</strong></td>
+<td>31</td>
+<td>✅ Excellent</td>
+</tr>
+<tr>
+<td><strong>Inbox</strong></td>
+<td>11</td>
+<td>✅ Good</td>
+</tr>
+<tr>
+<td><strong>Diagnostics/Metrics</strong></td>
+<td>11</td>
+<td>✅ Good</td>
+</tr>
+<tr>
+<td><strong>Transports (SPI + InMemory)</strong></td>
+<td>15</td>
+<td>✅ Good</td>
+</tr>
+<tr>
+<td><strong>Primitives (Ids, Headers)</strong></td>
+<td>17</td>
+<td>✅ Excellent</td>
+</tr>
+<tr>
+<td><strong>Context</strong></td>
+<td>6</td>
+<td>✅ Adequate</td>
+</tr>
+<tr>
+<td><strong>Serialization</strong></td>
+<td>0</td>
+<td>❌ <strong>Missing — critical gap</strong></td>
+</tr>
+<tr>
+<td><strong>ConsumerHost</strong></td>
+<td>1 (indirect via DI)</td>
+<td>🟠 Partial — retry/DLQ tested at filter level, not host level</td>
+</tr>
+<tr>
+<td><strong>Dashboard</strong></td>
+<td>0</td>
+<td>❌ Missing</td>
+</tr>
+<tr>
+<td><strong>RabbitMQ transport</strong></td>
+<td>0 (unit)</td>
+<td>🟢 Acceptable — requires integration testing</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="risk-assessment">Risk Assessment</h2>
+<table>
+<thead>
+<tr>
+<th>Risk</th>
+<th>Probability</th>
+<th>Impact</th>
+<th>Mitigation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Serialization untested (null/edge cases)</td>
+<td>Medium</td>
+<td>High</td>
+<td>Add unit tests for <code>SystemTextJsonSerializer</code></td>
+</tr>
+<tr>
+<td>Reflection uncached in OutboxDispatcher</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Cache <code>MethodInfo</code> per <code>messageType</code></td>
+</tr>
+<tr>
+<td>ConsumerHost <code>IsSettled</code> dead code</td>
+<td>Low</td>
+<td>Low</td>
+<td>Remove unused state or implement actual conditional ack</td>
+</tr>
+<tr>
+<td>OTel exceptions silently swallowed</td>
+<td>Low</td>
+<td>Medium</td>
+<td>Add <code>_logger.LogWarning</code> in catch block</td>
+</tr>
+<tr>
+<td>Dashboard version hardcoded</td>
+<td>Low</td>
+<td>Low</td>
+<td>Use assembly version</td>
+</tr>
+<tr>
+<td>No CLI implementation</td>
+<td>Medium</td>
+<td>Medium</td>
+<td>Clarify scope — CLI is future work</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="files-changed-51-files-2773-112">Files Changed (51 files, +2773/-112)</h2>
+<h3 id="new-files-phase-1-5">New Files (Phase 1-5)</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Phase</th>
+<th>Role</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/CorePulse.Abstractions/Serialization/ISerializer.cs</code></td>
+<td>Fase 2</td>
+<td>Interface</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Serialization/SystemTextJsonSerializer.cs</code></td>
+<td>Fase 2</td>
+<td>Implementation</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Outbox/OutboxDispatcher.cs</code></td>
+<td>Fase 1</td>
+<td>Outbox dispatch</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Outbox/OutboxDispatcherService.cs</code></td>
+<td>Fase 1</td>
+<td>Background service</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Consumers/ConsumerHost.cs</code></td>
+<td>Fase 3</td>
+<td>Hosted consumer</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Consumers/ConsumeContext.cs</code></td>
+<td>Fase 3</td>
+<td>Consume context</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Consumers/ConsumerRegistry.cs</code></td>
+<td>Fase 3</td>
+<td>Registry</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Dashboard/DashboardEndpointExtensions.cs</code></td>
+<td>Fase 5</td>
+<td>Health endpoint</td>
+</tr>
+<tr>
+<td><code>tests/CorePulse.UnitTests/Outbox/OutboxDispatcherSpecs.cs</code></td>
+<td>Fase 1</td>
+<td>Tests</td>
+</tr>
+<tr>
+<td><code>tests/CorePulse.UnitTests/Bus/MessageBusSpecs.cs</code></td>
+<td>Fase 1</td>
+<td>Tests</td>
+</tr>
+<tr>
+<td><code>tests/CorePulse.UnitTests/Builder/CorePulseBuilderSpecs.cs</code></td>
+<td>Fase 1</td>
+<td>Tests</td>
+</tr>
+</tbody>
+</table>
+<h3 id="modified-files">Modified Files</h3>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Phase</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>src/CorePulse.Core/Bus/MessageBus.cs</code></td>
+<td>Fase 1</td>
+<td>Outbox branch in Publish/Send</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Diagnostics/CorePulseTelemetryExtensions.cs</code></td>
+<td>Fase 4</td>
+<td>OTel resilience</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Core/Builder/CorePulseBuilderExtensions.cs</code></td>
+<td>Fase 1-5</td>
+<td>DI registration</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Transports.InMemory/Transport/InMemoryTransport.cs</code></td>
+<td>Fase 2</td>
+<td>Serializer injection</td>
+</tr>
+<tr>
+<td><code>src/CorePulse.Transports.RabbitMQ/RabbitMqConsumerChannel.cs</code></td>
+<td>Fase 3</td>
+<td>Redelivery tracking</td>
+</tr>
+<tr>
+<td><code>samples/HelloWorld/Program.cs</code></td>
+<td>Fase 5</td>
+<td>Dashboard + outbox wiring</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="recommendations-summary">Recommendations Summary</h2>
+<h3 id="required-before-merge-gate">Required Before Merge (Gate)</h3>
+<ol>
+<li><strong>Add serialization unit tests</strong> — <code>SystemTextJsonSerializer</code> needs direct tests for null/edge cases</li>
+<li><strong>Cache <code>MakeGenericMethod</code> in <code>OutboxDispatcher</code></strong> — add <code>ConcurrentDictionary&lt;Type, MethodInfo&gt;</code> to avoid per-call reflection cost</li>
+</ol>
+<h3 id="strongly-recommended">Strongly Recommended</h3>
+<ol start="3">
+<li><strong>Fix <code>SystemTextJsonSerializer.Deserialize&lt;T&gt;</code></strong> — replace <code>!</code> with explicit null guard</li>
+<li><strong>Add logging to OTel catch block</strong> — silent exception swallowing hides config mistakes</li>
+<li><strong>Implement or document <code>SetHeader</code> no-ops</strong> — in <code>OutboxDispatcher.PublishContextImpl</code> and <code>ConsumeContext</code></li>
+<li><strong>Check <code>IsSettled</code> in <code>ConsumerHost</code></strong> — or remove the dead code to avoid confusion</li>
+<li><strong>Use assembly version in dashboard</strong> — replace hardcoded <code>&quot;1.0.0-preview.1&quot;</code></li>
+</ol>
+<h3 id="future-improvements">Future Improvements</h3>
+<ol start="8">
+<li><strong>Dashboard</strong> — map the existing Blazor components to endpoints (OutboxBacklog, Metrics, DLQ, Timeline)</li>
+<li><strong>CLI skeleton</strong> — clarify if this is future scope or missing from this PR</li>
+<li><strong>ConsumerHost signal</strong> — replace <code>Task.Delay(10)</code> with event-based signaling for non-polling transports</li>
+</ol>
+<hr>
+<h2 id="metrics-summary">Metrics Summary</h2>
+<table>
+<thead>
+<tr>
+<th>Metric</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Files changed</td>
+<td>51</td>
+</tr>
+<tr>
+<td>Lines added</td>
+<td>+2,773</td>
+</tr>
+<tr>
+<td>Lines removed</td>
+<td>-112</td>
+</tr>
+<tr>
+<td>Build warnings</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Build errors</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Tests total</td>
+<td>132</td>
+</tr>
+<tr>
+<td>Tests passed</td>
+<td>132</td>
+</tr>
+<tr>
+<td>Tests failed</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Test duration</td>
+<td>7.36s</td>
+</tr>
+<tr>
+<td>Test files missing</td>
+<td>Serialization, Dashboard, ConsumerHost (direct)</td>
+</tr>
+<tr>
+<td>Quality issues found</td>
+<td>7 medium, 5 low, 6 info</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><em>Report generated by Quinn (AIOX Test Architect) — advisory only. The team chooses its quality bar.</em></p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/qa-report-fases-1-5.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

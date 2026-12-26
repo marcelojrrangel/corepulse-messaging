@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Relat&#243;rio de Revis&#227;o Arquitetural — CorePulse | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Relat&#243;rio de Revis&#227;o Arquitetural — CorePulse | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="../favicon.ico">
+      <link rel="stylesheet" href="../public/docfx.min.css">
+      <link rel="stylesheet" href="../public/main.css">
+      <meta name="docfx:navrel" content="../toc.html">
+      <meta name="docfx:tocrel" content="../toc.html">
+      
+      <meta name="docfx:rel" content="../">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/qa/architecture-review-report.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./../public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="../index.html">
+            <img id="logo" class="svg" src="../logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="relatório-de-revisão-arquitetural--corepulse">Relatório de Revisão Arquitetural — CorePulse</h1>
+
+<p><strong>Data:</strong> 2026-07-21
+<strong>Versão analisada:</strong> 1.0.0-preview.1
+<strong>Escopo:</strong> docs/architecture.md, docs/stories/<em>, src/{CorePulse.Abstractions, CorePulse.Core, Transports.</em>, Storage.*}</p>
+<hr>
+<h2 id="sumário-executivo">Sumário Executivo</h2>
+<p>A arquitetura do CorePulse está bem concebida no papel (ADR-001 a ADR-009), mas a implementação atual apresenta <strong>3 violações críticas</strong>, <strong>5 violações moderadas</strong>, e <strong>3 riscos estruturais</strong>. O principal gap é a discrepância entre o que o <code>docs/architecture.md</code> declara e o que o código implementa — notadamente a fusão da camada <code>Observability.Telemetry</code> dentro de <code>Core</code>, a ausência de transactional outbox real, e o uso de reflexão em hot path que contradiz o princípio AOT-friendly.</p>
+<hr>
+<h2 id="1-violações">1. VIOLAÇÕES</h2>
+<h3 id="-crítica--v1-opentelemetry-embutido-no-core-viola-ports--adapters">🔴 CRÍTICA — V1: OpenTelemetry embutido no Core (viola Ports &amp; Adapters)</h3>
+<p><strong>Onde:</strong> <code>src/CorePulse.Core/CorePulse.Core.csproj</code> (linhas 21-26)
+<strong>O que diz o architecture.md:</strong></p>
+<blockquote>
+<p>&quot;Core depende apenas de Abstractions + BCL + MS DI abstractions (Microsoft.Extensions.DependencyInjection.Abstractions).&quot;
+§7.5 ADR-005: &quot;Nenhum adaptador de OpenTelemetry SDK é dependência obrigatória do app — opt-in via AddCorePulseTelemetry().&quot;</p>
+</blockquote>
+<p><strong>Realidade:</strong> <code>Core.csproj</code> referencia:</p>
+<ul>
+<li><code>OpenTelemetry</code> (1.16.0)</li>
+<li><code>OpenTelemetry.Extensions.Hosting</code> (1.16.0)</li>
+<li><code>OpenTelemetry.Exporter.OpenTelemetryProtocol</code> (1.16.0)</li>
+<li><code>OpenTelemetry.Exporter.Prometheus.AspNetCore</code> (1.16.0)</li>
+</ul>
+<p>O projeto separado <code>CorePulse.Observability.Telemetry</code> definido no architecture.md <strong>não existe</strong>. A classe <code>CorePulseTelemetryExtensions</code> que configura OTel SDK está dentro de <code>Core</code>.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li>Todo adotante carrega OTel SDK mesmo sem usar.</li>
+<li>Trocar OTel por outro provider exige fork do Core.</li>
+<li>Violação direta do ADR-005 e do princípio de Ports &amp; Adapters declarado.</li>
+</ul>
+<p><strong>Recomendação:</strong> Extrair <code>Diagnostics/CorePulseTelemetryExtensions.cs</code>, <code>TelemetryOptions.cs</code>, e as dependências OTel para um novo projeto <code>CorePulse.Observability.Telemetry</code>. Deixar em Core apenas <code>CorePulseDiagnostics</code> (que usa <code>System.Diagnostics.ActivitySource</code> e <code>System.Diagnostics.Metrics.Meter</code> — BCL pura).</p>
+<hr>
+<h3 id="-crítica--v2-reflexão-no-outboxdispatcher-viola-aot-friendly">🔴 CRÍTICA — V2: Reflexão no OutboxDispatcher (viola AOT-friendly)</h3>
+<p><strong>Onde:</strong> <code>src/CorePulse.Core/Outbox/OutboxDispatcher.cs</code> (linhas 17, 27-29)</p>
+<pre><code class="lang-csharp">private static readonly MethodInfo PublishAsyncMethod = typeof(IProducer).GetMethod(&quot;PublishAsync&quot;)!;
+var genericMethod = CachedMethods.GetOrAdd(messageType, t =&gt; PublishAsyncMethod.MakeGenericMethod(t));
+var resultTask = (Task)genericMethod.Invoke(producer, new object[] { context, ct })!;
+</code></pre>
+<p>Também <code>Activator.CreateInstance(contextType, ...)</code> na linha 36.</p>
+<p><strong>O que diz o architecture.md:</strong></p>
+<blockquote>
+<p>&quot;AOT-friendly&quot; (princípio §1.2)
+&quot;Pipeline unificado IFilter<t> — composição declarativa, ordenação previsível, sem reflection&quot; (ADR-002)</t></p>
+</blockquote>
+<p><strong>Realidade:</strong> O <code>OutboxDispatcher</code> usa <code>MethodInfo.GetMethod</code>, <code>MakeGenericMethod</code>, <code>Activator.CreateInstance</code>, e <code>MethodInfo.Invoke</code> — <strong>tudo no hot path de dispatch</strong>. O trimmer/IL linker do AOT não consegue preservar tipos resolvidos por nome (<code>Type.GetType(messageTypeName)</code> na linha 22). Isso quebrará em <code>dotnet publish /p:PublishAot=true</code>.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li><code>PublishAot</code> tem alta probabilidade de falha em produção.</li>
+<li>Performance degradada por reflection no caminho quente.</li>
+<li>Anula o esforço de fazer o pipeline IFilter ser AOT-friendly.</li>
+</ul>
+<p><strong>Recomendação:</strong> Substituir por:</p>
+<ol>
+<li>Um <code>IDispatchStrategy&lt;T&gt;</code> genérico registrado em DI por tipo de mensagem.</li>
+<li>Ou source generator que gera os métodos typed em compile-time.</li>
+<li>Ou <code>ITransport.DispatchAsync&lt;T&gt;(byte[] payload, ...)</code> com callbacks tipados, eliminando <code>MakeGenericMethod</code>.</li>
+</ol>
+<hr>
+<h3 id="-crítica--v3-transactional-outbox-sem-transação">🔴 CRÍTICA — V3: Transactional Outbox sem transação</h3>
+<p><strong>Onde:</strong> <code>src/CorePulse.Core/Bus/MessageBus.cs</code> (linhas 49, 59, 79, 89)</p>
+<pre><code class="lang-csharp">await _outboxStorage.EnqueueAsync(outboxMessage, transaction: null, cancellationToken);
+</code></pre>
+<p><strong>O que diz o architecture.md:</strong></p>
+<blockquote>
+<p>Diagrama §6.1 mostra: <code>begin tx → BusinessUpdate() → EnqueueAsync(msg, tx) → commit tx</code>
+§5.1: &quot;Registro da mensagem no outbox faz parte da mesma transação do EF Core.&quot;</p>
+</blockquote>
+<p><strong>Realidade:</strong> O parâmetro <code>transaction</code> é sempre <code>null</code>. Nem <code>MessageBus.Publish</code> nem <code>MessageBus.Send</code> recebem ou gerenciam escopo transacional. O <code>EFCoreOutboxStorage.EnqueueAsync</code> cria seu próprio <code>DbContext</code> e faz <code>SaveChangesAsync</code> em escopo isolado — não há atomicidade com a operação de negócio do chamador.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li>Se o app falha entre a operação de negócio e o outbox enqueue, a mensagem é perdida.</li>
+<li>O pattern transactional outbox inteiro perde sua garantia central.</li>
+<li><code>IDbTransaction? transaction</code> na interface <code>IOutboxStorage</code> (linha 11 de <code>IOutboxStorage.cs</code>) é dead code — nunca usado.</li>
+</ul>
+<p><strong>Recomendação:</strong> Ou (a) prover um <code>IOutboxStorage.EnqueueInTransactionAsync</code> que participa de <code>DbTransaction</code> do app, ou (b) adotar Unit of Work pattern onde o outbox enqueue ocorre antes do commit da transação de negócio, compartilhando o mesmo <code>DbContext</code>/<code>DbConnection</code>.</p>
+<hr>
+<h3 id="-moderada--v4-inconsistência-architecturemd-vs-implementação-dependências">🟡 MODERADA — V4: Inconsistência architecture.md vs implementação (dependências)</h3>
+<p><strong>Onde:</strong> <code>docs/architecture.md</code> §2.2 (linhas 169-176)</p>
+<p><strong>O que diz:</strong></p>
+<blockquote>
+<p>&quot;Adapters (Transports.<em>, Storage.</em>, Observability.*) dependem de Core + Abstractions.&quot;</p>
+</blockquote>
+<p><strong>Realidade:</strong> Todos os transportes e storages (RabbitMQ, InMemory, Kafka, ASB, EFCore, Marten) dependem <strong>apenas de Abstractions</strong>. Nenhum referencia Core.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li>A documentação está errada, o que confunde novos contribuidores.</li>
+<li>Na prática, a dependência só de Abstractions é <strong>melhor</strong> que o descrito — as SPIs estão todas em Abstractions. Documentação precisa ser corrigida.</li>
+</ul>
+<hr>
+<h3 id="-moderada--v5-instrumentação-duplicada">🟡 MODERADA — V5: Instrumentação duplicada</h3>
+<p><strong>Onde:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Bus/MessageBus.cs</code> (linhas 41-43)</li>
+<li><code>src/CorePulse.Core/Diagnostics/TelemetryFilter.cs</code> (linhas 17, 72, 141)</li>
+</ul>
+<p><strong>Problema:</strong> <code>MessageBus.Publish</code> e <code>MessageBus.Send</code> já criam activities manualmente. Ao mesmo tempo, <code>TelemetryPublishFilter</code> e <code>TelemetrySendFilter</code> também criam activities. Dependendo da configuração do pipeline, spans podem ser duplicados.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li>Spans duplicados no Jaeger/Tempo.</li>
+<li>Métricas infladas (ProducedCount incrementado duas vezes).</li>
+</ul>
+<p><strong>Recomendação:</strong> Remover a instrumentação manual de <code>MessageBus.cs</code> e delegar completamente aos filtros de pipeline. Ou marcar a instrumentação do MessageBus como condicional (ex.: só quando não há <code>TelemetryFilter</code> registrado).</p>
+<hr>
+<h3 id="-moderada--v6-systemtextjsonserializer-sem-suporte-aot">🟡 MODERADA — V6: <code>SystemTextJsonSerializer</code> sem suporte AOT</h3>
+<p><strong>Onde:</strong> <code>src/CorePulse.Core/Serialization/SystemTextJsonSerializer.cs</code> (linha 28)</p>
+<pre><code class="lang-csharp">public Message Deserialize(byte[] body, Type messageType)
+{
+    return (Message?)JsonSerializer.Deserialize(body, messageType, Options)
+        ?? throw new InvalidOperationException(...);
+}
+</code></pre>
+<p><strong>Problema:</strong> <code>JsonSerializer.Deserialize(body, messageType, Options)</code> usa o overload não-genérico que depende de reflection em runtime. Para AOT, é necessário usar <code>JsonSerializer.Deserialize&lt;T&gt;(body, Options)</code> com source generated contexts.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li><code>PublishAot</code> pode falhar em runtime para deserialização de mensagens.</li>
+<li>O <code>Type.GetType(messageTypeName)</code> no <code>OutboxDispatcher</code> (linha 22) agrava ainda mais.</li>
+</ul>
+<p><strong>Recomendação:</strong> Criar um <code>JsonSerializerContext</code> source-generated e usar <code>JsonSerializer.Deserialize(sourceGenContext.GetTypeInfo(messageType), body)</code>. Ou migrar o serializer para aceitar <code>JsonSerializerContext</code> via DI.</p>
+<hr>
+<h3 id="-moderada--v7-requestreply-não-implementado">🟡 MODERADA — V7: Request/Reply não implementado</h3>
+<p><strong>Onde:</strong> <code>src/CorePulse.Core/Bus/MessageBus.cs</code> (linhas 98-113)</p>
+<pre><code class="lang-csharp">throw new NotSupportedException(&quot;Request/reply not yet implemented.&quot;);
+</code></pre>
+<p><strong>Problema:</strong> <code>CreateRequestClient</code> lança <code>NotSupportedException</code> para todos os overloads. A interface <code>IMessageBus</code> na Abstractions expõe o método, mas ele não funciona. Architecture.md e ADRs descrevem o fluxo de request/reply (diagrama §6.3) como parte do MVP.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li>API incompleta mesmo em preview.</li>
+<li>Adotantes não podem usar request/reply.</li>
+</ul>
+<hr>
+<h3 id="-moderada--v8-serializador-injetado-vs-ioc-inconsistente">🟡 MODERADA — V8: Serializador injetado vs IoC inconsistente</h3>
+<p><strong>Onde:</strong> <code>src/CorePulse.Core/Builder/CorePulseBuilderExtensions.cs</code> (linha 32)</p>
+<pre><code class="lang-csharp">services.AddSingleton&lt;ISerializer, SystemTextJsonSerializer&gt;();
+</code></pre>
+<p><strong>Problema:</strong> O serializador é registrado automaticamente com implementação concreta <code>SystemTextJsonSerializer</code>, não permitindo troca de serializador (MessagePack, Protobuf, etc.). O architecture.md descreve <code>ISerializer</code> como SPI, mas não há extensão para trocá-lo.</p>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li>Limitado a JSON.</li>
+<li>Quem quiser Protobuf/MessagePack precisa substituir a registro manual e pode conflitar com defaults.</li>
+</ul>
+<p><strong>Recomendação:</strong> Adicionar <code>CorePulseConfig.UseSerializer&lt;T&gt;()</code> onde T : ISerializer, com override explícito.</p>
+<hr>
+<h3 id="-moderada--v9-kafkaasb-sem-testes-e-sem-garantia-de-funcionamento">🟡 MODERADA — V9: Kafka/ASB sem testes e sem garantia de funcionamento</h3>
+<p><strong>Onde:</strong> <code>src/CorePulse.Transports.Kafka/*</code>, <code>src/CorePulse.Transports.AzureServiceBus/*</code></p>
+<p><strong>Evidência:</strong></p>
+<ul>
+<li>Nenhum dos dois aparece no slnx <code>tests/</code> folder.</li>
+<li><code>CorePulse.Transports.AzureServiceBus</code> não tem sequer pasta <code>obj/</code> para ambos TFMs (só net10.0).</li>
+<li><code>KafkaTransport.StartAsync</code> é um <code>return Task.CompletedTask</code> vazio — não abre conexão real.</li>
+</ul>
+<p><strong>Impacto:</strong></p>
+<ul>
+<li>Transportes declarados mas não testáveis.</li>
+<li>Risco de breaking changes ao finalizar implementação.</li>
+</ul>
+<hr>
+<h2 id="2-riscos">2. RISCOS</h2>
+<h3 id="-r1--acoplamento-de-versão-otel-em-core">🟠 R1 — Acoplamento de versão OTel em Core</h3>
+<p>Core depende de OpenTelemetry <strong>1.16.0</strong> específica. Se a Microsoft lançar OTel SDK 1.17 com breaking changes ou se o adotante quiser usar uma versão diferente, há conflito de bindings. Como as dependências estão em Core (não em adapter separado), a solução exige release de nova versão do CorePulse.</p>
+<h3 id="-r2--martenoutboxstorage-bypassa-marten-sessions">🟠 R2 — <code>MartenOutboxStorage</code> bypassa Marten sessions</h3>
+<p><code>src/CorePulse.Storage.Marten/Storage/MartenOutboxStorage.cs</code> usa <code>NpgsqlConnection</code>/<code>NpgsqlCommand</code> diretamente, ignorando completamente a <code>DocumentSession</code> do Marten. Isso significa:</p>
+<ul>
+<li>Perde tracking de mudanças, eventos, e listeners do Marten.</li>
+<li>A promessa de transactional guarantee via Marten sessions (architecture.md §5.2) não se sustenta.</li>
+<li>O adotante precisa gerenciar manualmente conexões e transações.</li>
+<li>Nome <code>MartenOutboxStorage</code> é enganoso — é na verdade um <code>RawPostgresOutboxStorage</code>.</li>
+</ul>
+<h3 id="-r3--inmemorytransport-referencia-namespace-corepulsediagnostics-sem-depender-de-core">🟠 R3 — InMemoryTransport referencia namespace <code>CorePulse.Diagnostics</code> sem depender de Core</h3>
+<p><code>src/CorePulse.Transports.InMemory/Transport/InMemoryTransport.cs</code> linha 8:</p>
+<pre><code class="lang-csharp">using CorePulse.Diagnostics;
+</code></pre>
+<p>O namespace <code>CorePulse.Diagnostics</code> existe parcialmente em Abstractions (só <code>IMessageEnricher</code>) e principalmente em Core. Atualmente a using não é usada (stale import), mas se alguém adicionar <code>CorePulseDiagnostics.RetryCount.Add(...)</code> no <code>InMemoryTransport</code>, isso criará uma <strong>dependência circular</strong> se <code>Core</code> também referenciasse <code>InMemoryTransport</code> indiretamente. Por enquanto é só um <em>smell</em>, mas vulnerável a regressão.</p>
+<hr>
+<h2 id="3-pontos-fortes">3. PONTOS FORTES</h2>
+<h3 id="-pf1--abstrações-limpas-e-minimalistas">✅ PF1 — Abstrações limpas e minimalistas</h3>
+<p><code>CorePulse.Abstractions</code> (netstandard2.0) depende apenas de <code>Microsoft.Bcl.AsyncInterfaces</code> + <code>Microsoft.Extensions.DependencyInjection.Abstractions</code> + <code>System.Text.Json</code>. As interfaces <code>IMessageBus</code>, <code>ITransport</code>, <code>IProducer</code>, <code>IConsumerChannel</code>, <code>IOutboxStorage</code>, <code>IInboxStorage</code> são coesas, cada uma com responsabilidade única. O namespace estável <code>CorePulse.Transports</code>, <code>CorePulse.Outbox</code>, <code>CorePulse.Inbox</code> permite que adapters implementem SPIs sem depender de Core.</p>
+<h3 id="-pf2--pipeline-ifiltertcontext-bem-desenhado">✅ PF2 — Pipeline <code>IFilter&lt;TContext&gt;</code> bem desenhado</h3>
+<p>O pattern de middleware com <code>IFilter&lt;TContext&gt;</code> + <code>next.Send()</code> explícito (ADR-002) é limpo, ordenável, testável, e AOT-friendly por construção. As implementações concretas (<code>RetryFilter</code>, <code>InboxFilter</code>, <code>CircuitBreakerFilter</code>, <code>RateLimiterFilter</code>, <code>TelemetryFilter</code>, <code>RedeliveryFilter</code>, <code>ConsumerInvokerFilter</code>) seguem SRP. A separação <code>IConsumeFilter</code>, <code>IPublishFilter</code>, <code>ISendFilter</code> evita ambiguidade de tipos.</p>
+<h3 id="-pf3--skip-lockedreadpast-corretos-em-ambos-storages">✅ PF3 — SKIP LOCKED/READPAST corretos em ambos storages</h3>
+<p><code>EFCoreOutboxStorage</code> implementa corretamente:</p>
+<ul>
+<li><strong>Postgres:</strong> <code>UPDATE ... WHERE id IN (SELECT id FROM ... FOR UPDATE SKIP LOCKED LIMIT @batch) RETURNING *</code></li>
+<li><strong>SqlServer:</strong> <code>SELECT TOP (@batch) ... WITH (UPDLOCK, READPAST) WHERE state = 0</code></li>
+</ul>
+<p><code>MartenOutboxStorage</code> (embora bypassando Marten) implementa <code>FOR UPDATE SKIP LOCKED</code> corretamente via raw Npgsql.</p>
+<h3 id="-pf4--inbox-com-composite-key-adr-004">✅ PF4 — Inbox com composite key (ADR-004)</h3>
+<p><code>IInboxStorage</code> com chave <code>(MessageId, Endpoint[, ConsumerId])</code> está correta e implementada tanto em EF Core quanto via SQL raw no Marten. Isso permite pub/sub correto sem que um consumer bloqueie a idempotência do outro.</p>
+<h3 id="-pf5--transportes-seguem-spi-fielmente">✅ PF5 — Transportes seguem SPI fielmente</h3>
+<p>Todos os 4 transportes implementam <code>ITransport</code>, <code>IProducer</code>, <code>IConsumerChannel</code>, <code>ITopologyPlanner</code>, e <code>ITransportCapabilities</code>. RabbitMQ e InMemory estão completos com DLX/DLQ, reconexão, e fault injection. Kafka e ASB têm a estrutura básica montada.</p>
+<h3 id="-pf6--categorização-de-exceções-robusta">✅ PF6 — Categorização de exceções robusta</h3>
+<p><code>TransientMessagingException</code>, <code>PoisonMessageException</code>, <code>BusinessDomainException</code> com <code>IExceptionClassifier</code> configurável. O <code>RetryFilter</code> usa a classificação para decidir retentar ou enviar à DLQ. Isso dá controle refinado sem acoplar políticas ao handler de negócio.</p>
+<h3 id="-pf7--tratamento-de-cross-cutting-bem-planejado">✅ PF7 — Tratamento de cross-cutting bem planejado</h3>
+<p>Observabilidade (ActivitySource desde a linha 1, propagação W3C traceparent), graceful shutdown, backpressure, rate limiter, circuit breaker, logging estruturado — todos documentados com implementação presente. A qualidade do <code>TelemetryFilter</code> (propagação traceparent/baggage, span links, métricas) é notável.</p>
+<h3 id="-pf8--cicd-e-testes-bem-estruturados">✅ PF8 — CI/CD e testes bem estruturados</h3>
+<p>4 camadas de testes (unit, in-memory, container Testcontainers, E2E docker-compose), pipeline AOT nightly, ArchUnitNET para verificação de dependências, coverlet com gate ≥80%. O uso de Reqnroll + Testcontainers para BDD de mensageria é uma abordagem madura.</p>
+<hr>
+<h2 id="4-resumo-por-princípio">4. RESUMO POR PRINCÍPIO</h2>
+<table>
+<thead>
+<tr>
+<th>Princípio</th>
+<th>Arquitetura Declarada</th>
+<th>Implementação Real</th>
+<th>Conforme?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Transport-agnostic</strong></td>
+<td>SPIs em Abstractions; adapters isolados; Core não conhece adapter concreto</td>
+<td>✅ SPIs corretas em Abstractions. Transportes dependem só de Abstractions.</td>
+<td>✅ SIM</td>
+</tr>
+<tr>
+<td><strong>AOT-friendly</strong></td>
+<td>Reflexão mínima; pipeline IFilter sem reflection; PublishAot testado</td>
+<td>❌ OutboxDispatcher usa reflection pesada; serializer sem source-gen; Type.GetType() em runtime</td>
+<td>❌ NÃO (V2, V6)</td>
+</tr>
+<tr>
+<td><strong>Transactional Outbox</strong></td>
+<td>outbox enqueue na mesma tx da operação de negócio; commit atômico</td>
+<td>❌ <code>transaction: null</code> sempre; outbox em DbContext isolado; sem atomicidade</td>
+<td>❌ NÃO (V3)</td>
+</tr>
+<tr>
+<td><strong>Ports &amp; Adapters</strong></td>
+<td>Observability separado em adapter; Core sem dependência de OTel</td>
+<td>❌ OTel SDK embutido em Core; projeto Observability.Telemetry não existe</td>
+<td>❌ NÃO (V1)</td>
+</tr>
+<tr>
+<td><strong>Clean Architecture</strong></td>
+<td>Dependências apontam para dentro; Abstractions mais estável</td>
+<td>✅ Dependências corretas; Abstractions isolada.</td>
+<td>✅ SIM</td>
+</tr>
+<tr>
+<td><strong>SOLID</strong></td>
+<td>ISP, SRP, OCP, LSP, DIP declarados</td>
+<td>✅ Interfaces coesas; filtros SRP; extensões via composição</td>
+<td>✅ SIM</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="5-recomendações-prioritárias">5. RECOMENDAÇÕES PRIORITÁRIAS</h2>
+<ol>
+<li><strong>[P0]</strong> Extrair OpenTelemetry para projeto separado <code>CorePulse.Observability.Telemetry</code> — devolver Core ao estado &quot;BCL + DI abstractions only&quot;.</li>
+<li><strong>[P0]</strong> Substituir reflexão no <code>OutboxDispatcher</code> por dispatch tipado com source generator ou DI registry.</li>
+<li><strong>[P0]</strong> Implementar transactional outbox real com suporte a <code>IDbTransaction</code> / Unit of Work compartilhado.</li>
+<li><strong>[P1]</strong> Corrigir instrumentação duplicada (remover activities manuais de MessageBus, delegar a filtros).</li>
+<li><strong>[P1]</strong> Adicionar <code>UseSerializer&lt;T&gt;()</code> no <code>CorePulseConfig</code> para permitir troca de serializador.</li>
+<li><strong>[P1]</strong> Migrar <code>SystemTextJsonSerializer</code> para source-generated context.</li>
+<li><strong>[P1]</strong> Implementar Request/Reply ou marcar como <code>[Obsolete]</code> na interface.</li>
+<li><strong>[P2]</strong> Corrigir <code>docs/architecture.md</code> para refletir dependências reais.</li>
+<li><strong>[P2]</strong> Decidir se <code>MartenOutboxStorage</code> deve usar Marten DocumentSession ou permanecer raw Npgsql — e renomear adequadamente.</li>
+<li><strong>[P2]</strong> Adicionar testes de integração para Kafka e Azure Service Bus.</li>
+</ol>
+<hr>
+<p><em>Relatório gerado por Hermes Agent em 2026-07-21.</em></p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/qa/architecture-review-report.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Plano de Evolu&#231;&#227;o — Transporte Apache Kafka | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Plano de Evolu&#231;&#227;o — Transporte Apache Kafka | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/evolution-kafka.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="plano-de-evolução--transporte-apache-kafka">Plano de Evolução — Transporte Apache Kafka</h1>
+
+<p><strong>Autor:</strong> Morgan (AIOX Product Manager)
+<strong>Data:</strong> 2026-07-15
+<strong>Status:</strong> Draft v1.0
+<strong>Baseado em:</strong> Análise do codebase — transport SPI em <code>CorePulse.Abstractions/Transports/</code>, implementações RabbitMQ e InMemory, ConsumerHost, pipeline, e padrão de extensões DI</p>
+<hr>
+<h2 id="1-escolha-técnica--cliente-kafka-net">1. Escolha Técnica — Cliente Kafka .NET</h2>
+<h3 id="comparativo">Comparativo</h3>
+<table>
+<thead>
+<tr>
+<th>Critério</th>
+<th>Confluent.Kafka</th>
+<th>KafkaFlow</th>
+<th>Silverback</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Tipo</strong></td>
+<td>Cliente nativo (bindings librdkafka)</td>
+<td>Middleware framework sobre Confluent.Kafka</td>
+<td>High-level framework sobre Confluent.Kafka</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td>Apenas <code>librdkafka</code> (nativa)</td>
+<td>Confluent.Kafka + middleware runtime</td>
+<td>Confluent.Kafka + abstrações próprias</td>
+</tr>
+<tr>
+<td><strong>Abstrações próprias</strong></td>
+<td>API mínima (Producer/Consumer/Admin)</td>
+<td>Middleware pipeline, workers, topologia declarativa</td>
+<td>Endpoints configuráveis, serialização</td>
+</tr>
+<tr>
+<td><strong>Controle sobre offsets</strong></td>
+<td>Total (Commit, Seek, Position)</td>
+<td>Via middleware</td>
+<td>Parcial</td>
+</tr>
+<tr>
+<td><strong>Headers</strong></td>
+<td><code>Headers</code> nativo (IEnumerable&lt;KeyValuePair&lt;string, byte[]&gt;&gt;)</td>
+<td>Encapsulado</td>
+<td>Encapsulado</td>
+</tr>
+<tr>
+<td><strong>Peso no NuGet</strong></td>
+<td>~3 MB (bindings nativos)</td>
+<td>~1 MB + Confluent.Kafka</td>
+<td>~0.5 MB + Confluent.Kafka</td>
+</tr>
+<tr>
+<td><strong>Overhead de abstração</strong></td>
+<td>Mínimo</td>
+<td>Médio (duas camadas de abstração)</td>
+<td>Alto (três camadas: Silverback → Confluent → librdkafka)</td>
+</tr>
+<tr>
+<td><strong>Compatibilidade com SPI CorePulse</strong></td>
+<td>Mapeamento direto</td>
+<td>Conflito de abstrações</td>
+<td>Conflito de abstrações</td>
+</tr>
+<tr>
+<td><strong>Governança</strong></td>
+<td>Confluent (Apache 2.0)</td>
+<td>Xyron (MIT)</td>
+<td>BE-SEC (MIT)</td>
+</tr>
+<tr>
+<td><strong>Versão no Directory.Packages.props</strong></td>
+<td><code>2.6.1</code> ✅</td>
+<td>Não consta</td>
+<td>Não consta</td>
+</tr>
+<tr>
+<td><strong>Suporte a AOT/Trimming</strong></td>
+<td>Parcial (librdkafka nativo)</td>
+<td>Não testado</td>
+<td>Não testado</td>
+</tr>
+</tbody>
+</table>
+<h3 id="recomendação-confluentkafka">Recomendação: <strong>Confluent.Kafka</strong></h3>
+<p><strong>Justificativa:</strong></p>
+<ol>
+<li><strong>CorePulse já tem sua própria camada de abstração</strong> — as interfaces <code>ITransport</code>, <code>IProducer</code>, <code>IConsumerChannel</code>, <code>ITopologyPlanner</code> são o SPI do framework. Adicionar KafkaFlow ou Silverback criaria <strong>duas camadas de abstração</strong> competindo, aumentando complexidade e superficie de bugs.</li>
+<li><strong>Controle direto de offsets</strong> — <code>IConsumerChannel.AcknowledgeAsync</code>/<code>NackAsync</code> mapeia 1:1 com <code>Consumer.Commit()</code> e <code>Consumer.Seek()</code>. Com KafkaFlow, esse controle fica opaco.</li>
+<li><strong>Headers nativos</strong> — O <code>Headers</code> do Confluent.Kafka (lista de <code>KeyValuePair&lt;string, byte[]&gt;</code>) mapeia diretamente para <code>CorePulse.Primitives.Headers</code> sem serialização extra.</li>
+<li><strong>Já referenciado no projeto</strong> — <code>Confluent.Kafka 2.6.1</code> já consta em <code>Directory.Packages.props</code> (linha 62).</li>
+<li><strong>Sem runtime overhead desnecessário</strong> — KafkaFlow e Silverback adicionam reflexão, pools de workers e pipelines que duplicam o que CorePulse já faz em <code>ConsumerHost</code> e <code>Pipeline&lt;T&gt;</code>.</li>
+<li><strong>librdkafka nativo</strong> — Performance máxima, suporte a todas as features do protocolo Kafka (transactions, idempotent producer, compression).</li>
+</ol>
+<hr>
+<h2 id="2-mapeamento-corepulse--kafka">2. Mapeamento CorePulse → Kafka</h2>
+<table>
+<thead>
+<tr>
+<th>CorePulse</th>
+<th>Kafka (Confluent.Kafka)</th>
+<th>Detalhes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>EndpointSpec.Name</code></td>
+<td><code>Topic</code> (nome do tópico)</td>
+<td>Nome convertido via <code>NamingConvention</code> (kebab-case padrão)</td>
+</tr>
+<tr>
+<td><code>IProducer.PublishAsync&lt;TEvent&gt;</code></td>
+<td><code>IProducer&lt;string, byte[]&gt;.ProduceAsync(topic, Message&lt;string, byte[]&gt;)</code></td>
+<td>Key = <code>$&quot;{messageType}:{messageId}&quot;</code> para partitioning</td>
+</tr>
+<tr>
+<td><code>IProducer.SendAsync&lt;TCommand&gt;</code></td>
+<td><code>IProducer&lt;string, byte[]&gt;.ProduceAsync(topic, Message&lt;string, byte[]&gt;)</code></td>
+<td>Key = <code>$&quot;{messageType}:{messageId}&quot;</code> (consistente com Publish)</td>
+</tr>
+<tr>
+<td><code>IConsumerChannel.OnMessage</code></td>
+<td><code>IConsumer&lt;string, byte[]&gt;.OnMessage += handler</code></td>
+<td>Event-driven (equivalente ao RabbitMQ)</td>
+</tr>
+<tr>
+<td><code>IConsumerChannel.AcknowledgeAsync</code></td>
+<td><code>IConsumer.Commit(consumeResult)</code></td>
+<td>Commit síncrono do offset</td>
+</tr>
+<tr>
+<td><code>IConsumerChannel.NackAsync(requeue: true)</code></td>
+<td><code>topic-partition:offset seek back</code></td>
+<td><code>Consumer.Seek(offset - 1)</code> e não commita</td>
+</tr>
+<tr>
+<td><code>IConsumerChannel.NackAsync(requeue: false)</code></td>
+<td>Skip + commit</td>
+<td>Apenas commita o offset (mensagem perdida)</td>
+</tr>
+<tr>
+<td><code>ITopologyPlanner.DeclareEndpointAsync</code></td>
+<td><code>IAdminClient.CreateTopicsAsync</code></td>
+<td>Cria tópico com <code>TopicSpecification</code></td>
+</tr>
+<tr>
+<td><code>ITopologyPlanner.DeclareDlqAsync</code></td>
+<td><code>IAdminClient.CreateTopicsAsync</code></td>
+<td>Cria tópico <code>{topic}-dead</code></td>
+</tr>
+<tr>
+<td><code>ITopologyPlanner.DeleteEndpointAsync</code></td>
+<td><code>IAdminClient.DeleteTopicsAsync</code></td>
+<td>Remove tópico(s)</td>
+</tr>
+<tr>
+<td><code>DeliveredMessage.DeliveryTag</code></td>
+<td><code>TopicPartitionOffset</code></td>
+<td><code>Value = $&quot;{topic}:{partition}:{offset}&quot;</code>, <code>Sequence = offset</code></td>
+</tr>
+<tr>
+<td><code>DeliveredMessage.Body</code></td>
+<td><code>ConsumeResult&lt;string, byte[]&gt;.Message.Value</code></td>
+<td>Payload serializado</td>
+</tr>
+<tr>
+<td><code>DeliveredMessage.Headers</code></td>
+<td><code>ConsumeResult&lt;string, byte[]&gt;.Message.Headers</code></td>
+<td>Convertidos para <code>CorePulse.Primitives.Headers</code></td>
+</tr>
+<tr>
+<td><code>EndpointKind.Event</code></td>
+<td>Tópico com <code>num.partitions &gt; 1</code> <code>cleanup.policy=delete</code></td>
+<td>Pub/sub: múltiplos consumer groups</td>
+</tr>
+<tr>
+<td><code>EndpointKind.Command</code></td>
+<td>Tópico com <code>num.partitions = 1</code> <code>cleanup.policy=compact</code></td>
+<td>Command: ordenação total garantida</td>
+</tr>
+<tr>
+<td>DLQ</td>
+<td>Tópico <code>{endpoint}-dead</code></td>
+<td><code>DeclareDlqAsync</code> cria tópico separado</td>
+</tr>
+<tr>
+<td><code>DeliveryReceipt</code></td>
+<td><code>DeliveryResult&lt;string, byte[]&gt;.TopicPartitionOffset</code></td>
+<td>Tag com topic/partition/offset + Confirmed=true</td>
+</tr>
+<tr>
+<td><code>ITransportCapabilities.SupportsPartitions</code></td>
+<td><code>true</code></td>
+<td>Kafka é baseado em partições</td>
+</tr>
+<tr>
+<td><code>ITransportCapabilities.SupportsPubSub</code></td>
+<td><code>true</code></td>
+<td>Consumer groups permitem pub/sub</td>
+</tr>
+<tr>
+<td><code>ITransportCapabilities.SupportsPublisherConfirms</code></td>
+<td><code>true</code></td>
+<td><code>EnableIdempotence=true</code> + acks=all</td>
+</tr>
+</tbody>
+</table>
+<h3 id="consumer-group-id">Consumer Group ID</h3>
+<p>O consumer group id será definido por convenção:</p>
+<pre><code>{consumerId}:{endpointName}
+</code></pre>
+<ul>
+<li><code>consumerId</code> = padrão <code>&quot;default&quot;</code> (configurável via <code>KafkaOptions</code>)</li>
+<li>Coerente com o padrão RabbitMQ: <code>QueueName(endpointName, consumerId)</code> → <code>&quot;{endpoint}:{consumerId}&quot;</code></li>
+</ul>
+<h3 id="dlq-pattern">DLQ Pattern</h3>
+<pre><code>Tópico principal: {endpoint} (ex.: &quot;order-created&quot;)
+Tópico DLQ:       {endpoint}-dead (ex.: &quot;order-created-dead&quot;)
+</code></pre>
+<p>A DLQ Kafka <strong>não</strong> é automática como no RabbitMQ. O <code>ConsumerHost</code> deve:</p>
+<ol>
+<li>Tentar N reentregas (re-consume do mesmo offset)</li>
+<li>Após esgotadas, produzir mensagem no tópico <code>-dead</code> com headers originais + <code>x-error-reason</code></li>
+<li>Commitar o offset da mensagem original</li>
+</ol>
+<hr>
+<h2 id="3-estrutura-de-projeto">3. Estrutura de Projeto</h2>
+<pre><code>src/CorePulse.Transports.Kafka/
+├── CorePulse.Transports.Kafka.csproj
+├── KafkaTransport.cs              # ITransport, IAsyncDisposable + KafkaCapabilities
+├── KafkaProducer.cs               # IProducer, IAsyncDisposable
+├── KafkaConsumerChannel.cs        # IConsumerChannel, IAsyncDisposable
+├── KafkaTopologyPlanner.cs        # ITopologyPlanner
+├── KafkaConnectionManager.cs      # Singleton: IProducer&lt;string,byte[]&gt; + IConsumer&lt;string,byte[]&gt;
+├── KafkaDlqProducer.cs            # Produtor auxiliar para mensagens DLQ
+├── KafkaOptions.cs                # Configuração (bootstrap.servers, group.id, etc.)
+├── NamingConvention.cs            # Reaproveita NamingConvention ou estende
+└── KafkaTransportExtensions.cs    # DI: UseKafkaTransport(this ICorePulseConfig)
+</code></pre>
+<h3 id="diagrama-de-classes-relações">Diagrama de Classes (relações)</h3>
+<pre><code>┌────────────────────────────────────────────────────────────────┐
+│ KafkaTransport : ITransport, IAsyncDisposable                   │
+│ ├── Name → &quot;kafka&quot;                                              │
+│ ├── Capabilities → KafkaCapabilities                            │
+│ ├── StartAsync → inicializa KafkaConnectionManager              │
+│ ├── CreateProducerAsync → KafkaProducer                          │
+│ ├── CreateConsumerAsync → KafkaConsumerChannel                   │
+│ ├── CreateTopologyPlannerAsync → KafkaTopologyPlanner            │
+│ └── StopAsync → fecha conexões                                   │
+└────────────────────────────────────────────────────────────────┘
+         │
+         ├──► KafkaConnectionManager (singleton)
+         │    ├── IProducer&lt;string, byte[]&gt; (pool)
+         │    ├── IConsumer&lt;string, byte[]&gt; (pool, por group.id)
+         │    └── IAdminClient (topologia)
+         │
+         ├──► KafkaProducer : IProducer, IAsyncDisposable
+         │    └── IProducer&lt;string, byte[]&gt; (do manager)
+         │
+         ├──► KafkaConsumerChannel : IConsumerChannel, IAsyncDisposable
+         │    ├── IConsumer&lt;string, byte[]&gt; (do manager)
+         │    └── Subscribe ao tópico
+         │
+         └──► KafkaTopologyPlanner : ITopologyPlanner
+              └── IAdminClient (do manager)
+</code></pre>
+<hr>
+<h2 id="4-fases-de-implementação">4. Fases de Implementação</h2>
+<h3 id="fase-1--pacote-e-dependências-baixo">Fase 1 — Pacote e Dependências (Baixo)</h3>
+<p><strong>Objetivo:</strong> Criar projeto, csproj, configurar dependências e garantir que compila.</p>
+<p><strong>Tasks:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depende</th>
+<th>Estimativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1.1</td>
+<td>Criar <code>src/CorePulse.Transports.Kafka/CorePulse.Transports.Kafka.csproj</code></td>
+<td>—</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>1.2</td>
+<td>Adicionar no <code>CorePulse.slnx</code></td>
+<td>1.1</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>1.3</td>
+<td>Adicionar <code>Confluent.Kafka</code> em <code>Directory.Packages.props</code> (já existe v2.6.1)</td>
+<td>—</td>
+<td>0 min</td>
+</tr>
+<tr>
+<td>1.4</td>
+<td>Adicionar <code>Microsoft.Extensions.DependencyInjection</code> e <code>Logging.Abstractions</code></td>
+<td>—</td>
+<td>0 min</td>
+</tr>
+<tr>
+<td>1.5</td>
+<td>Criar <code>KafkaOptions.cs</code> com propriedades iniciais</td>
+<td>1.1</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>1.6</td>
+<td>Criar <code>NamingConvention.cs</code> (reaproveitar ou kebab-case específico)</td>
+<td>1.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>1.7</td>
+<td>Adicionar <code>InternalsVisibleTo</code> para <code>CorePulse.UnitTests</code></td>
+<td>1.1</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>1.8</td>
+<td>Adicionar <code>README.md</code> com documentação inicial (pack)</td>
+<td>1.1</td>
+<td>10 min</td>
+</tr>
+<tr>
+<td>1.9</td>
+<td><code>dotnet build</code> — confirmar compilação limpa</td>
+<td>todas</td>
+<td>5 min</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total estimado:</strong> ~1h 25min</p>
+<p><strong>Critérios de aceite:</strong></p>
+<ul>
+<li>[x] <code>dotnet build src/CorePulse.Transports.Kafka/</code> sem erros</li>
+<li>[x] Projeto listado no <code>.slnx</code></li>
+<li>[x] <code>KafkaOptions</code> expõe <code>BootstrapServers</code>, <code>GroupId</code> padrão, <code>Topics</code> prefix opcional</li>
+<li>[x] <code>NamingConvention</code> com <code>TopicName(string endpointName)</code> → <code>kebab-case</code></li>
+</ul>
+<hr>
+<h3 id="fase-2--producer-médio">Fase 2 — Producer (Médio)</h3>
+<p><strong>Objetivo:</strong> Implementar <code>KafkaProducer</code> com <code>PublishAsync</code> e <code>SendAsync</code>.</p>
+<p><strong>Tasks:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depende</th>
+<th>Estimativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2.1</td>
+<td>Criar <code>KafkaConnectionManager.cs</code> — pool de <code>IProducer&lt;string, byte[]&gt;</code></td>
+<td>Fase 1</td>
+<td>45 min</td>
+</tr>
+<tr>
+<td>2.2</td>
+<td>Criar <code>KafkaProducer.cs</code> — <code>IProducer</code></td>
+<td>2.1</td>
+<td>1h</td>
+</tr>
+<tr>
+<td>2.3</td>
+<td>Implementar <code>PublishAsync&lt;TEvent&gt;</code> — serializar, criar <code>Message&lt;string, byte[]&gt;</code>, headers, <code>ProduceAsync</code></td>
+<td>2.2</td>
+<td>1h</td>
+</tr>
+<tr>
+<td>2.4</td>
+<td>Implementar <code>SendAsync&lt;TCommand&gt;</code> — mesmo padrão, com <code>ReplyTo</code> em header</td>
+<td>2.2</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>2.5</td>
+<td>Implementar <code>IAsyncDisposable</code> — <code>Flush()</code> + <code>Dispose()</code></td>
+<td>2.2</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>2.6</td>
+<td>Configurar <code>EnableIdempotence=true</code> no producer (garantir exactly-once)</td>
+<td>2.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>2.7</td>
+<td>Logging estruturado com <code>ILogger&lt;KafkaProducer&gt;</code></td>
+<td>2.2</td>
+<td>15 min</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total estimado:</strong> ~4h</p>
+<p><strong>Critérios de aceite:</strong></p>
+<ul>
+<li>[x] <code>KafkaProducer.PublishAsync</code> cria <code>Message&lt;string, byte[]&gt;</code> com key=<code>$&quot;{messageType}:{messageId}&quot;</code>, body serializado, headers convertidos</li>
+<li>[x] Headers CorePulse → Kafka Headers: <code>x-correlation-id</code>, <code>x-message-type</code>, <code>x-message-id</code>, <code>x-source-id</code>, mais headers do contexto</li>
+<li>[x] <code>DeliveryReceipt</code> retorna com tag no formato <code>&quot;{topic}:{partition}:{offset}&quot;</code> e <code>Sequence = offset</code></li>
+<li>[x] Producer configurado com idempotência (<code>EnableIdempotence=true</code>, <code>acks=all</code>)</li>
+<li>[x] Dispose assíncrono faz <code>Flush(TimeSpan.FromSeconds(5))</code> antes de fechar</li>
+</ul>
+<hr>
+<h3 id="fase-3--consumer-médio">Fase 3 — Consumer (Médio)</h3>
+<p><strong>Objetivo:</strong> Implementar <code>KafkaConsumerChannel</code> com consumo event-driven, ack/nack e gestão de offsets.</p>
+<p><strong>Tasks:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depende</th>
+<th>Estimativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3.1</td>
+<td>Estender <code>KafkaConnectionManager</code> com pool de <code>IConsumer&lt;string, byte[]&gt;</code></td>
+<td>2.1</td>
+<td>45 min</td>
+</tr>
+<tr>
+<td>3.2</td>
+<td>Criar <code>KafkaConsumerChannel.cs</code> — <code>IConsumerChannel</code></td>
+<td>3.1</td>
+<td>1h 30min</td>
+</tr>
+<tr>
+<td>3.3</td>
+<td>Implementar <code>StartAsync</code> — <code>Subscribe(topic)</code>, criar thread de consume, conectar <code>OnMessage</code></td>
+<td>3.2</td>
+<td>1h</td>
+</tr>
+<tr>
+<td>3.4</td>
+<td>Implementar <code>OnMessage</code> → <code>DeliveredMessage</code> (headers, body, tag com offset/partition)</td>
+<td>3.2</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>3.5</td>
+<td>Implementar <code>AcknowledgeAsync</code> → <code>Commit(consumeResult)</code></td>
+<td>3.2</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>3.6</td>
+<td>Implementar <code>NackAsync(requeue: true)</code> → <code>Seek(offset - 1)</code> sem commit</td>
+<td>3.2</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>3.7</td>
+<td>Implementar <code>NackAsync(requeue: false)</code> → commit offset (skip)</td>
+<td>3.2</td>
+<td>10 min</td>
+</tr>
+<tr>
+<td>3.8</td>
+<td>Implementar <code>StopAsync</code> → <code>Close()</code> + <code>Unsubscribe()</code></td>
+<td>3.2</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>3.9</td>
+<td>Implementar <code>DeliverOnceAsync</code> → <code>Task.CompletedTask</code> (event-driven, não polling)</td>
+<td>3.2</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>3.10</td>
+<td>Configurar <code>AutoOffsetReset=Latest</code> (ou Early por opção), <code>EnableAutoCommit=false</code></td>
+<td>3.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>3.11</td>
+<td>Tratamento de <code>ConsumeException</code> e re-subscribe em rebalance</td>
+<td>3.2</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>3.12</td>
+<td>Logging estruturado (subscribe, consume, ack, nack, rebalance)</td>
+<td>3.2</td>
+<td>20 min</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total estimado:</strong> ~6h 15min</p>
+<p><strong>Critérios de aceite:</strong></p>
+<ul>
+<li>[x] <code>KafkaConsumerChannel.StartAsync</code> subscribe no tópico e inicia consume loop em background</li>
+<li>[x] <code>OnMessage</code> disparado com <code>DeliveredMessage</code> contendo body, headers, <code>DeliveryTag(Value=$&quot;{topic}:{partition}:{offset}&quot;, Sequence=offset)</code></li>
+<li>[x] <code>AcknowledgeAsync</code> commita offset corretamente (síncrono)</li>
+<li>[x] <code>NackAsync(requeue: true)</code> faz seek de volta ao offset anterior (garante reprocessamento)</li>
+<li>[x] <code>NackAsync(requeue: false)</code> commita skip (mensagem perdida intencionalmente)</li>
+<li>[x] <code>StopAsync</code> faz <code>Consumer.Close()</code> graciosamente</li>
+<li>[x] Config <code>EnableAutoCommit=false</code> — controle exclusivo via <code>Commit()</code> explícito</li>
+<li>[x] Tratamento de rebalance: <code>OnPartitionsAssigned</code>/<code>OnPartitionsRevoked</code> com log</li>
+</ul>
+<h3 id="consumer-loop--design">Consumer Loop — Design</h3>
+<pre><code class="lang-csharp">// KafkaConsumerChannel.StartAsync
+_channel = Task.Run(() =&gt; ConsumeLoop(ct), ct);
+
+private async Task ConsumeLoop(CancellationToken ct)
+{
+    _consumer.Subscribe(topic);
+    while (!ct.IsCancellationRequested)
+    {
+        try
+        {
+            var result = _consumer.Consume(ct);
+            var delivered = MapToDeliveredMessage(result);
+            await OnMessage.InvokeAsync(delivered);
+            // Nota: não commita aqui — ConsumerHost chama AcknowledgeAsync
+        }
+        catch (OperationCanceledException) { break; }
+        catch (ConsumeException ex)
+        {
+            _logger.LogError(ex, &quot;Consume error&quot;);
+        }
+    }
+}
+</code></pre>
+<hr>
+<h3 id="fase-4--topology-baixo">Fase 4 — Topology (Baixo)</h3>
+<p><strong>Objetivo:</strong> Implementar <code>KafkaTopologyPlanner</code> com AdminClient.</p>
+<p><strong>Tasks:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depende</th>
+<th>Estimativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>4.1</td>
+<td>Estender <code>KafkaConnectionManager</code> com <code>IAdminClient</code></td>
+<td>2.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>4.2</td>
+<td>Criar <code>KafkaTopologyPlanner.cs</code> — <code>ITopologyPlanner</code></td>
+<td>4.1</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>4.3</td>
+<td>Implementar <code>DeclareEndpointAsync</code> — <code>CreateTopicsAsync</code> com <code>TopicSpecification</code></td>
+<td>4.2</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>4.4</td>
+<td>Mapear <code>EndpointKind</code> → configuração de tópico (partições, cleanup policy)</td>
+<td>4.2</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>4.5</td>
+<td>Implementar <code>DeclareDlqAsync</code> — criar tópico <code>{endpoint}-dead</code></td>
+<td>4.2</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>4.6</td>
+<td>Implementar <code>DeleteEndpointAsync</code> — <code>DeleteTopicsAsync</code></td>
+<td>4.2</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>4.7</td>
+<td>Tratamento de <code>TopicExistsException</code> (idempotência)</td>
+<td>4.3</td>
+<td>10 min</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total estimado:</strong> ~2h 25min</p>
+<p><strong>Critérios de aceite:</strong></p>
+<ul>
+<li>[x] <code>DeclareEndpointAsync(Event)</code> → tópico com <code>num.partitions=3</code>, <code>cleanup.policy=delete</code>, <code>retention.ms=604800000</code> (7d)</li>
+<li>[x] <code>DeclareEndpointAsync(Command)</code> → tópico com <code>num.partitions=1</code>, <code>cleanup.policy=compact</code>, <code>min.compaction.lag.ms=0</code></li>
+<li>[x] <code>DeclareDlqAsync</code> → tópico <code>{endpoint}-dead</code> com <code>num.partitions=1</code>, <code>cleanup.policy=delete</code></li>
+<li>[x] Idempotente: se tópico já existe, não lança erro</li>
+<li>[x] Configurações de tópico customizáveis via <code>KafkaOptions.TopicSettings</code></li>
+</ul>
+<hr>
+<h3 id="fase-5--transport--extensions-médio">Fase 5 — Transport + Extensions (Médio)</h3>
+<p><strong>Objetivo:</strong> Implementar <code>KafkaTransport</code>, DI extensions, <code>KafkaCapabilities</code>, e integrar ao <code>ConsumerHost</code>.</p>
+<p><strong>Tasks:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depende</th>
+<th>Estimativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5.1</td>
+<td>Criar <code>KafkaTransport.cs</code> — <code>ITransport</code>, <code>IAsyncDisposable</code></td>
+<td>Fases 2,3,4</td>
+<td>1h</td>
+</tr>
+<tr>
+<td>5.2</td>
+<td>Implementar <code>StartAsync</code> — inicializar <code>KafkaConnectionManager</code></td>
+<td>5.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>5.3</td>
+<td>Implementar <code>StopAsync</code> — <code>IAdminClient.Drop()</code> + <code>IProducer.Flush()</code></td>
+<td>5.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>5.4</td>
+<td>Implementar factory methods (<code>CreateProducerAsync</code>, <code>CreateConsumerAsync</code>, <code>CreateTopologyPlannerAsync</code>)</td>
+<td>5.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>5.5</td>
+<td>Criar <code>KafkaCapabilities</code> — <code>TransportCapabilities</code> override</td>
+<td>5.1</td>
+<td>10 min</td>
+</tr>
+<tr>
+<td>5.6</td>
+<td>Criar <code>KafkaTransportExtensions.cs</code> — <code>UseKafkaTransport(this ICorePulseConfig)</code></td>
+<td>5.1</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>5.7</td>
+<td>Adicionar <code>Kafka</code> ao enum <code>TransportType</code> em <code>ICorePulseConfig.cs</code></td>
+<td>—</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>5.8</td>
+<td>Registrar <code>KafkaDlqProducer</code> (produtor auxiliar para DLQ)</td>
+<td>5.1</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>5.9</td>
+<td>Integração com <code>ConsumerHost</code> — testar loop completo</td>
+<td>5.6</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>5.10</td>
+<td>Logging estruturado no transporte</td>
+<td>5.1</td>
+<td>15 min</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total estimado:</strong> ~3h 35min</p>
+<p><strong>Critérios de aceite:</strong></p>
+<ul>
+<li>[x] <code>UseKafkaTransport(opts =&gt; opts.BootstrapServers = &quot;...&quot;)</code> registra todos os serviços</li>
+<li>[x] <code>TransportType.Kafka</code> adicionado e configurado</li>
+<li>[x] <code>KafkaCapabilities</code>: <code>SupportsPartitions=true</code>, <code>SupportsPubSub=true</code>, <code>SupportsPublisherConfirms=true</code>, <code>MaxMessageSizeBytes=1MB</code> (default Kafka)</li>
+<li>[x] <code>KafkaTransport.Name</code> = <code>&quot;kafka&quot;</code></li>
+<li>[x] <code>dotnet build</code> completo sem erros</li>
+<li>[x] Integração funcional: <code>ConsumerHost</code> consegue consumir mensagens via Kafka</li>
+</ul>
+<hr>
+<h3 id="fase-6--testes-com-testcontainerskafka-alto">Fase 6 — Testes com Testcontainers.Kafka (Alto)</h3>
+<p><strong>Objetivo:</strong> Testes de integração com Kafka rodando em container Docker via Testcontainers.</p>
+<p><strong>Tasks:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depende</th>
+<th>Estimativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>6.1</td>
+<td>Adicionar <code>Testcontainers.Kafka 4.6.0</code> em <code>Directory.Packages.props</code></td>
+<td>—</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>6.2</td>
+<td>Criar <code>tests/CorePulse.UnitTests/Transports/Kafka/</code> fixture</td>
+<td>—</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>6.3</td>
+<td>Criar <code>KafkaContainerFixture</code> — <code>IAsyncLifetime</code> com <code>KafkaBuilder</code> + <code>Network</code></td>
+<td>6.2</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>6.4</td>
+<td>Teste: criar tópico via <code>KafkaTopologyPlanner</code> e verificar com <code>IAdminClient</code></td>
+<td>Fase 4</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>6.5</td>
+<td>Teste: producer publica mensagem, consumer lê e ack</td>
+<td>Fases 2,3</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>6.6</td>
+<td>Teste: producer publica, consumer nack com requeue=true, mensagem é reprocessada</td>
+<td>Fases 2,3</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>6.7</td>
+<td>Teste: consumer nack com requeue=false, mensagem é skipada</td>
+<td>Fases 2,3</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>6.8</td>
+<td>Teste: header propagation — headers CorePulse preservados</td>
+<td>Fases 2,3</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>6.9</td>
+<td>Teste: DLQ — mensagem não processada após N tentativas vai para tópico <code>-dead</code></td>
+<td>Fases 2,3,5</td>
+<td>30 min</td>
+</tr>
+<tr>
+<td>6.10</td>
+<td>Teste: topologia — <code>DeclareEndpointAsync</code> cria tópico com configurações corretas</td>
+<td>Fase 4</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>6.11</td>
+<td>Teste: idempotência — publicar mesma mensagem com <code>MessageId</code> duplicado</td>
+<td>Fase 2</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>6.12</td>
+<td>Teste: stop/start consumer channel</td>
+<td>Fase 3</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>6.13</td>
+<td>Teste: dispose do producer com <code>Flush</code></td>
+<td>Fase 2</td>
+<td>10 min</td>
+</tr>
+<tr>
+<td>6.14</td>
+<td>Teste: múltiplas partições — mensagens distribuídas entre partições</td>
+<td>Fases 2,3</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>6.15</td>
+<td>Adicionar CI workflow — pular testes Kafka se Docker não disponível</td>
+<td>—</td>
+<td>15 min</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total estimado:</strong> ~8h 30min</p>
+<p><strong>Critérios de aceite:</strong></p>
+<ul>
+<li>[x] <code>Testcontainers.Kafka</code> funciona em CI/CD local e GitHub Actions</li>
+<li>[x] 12+ testes de integração rodando contra Kafka real</li>
+<li>[x] Testes de producer, consumer, ack, nack, requeue, DLQ, headers, topologia</li>
+<li>[x] Testes marcados com <code>[Trait(&quot;Category&quot;, &quot;Integration&quot;)]</code> e <code>[Trait(&quot;Requires&quot;, &quot;Docker&quot;)]</code></li>
+<li>[x] CI/CD: testes Kafka pulados quando <code>DOCKER_HOST</code> não disponível</li>
+</ul>
+<hr>
+<h3 id="fase-7--sample-helloworld-com-kafka-baixo">Fase 7 — Sample HelloWorld com Kafka (Baixo)</h3>
+<p><strong>Objetivo:</strong> Criar sample funcional demonstrando publish + consume com Kafka.</p>
+<p><strong>Tasks:</strong></p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Task</th>
+<th>Depende</th>
+<th>Estimativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>7.1</td>
+<td>Adicionar <code>samples/HelloWorld.Kafka/HelloWorld.Kafka.csproj</code></td>
+<td>Fase 5</td>
+<td>10 min</td>
+</tr>
+<tr>
+<td>7.2</td>
+<td>Referenciar <code>CorePulse.Core</code> + <code>CorePulse.Transports.Kafka</code></td>
+<td>7.1</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>7.3</td>
+<td>Adicionar no <code>CorePulse.slnx</code></td>
+<td>7.1</td>
+<td>5 min</td>
+</tr>
+<tr>
+<td>7.4</td>
+<td>Criar <code>Program.cs</code> com <code>UseKafkaTransport</code></td>
+<td>7.1</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>7.5</td>
+<td>Criar <code>OrderCreated</code> message + <code>OrderCreatedConsumer</code></td>
+<td>7.1</td>
+<td>15 min</td>
+</tr>
+<tr>
+<td>7.6</td>
+<td>Configurar <code>appsettings.json</code> com bootstrap.servers</td>
+<td>7.1</td>
+<td>10 min</td>
+</tr>
+<tr>
+<td>7.7</td>
+<td>Adicionar <code>docker-compose.yml</code> com Kafka + Zookeeper/KRaft local</td>
+<td>7.1</td>
+<td>20 min</td>
+</tr>
+<tr>
+<td>7.8</td>
+<td>README com instruções de execução</td>
+<td>7.1</td>
+<td>15 min</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Total estimado:</strong> ~1h 40min</p>
+<p><strong>Critérios de aceite:</strong></p>
+<ul>
+<li>[x] <code>dotnet run</code> no sample com <code>docker compose up</code> prévio funciona end-to-end</li>
+<li>[x] Mensagem publicada → consumida → ack → log de confirmação</li>
+<li>[x] <code>docker-compose.yml</code> com Kafka (usando KRaft, sem Zookeeper)</li>
+<li>[x] README documenta pré-requisitos e passo-a-passo</li>
+</ul>
+<hr>
+<h2 id="5-resumo-de-esforço">5. Resumo de Esforço</h2>
+<table>
+<thead>
+<tr>
+<th>Fase</th>
+<th>Nome</th>
+<th>Esforço</th>
+<th>Depêndencias</th>
+<th>Riscos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Pacote e dependências</td>
+<td><strong>Baixo</strong> (~1h 25min)</td>
+<td>—</td>
+<td>Nenhum</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Producer</td>
+<td><strong>Médio</strong> (~4h)</td>
+<td>Fase 1</td>
+<td>Serialização com ISerializer; idempotência Kafka</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Consumer</td>
+<td><strong>Médio</strong> (~6h 15min)</td>
+<td>Fase 2</td>
+<td>Loop de consume thread-safe; rebalance handling</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Topology</td>
+<td><strong>Baixo</strong> (~2h 25min)</td>
+<td>Fase 2</td>
+<td>Configuração de tópicos por EndpointKind</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Transport + Extensions</td>
+<td><strong>Médio</strong> (~3h 35min)</td>
+<td>Fases 2,3,4</td>
+<td>Registro DI; integração ConsumerHost</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Testes Testcontainers</td>
+<td><strong>Alto</strong> (~8h 30min)</td>
+<td>Fases 2,3,4,5</td>
+<td>Docker disponível; lentidão do container</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Sample HelloWorld</td>
+<td><strong>Baixo</strong> (~1h 40min)</td>
+<td>Fase 5</td>
+<td>Documentação</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>Total</strong></td>
+<td></td>
+<td></td>
+<td><strong>~28h (3-4 sprints)</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="dependências-entre-fases">Dependências entre fases</h3>
+<pre><code>Fase 1 ──► Fase 2 ──► Fase 3 ──► Fase 5 ──► Fase 7
+              │                     ▲
+              ▼                     │
+            Fase 4 ────────────────┘
+              │
+              ▼
+            Fase 6
+</code></pre>
+<hr>
+<h2 id="6-riscos-e-mitigações">6. Riscos e Mitigações</h2>
+<table>
+<thead>
+<tr>
+<th>Risco</th>
+<th>Impacto</th>
+<th>Probabilidade</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Kafka requer Docker para testes</strong></td>
+<td>Testes de integração não rodam sem Docker</td>
+<td>Alta</td>
+<td>CI/CD condicional: <code>[Trait(&quot;Requires&quot;, &quot;Docker&quot;)]</code>; fallback para mock do <code>IAdminClient</code></td>
+</tr>
+<tr>
+<td><strong>Serialização/deserialização com ISerializer existente</strong></td>
+<td><code>ISerializer.Serialize&lt;T&gt;</code> retorna <code>byte[]</code> — compatível com Kafka <code>Message.Value</code></td>
+<td>Baixa</td>
+<td>Kafka aceita <code>byte[]</code> nativamente; sem necessidade de <code>ISerializer&lt;T&gt;</code> do Confluent</td>
+</tr>
+<tr>
+<td><strong>Consumer group id e offset management</strong></td>
+<td>Offset commit errado causa perda ou duplicação de mensagens</td>
+<td>Média</td>
+<td><code>EnableAutoCommit=false</code> + commit síncrono explícito + testes de ack/nack</td>
+</tr>
+<tr>
+<td><strong>Rebalance handling</strong></td>
+<td>Partições reassignadas durante consumo podem causar duplicatas</td>
+<td>Média</td>
+<td><code>OnPartitionsRevoked</code> → commit pendente; <code>OnPartitionsAssigned</code> → log</td>
+</tr>
+<tr>
+<td><strong>librdkafka nativo (binário não gerenciado)</strong></td>
+<td>Falha em plataformas não suportadas pelo Confluent.Kafka</td>
+<td>Baixa</td>
+<td>Confluent.Kafka suporta Windows/Linux/macOS x64/arm64</td>
+</tr>
+<tr>
+<td><strong>Thread de consume bloqueante</strong></td>
+<td><code>Consumer.Consume(ct)</code> é bloqueante — pode travar shutdown</td>
+<td>Média</td>
+<td><code>Consume(ct)</code> com cancellation token; <code>Task.Run</code> para loop</td>
+</tr>
+<tr>
+<td><strong>Tamanho de mensagem (1MB default Kafka)</strong></td>
+<td>Mensagens &gt; 1MB são rejeitadas</td>
+<td>Média</td>
+<td>Documentar limite; <code>MaxMessageSizeBytes</code> em capabilities; config <code>message.max.bytes</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="7-detalhamento-de-arquivos">7. Detalhamento de Arquivos</h2>
+<h3 id="71-kafkaoptionscs">7.1 <code>KafkaOptions.cs</code></h3>
+<pre><code class="lang-csharp">namespace CorePulse.Transports.Kafka;
+
+public sealed class KafkaOptions
+{
+    public string BootstrapServers { get; set; } = &quot;localhost:9092&quot;;
+    public string GroupId { get; set; } = &quot;corepulse&quot;;
+    public string ClientIdPrefix { get; set; } = &quot;corepulse&quot;;
+    public int PrefetchCount { get; set; } = 100;
+    public int MaxConcurrentConsumers { get; set; } = Environment.ProcessorCount * 2;
+    public bool EnableIdempotence { get; set; } = true;
+    public string AutoOffsetReset { get; set; } = &quot;latest&quot;;
+    public int FlushTimeoutSeconds { get; set; } = 5;
+    public int TopicReplicationFactor { get; set; } = 1;
+    public Dictionary&lt;EndpointKind, TopicSettings&gt; TopicDefaults { get; set; } = new()
+    {
+        [EndpointKind.Event] = new TopicSettings { Partitions = 3, CleanupPolicy = &quot;delete&quot;, RetentionMs = 604_800_000 },
+        [EndpointKind.Command] = new TopicSettings { Partitions = 1, CleanupPolicy = &quot;compact&quot;, MinCompactionLagMs = 0 },
+        [EndpointKind.Request] = new TopicSettings { Partitions = 1, CleanupPolicy = &quot;delete&quot; },
+        [EndpointKind.Reply] = new TopicSettings { Partitions = 1, CleanupPolicy = &quot;delete&quot;, RetentionMs = 86_400_000 },
+    };
+
+    public sealed class TopicSettings
+    {
+        public int Partitions { get; set; } = 1;
+        public string CleanupPolicy { get; set; } = &quot;delete&quot;;
+        public long RetentionMs { get; set; } = -1;
+        public long MinCompactionLagMs { get; set; } = -1;
+    }
+}
+</code></pre>
+<h3 id="72-kafkacapabilitiescs">7.2 <code>KafkaCapabilities.cs</code></h3>
+<pre><code class="lang-csharp">internal sealed class KafkaCapabilities : TransportCapabilities
+{
+    public override bool SupportsPublisherConfirms =&gt; true;
+    public override bool SupportsPubSub =&gt; true;
+    public override bool SupportsPartitions =&gt; true;
+    public override long MaxMessageSizeBytes =&gt; 1 * 1024 * 1024; // 1 MB (default Kafka)
+}
+</code></pre>
+<h3 id="73-kafkatransportextensionscs">7.3 <code>KafkaTransportExtensions.cs</code></h3>
+<pre><code class="lang-csharp">public static class KafkaTransportExtensions
+{
+    public static ICorePulseConfig UseKafkaTransport(
+        this ICorePulseConfig config,
+        Action&lt;KafkaOptions&gt;? configure = null)
+    {
+        var options = new KafkaOptions();
+        configure?.Invoke(options);
+        config.Services.AddSingleton(options);
+        config.Services.AddSingleton&lt;NamingConvention&gt;(_ =&gt; NamingConvention.KebabCase);
+        config.Services.AddSingleton&lt;KafkaConnectionManager&gt;();
+        config.Services.AddSingleton&lt;ITransport, KafkaTransport&gt;();
+        config.TransportType = TransportType.Kafka;
+        return config;
+    }
+}
+</code></pre>
+<h3 id="74-kafkaconnectionmanagercs">7.4 <code>KafkaConnectionManager.cs</code></h3>
+<pre><code class="lang-csharp">public sealed class KafkaConnectionManager : IAsyncDisposable
+{
+    private readonly KafkaOptions _options;
+    private readonly ILogger&lt;KafkaConnectionManager&gt; _logger;
+
+    private IProducer&lt;string, byte[]&gt;? _producer;
+    private IAdminClient? _adminClient;
+
+    // Pool de consumers por group.id
+    private readonly ConcurrentDictionary&lt;string, IConsumer&lt;string, byte[]&gt;&gt; _consumers = new();
+
+    public IProducer&lt;string, byte[]&gt; GetProducer();
+    public IConsumer&lt;string, byte[]&gt; GetConsumer(string groupId, string clientId);
+    public IAdminClient GetAdminClient();
+
+    public async ValueTask DisposeAsync();
+}
+</code></pre>
+<h3 id="75-kafkaproducercs--publishasync-essencial">7.5 <code>KafkaProducer.cs</code> — PublishAsync Essencial</h3>
+<pre><code class="lang-csharp">public async Task&lt;DeliveryReceipt&gt; PublishAsync&lt;TEvent&gt;(IPublishContext&lt;TEvent&gt; context, CancellationToken ct)
+    where TEvent : Message, IEvent
+{
+    var producer = _connectionManager.GetProducer();
+    var topic = _naming.TopicName(context.Destination.Name);
+    var body = _serializer.Serialize(context.Message);
+
+    var kafkaMessage = new Message&lt;string, byte[]&gt;
+    {
+        Key = $&quot;{typeof(TEvent).FullName}:{context.MessageId}&quot;,
+        Value = body,
+        Headers = new Headers
+        {
+            { &quot;x-correlation-id&quot;, Encoding.UTF8.GetBytes(context.CorrelationId.ToString()) },
+            { &quot;x-message-type&quot;, Encoding.UTF8.GetBytes(typeof(TEvent).FullName) },
+            { &quot;x-message-id&quot;, Encoding.UTF8.GetBytes(context.MessageId.ToString()) },
+        }
+    };
+
+    // Headers custom do contexto
+    foreach (var key in context.Headers.Keys)
+    {
+        var val = context.Headers.GetOrNull(key);
+        if (val is not null)
+            kafkaMessage.Headers.Add(key, Encoding.UTF8.GetBytes(val));
+    }
+
+    var result = await producer.ProduceAsync(topic, kafkaMessage, ct);
+    var tag = new DeliveryTag($&quot;{result.Topic}:{result.Partition}:{result.Offset}&quot;, result.Offset.Value);
+    return new DeliveryReceipt(tag, confirmed: true);
+}
+</code></pre>
+<h3 id="76-kafkaconsumerchannelcs--acknack">7.6 <code>KafkaConsumerChannel.cs</code> — Ack/Nack</h3>
+<pre><code class="lang-csharp">public Task AcknowledgeAsync(DeliveryTag tag, CancellationToken ct)
+{
+    if (_currentResult is not null &amp;&amp; tag == _lastDeliveryTag)
+    {
+        _consumer.Commit(_currentResult);
+        _logger.LogDebug(&quot;Committed offset {Offset} for {Topic}&quot;, tag, Endpoint.Name);
+    }
+    return Task.CompletedTask;
+}
+
+public Task NackAsync(DeliveryTag tag, bool requeue, string? reason, CancellationToken ct)
+{
+    if (tag.Sequence.HasValue &amp;&amp; tag == _lastDeliveryTag)
+    {
+        if (requeue)
+        {
+            var offset = new Offset(tag.Sequence.Value);
+            var tpo = new TopicPartitionOffset(Endpoint.Name, _lastPartition, offset);
+            _consumer.Seek(tpo);
+            _logger.LogWarning(&quot;Seek back to {Offset} for requeue: {Reason}&quot;, tag, reason);
+        }
+        else
+        {
+            _consumer.Commit(_currentResult);
+            _logger.LogWarning(&quot;Skipped offset {Offset} (no requeue): {Reason}&quot;, tag, reason);
+        }
+    }
+    return Task.CompletedTask;
+}
+</code></pre>
+<h3 id="77-kafkatopologyplannercs--declareendpointasync-essencial">7.7 <code>KafkaTopologyPlanner.cs</code> — DeclareEndpointAsync Essencial</h3>
+<pre><code class="lang-csharp">public async Task DeclareEndpointAsync(EndpointSpec spec, CancellationToken ct)
+{
+    var admin = _connectionManager.GetAdminClient();
+    var topicName = _naming.TopicName(spec.Name);
+    var settings = _options.TopicDefaults.GetValueOrDefault(spec.Kind, _options.TopicDefaults[EndpointKind.Event]);
+
+    try
+    {
+        await admin.CreateTopicsAsync(new[]
+        {
+            new TopicSpecification
+            {
+                Name = topicName,
+                NumPartitions = settings.Partitions,
+                ReplicationFactor = _options.TopicReplicationFactor,
+                Configs = BuildConfig(settings),
+            }
+        }, new CreateTopicsOptions { RequestTimeout = TimeSpan.FromSeconds(30) });
+    }
+    catch (CreateTopicsException ex) when (ex.Error.Code == ErrorCode.TopicAlreadyExists)
+    {
+        // Idempotente — tópico já existe
+    }
+}
+</code></pre>
+<hr>
+<h2 id="8-extensões-futuras-fora-do-escopo">8. Extensões Futuras (Fora do Escopo)</h2>
+<ul>
+<li><strong>Transactional producer</strong> para outbox exactly-once com Kafka Transactions</li>
+<li><strong>Compacted topics</strong> para event sourcing / state snapshots</li>
+<li><strong>Kafka Streams</strong> integrado para processamento stateful</li>
+<li><strong>Schema Registry</strong> com Avro/Protobuf</li>
+<li><strong>Particionamento customizado</strong> por chave de domínio (ex.: <code>OrderId</code>)</li>
+<li><strong>Multi-cluster</strong> — failover entre clusters Kafka</li>
+<li><strong>Kafka Connect</strong> sink/source connectors</li>
+</ul>
+<hr>
+<h2 id="9-checklist-de-qualidade">9. Checklist de Qualidade</h2>
+<h3 id="por-fase">Por Fase</h3>
+<ul>
+<li>[ ] Fase 1: <code>dotnet build</code> limpo, projeto no <code>.slnx</code></li>
+<li>[ ] Fase 2: Producer publica com idempotência, headers propagados, <code>DisposeAsync</code> com <code>Flush</code></li>
+<li>[ ] Fase 3: Consumer loop event-driven, ack commita offset, nack(requeue) faz seek, nack(no-requeue) skip</li>
+<li>[ ] Fase 4: Tópicos criados com configuração por <code>EndpointKind</code>, idempotente</li>
+<li>[ ] Fase 5: <code>UseKafkaTransport</code> funcional, <code>TransportType.Kafka</code> adicionado</li>
+<li>[ ] Fase 6: 12+ testes de integração rodando contra Testcontainers.Kafka</li>
+<li>[ ] Fase 7: Sample HelloWorld.Kafka funcional com docker-compose</li>
+</ul>
+<h3 id="global">Global</h3>
+<ul>
+<li>[ ] Nenhuma dependência para <code>CorePulse.Core</code> ou outros transports</li>
+<li>[ ] <code>InternalsVisibleTo</code> para testes</li>
+<li>[ ] XML docs em todas as classes públicas</li>
+<li>[ ] Segue padrão de nomenclatura dos transports existentes</li>
+<li>[ ] README.md no pacote NuGet</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/evolution-kafka.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

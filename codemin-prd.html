@@ -1,0 +1,1850 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Product Requirements Document — CodeMin | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Product Requirements Document — CodeMin | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/codemin-prd.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="product-requirements-document--codemin">Product Requirements Document — CodeMin</h1>
+
+<p><strong>Produto:</strong> CodeMin — Assistente de Codificação LLM Local (CPU-only)
+<strong>Versão do Documento:</strong> 1.0.0
+<strong>Autor:</strong> Morgan (AIOX Product Manager)
+<strong>Data:</strong> 2026-07-09
+<strong>Status:</strong> Draft
+<strong>Template:</strong> AIOX PRD v2.0</p>
+<hr>
+<h2 id="sumário-executivo">Sumário Executivo</h2>
+<p>O CodeMin é um sistema de LLM local (CPU-only), gratuito e open-source para assistência de codificação. Ele integra-se ao OpenCode e ao VS Code via Continue.dev, usando o modelo Qwen2.5-Coder 7B quantizado via Ollama/llama.cpp. Seu objetivo é democratizar o acesso a assistentes de IA para programação, eliminando a dependência de GPU e assinaturas pagas. Com 2 comandos para instalar e latência de autocomplete inferior a 3 segundos, o CodeMin entrega uma experiência comparável a soluções comerciais (GitHub Copilot, Cursor) — mas 100% local, offline e com privacidade total.</p>
+<hr>
+<h2 id="1-problema-e-oportunidade">1. Problema e Oportunidade</h2>
+<h3 id="11-o-problema">1.1 O Problema</h3>
+<p>Desenvolvedores individuais, entusiastas open-source e profissionais em mercados emergentes enfrentam uma barreira significativa para adotar assistentes de IA na codificação:</p>
+<table>
+<thead>
+<tr>
+<th>Barreira</th>
+<th>Impacto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Custo</strong></td>
+<td>GitHub Copilot custa US$ 10-39/mês; Cursor US$ 20/mês; ChatGPT Pro US$ 20/mês — inviável para muitos devs</td>
+</tr>
+<tr>
+<td><strong>GPU Obrigatória</strong></td>
+<td>Modelos locais exigem GPU (pelo menos 6-8 GB VRAM) para rodar com desempenho aceitável</td>
+</tr>
+<tr>
+<td><strong>Privacidade</strong></td>
+<td>Soluções em nuvem enviam código para servidores externos — violação de políticas em empresas e projetos sensíveis</td>
+</tr>
+<tr>
+<td><strong>Dependência de Internet</strong></td>
+<td>Chat e autocomplete param de funcionar sem conexão</td>
+</tr>
+<tr>
+<td><strong>Complexidade</strong></td>
+<td>Soluções self-hosted existentes exigem configuração complexa (Docker, CUDA, Python venvs)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-a-oportunidade">1.2 A Oportunidade</h3>
+<p>Existem <strong>mais de 30 milhões de desenvolvedores no mundo</strong> sem acesso a GPU. Destes:</p>
+<ul>
+<li>~70% usam notebooks sem GPU dedicada</li>
+<li>~25% estão em regiões onde assinaturas em dólar são proibitivas</li>
+<li>~15% trabalham com código proprietário que não pode sair da máquina</li>
+</ul>
+<p>Nenhuma solução atual atende <strong>simultaneamente</strong> aos critérios: gratuito + CPU-only + offline + instalação simples + qualidade aceitável.</p>
+<p><strong>CodeMin preenche esse gap.</strong></p>
+<hr>
+<h2 id="2-público-alvo-e-personas">2. Público-Alvo e Personas</h2>
+<h3 id="21-persona-1-joana--a-dev-caseira">2.1 Persona 1: Joana — A Dev Caseira</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Idade</strong></td>
+<td>24 anos</td>
+</tr>
+<tr>
+<td><strong>Ocupação</strong></td>
+<td>Estudante de Ciência da Computação / Desenvolvedora Júnior</td>
+</tr>
+<tr>
+<td><strong>Setup</strong></td>
+<td>Notebook Lenovo IdeaPad 3, Ryzen 5 5500U, 16 GB RAM, sem GPU</td>
+</tr>
+<tr>
+<td><strong>Dor</strong></td>
+<td>Quer usar assistente de código mas não pode pagar assinatura. Tentou rodar modelos locais e travou o notebook.</td>
+</tr>
+<tr>
+<td><strong>Comportamento</strong></td>
+<td>Usa VS Code, programa em Python/JS, faz projetos da faculdade e open-source</td>
+</tr>
+<tr>
+<td><strong>Frustração</strong></td>
+<td>&quot;Gastei 2 dias tentando fazer o CodeLlama rodar. Desisti.&quot;</td>
+</tr>
+<tr>
+<td><strong>Valor do CodeMin</strong></td>
+<td>Instalação em 2 comandos, autocomplete funcionando, zero configuração</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-persona-2-carlos--o-profissional-sem-verba">2.2 Persona 2: Carlos — O Profissional Sem Verba</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Idade</strong></td>
+<td>35 anos</td>
+</tr>
+<tr>
+<td><strong>Ocupação</strong></td>
+<td>Desenvolvedor Full Stack em startup brasileira</td>
+</tr>
+<tr>
+<td><strong>Setup</strong></td>
+<td>Desktop i7-10700, 32 GB RAM, sem GPU</td>
+</tr>
+<tr>
+<td><strong>Dor</strong></td>
+<td>Empresa não libera verba para Copilot. Código do cliente não pode sair da máquina por contrato.</td>
+</tr>
+<tr>
+<td><strong>Comportamento</strong></td>
+<td>Trabalha com Java + Spring no backend, React no frontend</td>
+</tr>
+<tr>
+<td><strong>Frustração</strong></td>
+<td>&quot;Preciso de ajuda com código legado mas não posso colar no ChatGPT.&quot;</td>
+</tr>
+<tr>
+<td><strong>Valor do CodeMin</strong></td>
+<td>Privacidade total, refatoração de código legado, sem custo para a empresa</td>
+</tr>
+</tbody>
+</table>
+<h3 id="23-persona-3-ana--a-entusiasta-open-source">2.3 Persona 3: Ana — A Entusiasta Open-Source</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Idade</strong></td>
+<td>29 anos</td>
+</tr>
+<tr>
+<td><strong>Ocupação</strong></td>
+<td>Contribuidora de projetos open-source / DevOps</td>
+</tr>
+<tr>
+<td><strong>Setup</strong></td>
+<td>ThinkPad X220 (2012!), 8 GB RAM, Core i5</td>
+</tr>
+<tr>
+<td><strong>Dor</strong></td>
+<td>Máquina antiga, quer ferramentas modernas mas hardware limita. Acredita em software livre.</td>
+</tr>
+<tr>
+<td><strong>Comportamento</strong></td>
+<td>Trabalha com Go, Rust, Python. Prefere tudo open-source.</td>
+</tr>
+<tr>
+<td><strong>Frustração</strong></td>
+<td>&quot;Se não é open-source e não roda no meu ThinkPad, não serve pra mim.&quot;</td>
+</tr>
+<tr>
+<td><strong>Valor do CodeMin</strong></td>
+<td>Open-source (MIT), CPU-only, roda em hardware velho, filosofia alinhada</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="3-visão-do-produto">3. Visão do Produto</h2>
+<h3 id="31-o-codemin-é">3.1 O CodeMin é:</h3>
+<ul>
+<li>✅ Um <strong>assistente de codificação local</strong> que roda inteiramente na máquina do usuário</li>
+<li>✅ <strong>CPU-only</strong> (GPU acelera, mas não é necessária)</li>
+<li>✅ <strong>Gratuito</strong> — sem assinatura, sem limites, sem contas</li>
+<li>✅ <strong>Open-source</strong> (licença MIT) — auditável, extensível, comunitário</li>
+<li>✅ <strong>Offline-first</strong> — funciona sem internet após o download inicial dos modelos</li>
+<li>✅ <strong>Plug-and-play</strong> — instalação em 2 comandos</li>
+</ul>
+<h3 id="32-o-codemin-não-é">3.2 O CodeMin NÃO é:</h3>
+<ul>
+<li>❌ <strong>Um modelo novo</strong> — usamos modelos existentes (Qwen2.5-Coder, CodeLlama, DeepSeek-Coder)</li>
+<li>❌ <strong>Um IDE</strong> — integra-se a IDEs existentes (VS Code, JetBrains) via Continue.dev</li>
+<li>❌ <strong>Uma plataforma de deploy</strong> — não hospeda modelos, não gerencia infraestrutura</li>
+<li>❌ <strong>Um competidor do Copilot</strong> — é uma alternativa gratuita e local com escopo mais modesto</li>
+<li>❌ <strong>Uma ferramenta para todos os casos</strong> — focado em assistência de código, não conversa geral</li>
+</ul>
+<h3 id="33-posicionamento">3.3 Posicionamento</h3>
+<blockquote>
+<p><strong>&quot;CodeMin: Seu copiloto local, gratuito e privado — sem GPU, sem assinatura, sem desculpas.&quot;</strong></p>
+</blockquote>
+<hr>
+<h2 id="4-objetivos-e-métricas-de-sucesso-okrs">4. Objetivos e Métricas de Sucesso (OKRs)</h2>
+<h3 id="41-okr-trimestre-1-mvp--v2">4.1 OKR Trimestre 1 (MVP + V2)</h3>
+<table>
+<thead>
+<tr>
+<th>Objetivo</th>
+<th>Key Result</th>
+<th>Métrica</th>
+<th>Meta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>O1: Estabelecer base de usuários ativos</strong></td>
+<td>KR1: Downloads do CLI</td>
+<td>Contagem de downloads npm/github</td>
+<td>2.000 downloads no primeiro mês</td>
+</tr>
+<tr>
+<td></td>
+<td>KR2: Usuários ativos semanais</td>
+<td>Heartbeat de uso (comandos executados)</td>
+<td>500 usuários ativos</td>
+</tr>
+<tr>
+<td></td>
+<td>KR3: Issues/PRs da comunidade</td>
+<td>Contagem no GitHub</td>
+<td>20+ contribuições</td>
+</tr>
+<tr>
+<td><strong>O2: Entregar experiência de qualidade mínima viável</strong></td>
+<td>KR1: Latência de autocomplete</td>
+<td>P95 da latência em hardware-alvo</td>
+<td>&lt; 3s</td>
+</tr>
+<tr>
+<td></td>
+<td>KR2: Latência de chat</td>
+<td>P95 da latência</td>
+<td>&lt; 15s</td>
+</tr>
+<tr>
+<td></td>
+<td>KR3: Taxa de erro de instalação</td>
+<td>Falhas em <code>codemin install</code></td>
+<td>&lt; 10%</td>
+</tr>
+<tr>
+<td><strong>O3: Garantir satisfação do usuário</strong></td>
+<td>KR1: NPS da ferramenta</td>
+<td>Survey pós-uso</td>
+<td>&gt; 30</td>
+</tr>
+<tr>
+<td></td>
+<td>KR2: Taxa de retenção D7</td>
+<td>Usaram nos dias 0 e 7</td>
+<td>&gt; 40%</td>
+</tr>
+<tr>
+<td></td>
+<td>KR3: Issues críticas abertas</td>
+<td>Contagem no GitHub</td>
+<td>&lt; 5</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-okr-trimestre-2-v3">4.2 OKR Trimestre 2 (V3)</h3>
+<table>
+<thead>
+<tr>
+<th>Objetivo</th>
+<th>Key Result</th>
+<th>Meta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>O4: Expandir capacidade do sistema</strong></td>
+<td>Suporte a 8+ linguagens</td>
+<td>8 linguagens com qualidade aceitável</td>
+</tr>
+<tr>
+<td></td>
+<td>Autocomplete por contexto</td>
+<td>Precisão de sugestões &gt; 60%</td>
+</tr>
+<tr>
+<td></td>
+<td>Tempo de resposta &lt; 1.5s autocomplete</td>
+<td>P95 &lt; 1.5s</td>
+</tr>
+<tr>
+<td><strong>O5: Construir ecossistema</strong></td>
+<td>Plugin VS Code publicado na marketplace</td>
+<td>1.000 instalações</td>
+</tr>
+<tr>
+<td></td>
+<td>Documentação completa em PT/EN</td>
+<td>95% de cobertura</td>
+</tr>
+<tr>
+<td></td>
+<td>5+ contribuidores externos ativos</td>
+<td>Média de 5 PRs/semana</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="5-funcionalidades-por-fase-moscow">5. Funcionalidades por Fase (MoSCoW)</h2>
+<h3 id="51-mvp-sprint-1-2">5.1 MVP (Sprint 1-2)</h3>
+<table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Funcionalidade</th>
+<th>ID</th>
+<th>Prioridade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Instalação via CLI (<code>codemin install</code>)</td>
+<td>FR-MVP-01</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Download automático do modelo Qwen2.5-Coder 7B</td>
+<td>FR-MVP-02</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Chat contextual sobre código (OpenCode)</td>
+<td>FR-MVP-03</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Config Generator → <code>opencode.json</code></td>
+<td>FR-MVP-04</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Config Generator → <code>continue.config.json</code></td>
+<td>FR-MVP-05</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Comando <code>codemin status</code> (verificação de saúde)</td>
+<td>FR-MVP-06</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Comando <code>codemin chat</code> (CLI nativa)</td>
+<td>FR-MVP-07</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Geração de código a partir de linguagem natural</td>
+<td>FR-MVP-08</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Could Have</strong></td>
+<td>Explicação de código selecionado</td>
+<td>FR-MVP-09</td>
+<td>C</td>
+</tr>
+<tr>
+<td><strong>Won't Have</strong></td>
+<td>Autocomplete inline (FIM) via Continue.dev no MVP</td>
+<td>FR-MVP-10</td>
+<td>W</td>
+</tr>
+</tbody>
+</table>
+<h3 id="52-v2-sprint-3-6">5.2 V2 (Sprint 3-6)</h3>
+<table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Funcionalidade</th>
+<th>ID</th>
+<th>Prioridade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Autocomplete inline (FIM) via Continue.dev</td>
+<td>FR-V2-01</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Refatoração de código</td>
+<td>FR-V2-02</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Suporte a múltiplas linguagens (Python, JS/TS, Java)</td>
+<td>FR-V2-03</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Detecção de bugs em código selecionado</td>
+<td>FR-V2-04</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Code review (segurança + boas práticas)</td>
+<td>FR-V2-05</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Geração de testes unitários</td>
+<td>FR-V2-06</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Documentação automática de funções/métodos</td>
+<td>FR-V2-07</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Could Have</strong></td>
+<td>Comando <code>codemin update</code> (atualização de modelos)</td>
+<td>FR-V2-08</td>
+<td>C</td>
+</tr>
+<tr>
+<td><strong>Could Have</strong></td>
+<td>Fallback automático para modelo menor (Qwen2.5-Coder 1.5B)</td>
+<td>FR-V2-09</td>
+<td>C</td>
+</tr>
+<tr>
+<td><strong>Won't Have</strong></td>
+<td>Suporte a JetBrains</td>
+<td>FR-V2-10</td>
+<td>W</td>
+</tr>
+</tbody>
+</table>
+<h3 id="53-v3-sprint-7-12">5.3 V3 (Sprint 7-12)</h3>
+<table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Funcionalidade</th>
+<th>ID</th>
+<th>Prioridade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Suporte total a 8 linguagens (+Go, Rust, C++, C#, Ruby)</td>
+<td>FR-V3-01</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Múltiplos modelos selecionáveis (Qwen, CodeLlama, DeepSeek)</td>
+<td>FR-V3-02</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Must Have</strong></td>
+<td>Gerenciamento de modelos (lista, download, remover)</td>
+<td>FR-V3-03</td>
+<td>M</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Autocomplete multi-arquivo (context-aware)</td>
+<td>FR-V3-04</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Plugin VS Code oficial (abstraindo Continue.dev)</td>
+<td>FR-V3-05</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Should Have</strong></td>
+<td>Suporte a JetBrains (via Continue.dev)</td>
+<td>FR-V3-06</td>
+<td>S</td>
+</tr>
+<tr>
+<td><strong>Could Have</strong></td>
+<td>CodeMin GUI (interface web local)</td>
+<td>FR-V3-07</td>
+<td>C</td>
+</tr>
+<tr>
+<td><strong>Could Have</strong></td>
+<td>Fine-tuning de modelos para codebase específica</td>
+<td>FR-V3-08</td>
+<td>C</td>
+</tr>
+<tr>
+<td><strong>Could Have</strong></td>
+<td>Comandos de benchmarking (<code>codemin bench</code>)</td>
+<td>FR-V3-09</td>
+<td>C</td>
+</tr>
+<tr>
+<td><strong>Won't Have</strong></td>
+<td>Suporte a GPU CUDA otimizado (aceleração adicional)</td>
+<td>FR-V3-10</td>
+<td>W</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>Legenda MoSCoW:</strong> M = Must Have (essencial para a release), S = Should Have (importante mas não crítico), C = Could Have (desejável), W = Won't Have (explicitamente fora do escopo)</p>
+</blockquote>
+<hr>
+<h2 id="6-requisitos-funcionais-detalhados">6. Requisitos Funcionais Detalhados</h2>
+<h3 id="61-mvp">6.1 MVP</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nome</th>
+<th>Descrição</th>
+<th>Prioridade</th>
+<th>Critério de Aceitação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-MVP-01</td>
+<td>CLI de Instalação</td>
+<td>Comando <code>codemin install</code> que instala todas as dependências e faz download do modelo</td>
+<td>M</td>
+<td><code>codemin install</code> completa em &lt; 5 min em banda larga; cria diretório <code>~/.codemin/</code>; logs de progresso visíveis</td>
+</tr>
+<tr>
+<td>FR-MVP-02</td>
+<td>Download de Modelo</td>
+<td>Download automático do Qwen2.5-Coder 7B Q4_K_M (~4.7 GB) do HuggingFace</td>
+<td>M</td>
+<td>Download com barra de progresso; resume se interrompido; valida checksum SHA256; armazena em <code>~/.codemin/models/</code></td>
+</tr>
+<tr>
+<td>FR-MVP-03</td>
+<td>Chat Contextual</td>
+<td>Interface de chat via OpenCode que entende o contexto do código aberto no editor</td>
+<td>M</td>
+<td>Enviar pergunta sobre código selecionado → receber resposta em &lt; 15s; resposta relevante ao contexto enviado</td>
+</tr>
+<tr>
+<td>FR-MVP-04</td>
+<td>Config OpenCode</td>
+<td>Gerar <code>opencode.json</code> com provider configurado para Ollama (compatível API OpenAI)</td>
+<td>M</td>
+<td>Arquivo gerado com endpoint <code>http://localhost:11434/v1</code>, model <code>qwen2.5-coder:7b</code>, parâmetros otimizados; instruções de onde colocar o arquivo</td>
+</tr>
+<tr>
+<td>FR-MVP-05</td>
+<td>Config Continue.dev</td>
+<td>Gerar <code>config.json</code> para Continue.dev com modelo local</td>
+<td>M</td>
+<td>Arquivo gerado com <code>models</code> apontando para Ollama; <code>tabAutocompleteModel</code> configurado; documentado no README</td>
+</tr>
+<tr>
+<td>FR-MVP-06</td>
+<td>Status Check</td>
+<td>Comando <code>codemin status</code> que verifica integridade da instalação</td>
+<td>M</td>
+<td>Verifica: Ollama rodando, modelo baixado, configurações existentes; saída legível com ✓/✗</td>
+</tr>
+<tr>
+<td>FR-MVP-07</td>
+<td>Chat Nativo</td>
+<td>Comando <code>codemin chat</code> para conversar sem IDE</td>
+<td>S</td>
+<td>Interface de chat no terminal; mantém histórico por sessão; responde em &lt; 15s</td>
+</tr>
+<tr>
+<td>FR-MVP-08</td>
+<td>Geração de Código</td>
+<td>A partir de descrição em linguagem natural, gerar código no contexto do projeto</td>
+<td>S</td>
+<td>&quot;Crie uma função que valida CPF em Python&quot; → retorna código Python funcional; respeita linguagem do arquivo atual</td>
+</tr>
+<tr>
+<td>FR-MVP-09</td>
+<td>Explicação de Código</td>
+<td>Selecionar trecho de código e pedir explicação</td>
+<td>C</td>
+<td>Explicação em linguagem natural do código selecionado; identifica padrões, algoritmos, complexidade</td>
+</tr>
+<tr>
+<td>FR-MVP-10</td>
+<td>Autocomplete FIM</td>
+<td>~ (adiado para V2)</td>
+<td>W</td>
+<td>N/A</td>
+</tr>
+</tbody>
+</table>
+<h3 id="62-v2">6.2 V2</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nome</th>
+<th>Descrição</th>
+<th>Prioridade</th>
+<th>Critério de Aceitação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-V2-01</td>
+<td>Autocomplete FIM</td>
+<td>Autocomplete inline (Fill-in-the-Middle) via Continue.dev no VS Code</td>
+<td>M</td>
+<td>Sugestões aparecem enquanto digita; latência &lt; 3s (P95); precisa de &lt; 5s para exibir primeira sugestão</td>
+</tr>
+<tr>
+<td>FR-V2-02</td>
+<td>Refatoração</td>
+<td>Selecionar código + instrução de refatoração → código refatorado</td>
+<td>M</td>
+<td>&quot;Extraia esse trecho para uma função separada&quot; → executa corretamente; código gerado é sintaticamente válido</td>
+</tr>
+<tr>
+<td>FR-V2-03</td>
+<td>Multi-linguagem</td>
+<td>Suporte a Python, JavaScript, TypeScript, Java</td>
+<td>M</td>
+<td>Geração e chat funcionam nas 4 linguagens; acurácia sintática &gt; 90%</td>
+</tr>
+<tr>
+<td>FR-V2-04</td>
+<td>Detecção de Bugs</td>
+<td>Analisar código selecionado e apontar possíveis bugs</td>
+<td>M</td>
+<td>Detecta: null pointer, out-of-bounds, variáveis não usadas, tipos incompatíveis; reporta com linha e explicação</td>
+</tr>
+<tr>
+<td>FR-V2-05</td>
+<td>Code Review</td>
+<td>Análise de segurança e boas práticas do código</td>
+<td>S</td>
+<td>Identifica: SQL injection, XSS, hardcoded secrets, falta de validação; classifica por severidade</td>
+</tr>
+<tr>
+<td>FR-V2-06</td>
+<td>Geração de Testes</td>
+<td>Gerar testes unitários a partir de função/método selecionado</td>
+<td>S</td>
+<td>Gera testes no framework da linguagem (pytest, Jest, JUnit); 80%+ de cobertura da função alvo</td>
+</tr>
+<tr>
+<td>FR-V2-07</td>
+<td>Documentação</td>
+<td>Gerar docstring/comentários JSDoc para código selecionado</td>
+<td>S</td>
+<td>Gera documentação seguindo convenção da linguagem (PEP 257, JSDoc, JavaDoc)</td>
+</tr>
+<tr>
+<td>FR-V2-08</td>
+<td>Atualização</td>
+<td><code>codemin update</code> para atualizar CodeMin e modelos</td>
+<td>C</td>
+<td>Verifica versão online; faz download incremental se possível; rollback em caso de falha</td>
+</tr>
+<tr>
+<td>FR-V2-09</td>
+<td>Fallback</td>
+<td>Se 7B consumir muita RAM, usar automática ou manualmente modelo 1.5B</td>
+<td>C</td>
+<td>Detecção automática de RAM &lt; 12 GB → sugerir fallback; <code>codemin use codermodel --small</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="63-v3">6.3 V3</h3>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Nome</th>
+<th>Descrição</th>
+<th>Prioridade</th>
+<th>Critério de Aceitação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FR-V3-01</td>
+<td>8+ Linguagens</td>
+<td>Suporte expandido: Go, Rust, C++, C#, Ruby (além das 4 do V2)</td>
+<td>M</td>
+<td>Geração funcional e testes sintáticos em todas; acurácia &gt; 85%</td>
+</tr>
+<tr>
+<td>FR-V3-02</td>
+<td>Múltiplos Modelos</td>
+<td>Seleção entre Qwen, CodeLlama, DeepSeek-Coder, Mistral</td>
+<td>M</td>
+<td><code>codemin list-models</code>, <code>codemin use &lt;modelo&gt;</code>; troca sem reinstalar; benchmark comparativo integrado</td>
+</tr>
+<tr>
+<td>FR-V3-03</td>
+<td>Gerenciamento</td>
+<td>Listar, baixar, remover, alternar entre modelos</td>
+<td>M</td>
+<td><code>codemin model list</code>, <code>model download</code>, <code>model remove</code>; semântica de gerenciamento completa</td>
+</tr>
+<tr>
+<td>FR-V3-04</td>
+<td>Multi-arquivo</td>
+<td>Autocomplete que considera múltiplos arquivos abertos</td>
+<td>S</td>
+<td>Sugestões baseadas em imports, símbolos e tipos de outros arquivos do projeto</td>
+</tr>
+<tr>
+<td>FR-V3-05</td>
+<td>Plugin VS Code</td>
+<td>Extensão VS Code oficial (interface própria, abstrai Continue.dev)</td>
+<td>S</td>
+<td>Comandos <code>CodeMin: Chat</code>, <code>CodeMin: Explicar</code>, <code>CodeMin: Revisar</code>; painel lateral; instalação 1 clique</td>
+</tr>
+<tr>
+<td>FR-V3-06</td>
+<td>JetBrains</td>
+<td>Suporte a IDEs JetBrains via Continue.dev</td>
+<td>S</td>
+<td>Autocomplete e chat funcionando em IntelliJ, PyCharm, GoLand</td>
+</tr>
+<tr>
+<td>FR-V3-07</td>
+<td>GUI Web</td>
+<td>Interface web local (<code>http://localhost:8080</code>) com chat e configurações</td>
+<td>C</td>
+<td>Interface responsiva; gerenciamento visual de modelos; chat com histórico</td>
+</tr>
+<tr>
+<td>FR-V3-08</td>
+<td>Fine-tuning</td>
+<td>Scripts para fine-tuning do modelo base na codebase do usuário</td>
+<td>C</td>
+<td><code>codemin finetune</code> preprocessa repositório gital; gera LoRA adapters; funde ao modelo base</td>
+</tr>
+<tr>
+<td>FR-V3-09</td>
+<td>Benchmark</td>
+<td><code>codemin bench</code> para medir desempenho</td>
+<td>C</td>
+<td>Mede: tokens/s, latência, uso de RAM/CPU; compara entre modelos; gera relatório</td>
+</tr>
+<tr>
+<td>FR-V3-10</td>
+<td>GPU Bonus</td>
+<td>Aceleração CUDA/Metal para GPUs disponíveis (opcional)</td>
+<td>W</td>
+<td>Detecta GPU disponível; usa llama.cpp com aceleração; mantém compatibilidade CPU</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="7-requisitos-não-funcionais">7. Requisitos Não Funcionais</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Categoria</th>
+<th>Requisito</th>
+<th>Métrica / Especificação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR-01</td>
+<td>Privacidade</td>
+<td>Zero dados saem da máquina do usuário</td>
+<td>Inspeção de rede Wireshark: 0 pacotes para internet durante uso; verificação em CI/CD de ausência de telemetria</td>
+</tr>
+<tr>
+<td>NFR-02</td>
+<td>Hardware</td>
+<td>CPU-only (sem GPU necessária)</td>
+<td>Funciona em CPU sem GPU presente; GPU é bônus, não requisito</td>
+</tr>
+<tr>
+<td>NFR-03</td>
+<td>RAM</td>
+<td>Mínima: 8 GB; Recomendada: 16 GB+</td>
+<td>Modelo 7B Q4_K_M usa ~4.7 GB RAM; sistema + Ollama &lt; 6 GB total com 7B; ~3 GB com 1.5B</td>
+</tr>
+<tr>
+<td>NFR-04</td>
+<td>Latência Autocomplete</td>
+<td>Resposta do modelo em &lt; 3s (P95)</td>
+<td>Medido em hardware-alvo (Ryzen 5, 16 GB DDR4, NVMe SSD); FIM (Fill-in-the-Middle)</td>
+</tr>
+<tr>
+<td>NFR-05</td>
+<td>Latência Chat</td>
+<td>Resposta do modelo em &lt; 15s (P95)</td>
+<td>Medido em hardware-alvo; streaming progressivo (token a token)</td>
+</tr>
+<tr>
+<td>NFR-06</td>
+<td>Throughput</td>
+<td>Mínimo de 5 tokens/s em hardware-alvo</td>
+<td>Benchmark com prompt de 500 tokens + geração de 200 tokens</td>
+</tr>
+<tr>
+<td>NFR-07</td>
+<td>Licenciamento</td>
+<td>Open-source, permissiva</td>
+<td>MIT ou Apache 2.0; sem cláusulas restritivas</td>
+</tr>
+<tr>
+<td>NFR-08</td>
+<td>Custo</td>
+<td>Zero para o usuário final</td>
+<td>Sem assinatura, sem microtransações, sem conta, sem limites</td>
+</tr>
+<tr>
+<td>NFR-09</td>
+<td>Offline</td>
+<td>Funciona sem internet</td>
+<td>Apenas download inicial requer internet; cache de modelos local; fallback gracioso</td>
+</tr>
+<tr>
+<td>NFR-10</td>
+<td>Instalação</td>
+<td>Simples — 1 a 2 comandos</td>
+<td><code>npm install -g codemin</code> ou <code>curl | bash</code>; instalação completa &lt; 10 min</td>
+</tr>
+<tr>
+<td>NFR-11</td>
+<td>Tamanho</td>
+<td>Download razoável</td>
+<td>Modelo principal: ~4.7 GB (GGUF Q4_K_M); ferramenta: &lt; 50 MB</td>
+</tr>
+<tr>
+<td>NFR-12</td>
+<td>Armazenamento</td>
+<td>Gerenciamento de espaço</td>
+<td><code>codemin clean</code> limpa caches; aviso quando disco &lt; 10 GB livre</td>
+</tr>
+<tr>
+<td>NFR-13</td>
+<td>Sistema Operacional</td>
+<td>Cross-platform</td>
+<td>Windows (10+), macOS (12+), Linux (Ubuntu 20.04+, Fedora 36+)</td>
+</tr>
+<tr>
+<td>NFR-14</td>
+<td>Arquitetura</td>
+<td>x86_64 (amd64); ARM64 experimental</td>
+<td>Suporte primário x86_64; ARM64 (Apple Silicon, Raspberry Pi 5) como experimental</td>
+</tr>
+<tr>
+<td>NFR-15</td>
+<td>Segurança</td>
+<td>Sandbox de execução</td>
+<td>Código gerado NÃO é executado automaticamente; CLI não executa comandos sem confirmação explícita</td>
+</tr>
+<tr>
+<td>NFR-16</td>
+<td>Manutenibilidade</td>
+<td>Código modular e testado</td>
+<td>Cobertura de testes &gt; 80%; linting; CI/CD automatizado</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="8-integrações">8. Integrações</h2>
+<h3 id="81-opencode-provider-compatível-com-openai">8.1 OpenCode (Provider Compatível com OpenAI)</h3>
+<p>O OpenCode suporta providers compatíveis com a API da OpenAI. O CodeMin expõe o Ollama como um endpoint que imita essa API.</p>
+<p><strong>Configuração gerada (<code>opencode.json</code>):</strong></p>
+<pre><code class="lang-json">{
+  &quot;provider&quot;: &quot;openai&quot;,
+  &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+  &quot;apiBase&quot;: &quot;http://localhost:11434/v1&quot;,
+  &quot;apiKey&quot;: &quot;codemin-local&quot;,
+  &quot;stream&quot;: true,
+  &quot;maxTokens&quot;: 2048,
+  &quot;temperature&quot;: 0.2,
+  &quot;contextLength&quot;: 8192
+}
+</code></pre>
+<p><strong>Funcionalidades integradas:</strong></p>
+<ul>
+<li>Chat contextual sobre código</li>
+<li>Geração de código com system prompt otimizado para codificação</li>
+<li>Refatoração e explicação via chat</li>
+</ul>
+<h3 id="82-continuedev-autocomplete-no-vs-code">8.2 Continue.dev (Autocomplete no VS Code)</h3>
+<p>O Continue.dev é uma extensão open-source para VS Code e JetBrains que suporta modelos locais.</p>
+<p><strong>Configuração gerada (<code>~/.continue/config.json</code>):</strong></p>
+<pre><code class="lang-json">{
+  &quot;models&quot;: [
+    {
+      &quot;title&quot;: &quot;CodeMin Qwen 7B&quot;,
+      &quot;provider&quot;: &quot;ollama&quot;,
+      &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+      &quot;contextLength&quot;: 8192
+    }
+  ],
+  &quot;tabAutocompleteModel&quot;: {
+    &quot;title&quot;: &quot;CodeMin Autocomplete&quot;,
+    &quot;provider&quot;: &quot;ollama&quot;,
+    &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;
+  },
+  &quot;systemMessage&quot;: &quot;Você é CodeMin, um assistente de codificação especializado...&quot;
+}
+</code></pre>
+<p><strong>Funcionalidades integradas:</strong></p>
+<ul>
+<li>Autocomplete inline (FIM) — V2+</li>
+<li>Chat no editor</li>
+<li>Ações de código (refatorar, explicar, revisar)</li>
+</ul>
+<h3 id="83-ollama-gerenciamento-de-modelos">8.3 Ollama (Gerenciamento de Modelos)</h3>
+<p>Ollama é o runtime de modelos locais. O CodeMin gerencia o Ollama indiretamente.</p>
+<p><strong>Responsabilidades:</strong></p>
+<ul>
+<li>Iniciar/parar servidor Ollama (<code>ollama serve</code>)</li>
+<li>Baixar modelos via <code>ollama pull qwen2.5-coder:7b</code></li>
+<li>Otimizar parâmetros para CPU (n_ctx, num_thread)</li>
+<li>Health check do servidor</li>
+</ul>
+<h3 id="84-vs-code--jetbrains">8.4 VS Code + JetBrains</h3>
+<table>
+<thead>
+<tr>
+<th>IDE</th>
+<th>Funcionalidade</th>
+<th>Via</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VS Code</td>
+<td>Chat contextual</td>
+<td>Continue.dev</td>
+<td>MVP</td>
+</tr>
+<tr>
+<td>VS Code</td>
+<td>Autocomplete inline</td>
+<td>Continue.dev</td>
+<td>V2</td>
+</tr>
+<tr>
+<td>VS Code</td>
+<td>Ações de código</td>
+<td>Continue.dev + OpenCode</td>
+<td>V2</td>
+</tr>
+<tr>
+<td>VS Code</td>
+<td>Plugin oficial</td>
+<td>Extensão própria</td>
+<td>V3</td>
+</tr>
+<tr>
+<td>JetBrains</td>
+<td>Chat + Autocomplete</td>
+<td>Continue.dev</td>
+<td>V3</td>
+</tr>
+</tbody>
+</table>
+<h3 id="85-diagrama-de-integração">8.5 Diagrama de Integração</h3>
+<pre><code>┌─────────────────────────────────────────────────────┐
+│                   MÁQUINA LOCAL                      │
+│                                                      │
+│  ┌──────────┐    ┌──────────────┐    ┌───────────┐  │
+│  │ OpenCode │◄──►│  CodeMin     │◄──►│  Ollama   │  │
+│  │  (agente)│    │  CLI Manager │    │ (runtime) │  │
+│  └──────────┘    └──────┬───────┘    └─────┬─────┘  │
+│                         │                  │         │
+│  ┌──────────┐           │         ┌────────▼──────┐  │
+│  │ Continue │◄──────────┘         │ llama.cpp     │  │
+│  │  .dev    │                    │ (CPU backend) │  │
+│  └────┬─────┘                    └───────┬────────┘  │
+│       │                                  │           │
+│  ┌────▼─────┐                   ┌────────▼────────┐  │
+│  │ VS Code  │                   │ Qwen2.5-Coder 7B│  │
+│  │ (Editor) │                   │ (GGUF Q4_K_M)   │  │
+│  └──────────┘                   └─────────────────┘  │
+│                                                      │
+│  LEGENDA: ──► Dados          ─ ─ ► Configuração      │
+└─────────────────────────────────────────────────────┘
+</code></pre>
+<hr>
+<h2 id="9-stack-tecnológica-recomendada">9. Stack Tecnológica Recomendada</h2>
+<table>
+<thead>
+<tr>
+<th>Componente</th>
+<th>Tecnologia</th>
+<th>Versão</th>
+<th>Justificativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Modelo Base</strong></td>
+<td>Qwen2.5-Coder Instruct</td>
+<td>7B (Q4_K_M)</td>
+<td>Melhor custo-benefício CPU; estado-da-arte em code LLMs na categoria sub-10B</td>
+</tr>
+<tr>
+<td><strong>Runtime LLM</strong></td>
+<td>Ollama + llama.cpp</td>
+<td>Ollama 0.5+</td>
+<td>Gerenciamento simplificado; GGUF nativo; aceleração CPU via BLAS</td>
+</tr>
+<tr>
+<td><strong>Formato de Modelo</strong></td>
+<td>GGUF</td>
+<td>Q4_K_M</td>
+<td>Quantização 4-bit com mínima perda de qualidade (~4.7 GB); carregamento eficiente em RAM</td>
+</tr>
+<tr>
+<td><strong>CLI</strong></td>
+<td>Node.js (TypeScript)</td>
+<td>Node 18+ LTS</td>
+<td>Cross-platform nativo; npm para distribuição; ecossistema maduro</td>
+</tr>
+<tr>
+<td><strong>Interface OpenCode</strong></td>
+<td>OpenAI-compatible API</td>
+<td>-</td>
+<td>OpenCode já suporta; endpoint local sem auth</td>
+</tr>
+<tr>
+<td><strong>IDE Bridge</strong></td>
+<td>Continue.dev</td>
+<td>VS Code extension</td>
+<td>Open-source; suporte FIM; multi-IDE</td>
+</tr>
+<tr>
+<td><strong>Config Management</strong></td>
+<td>JSON/YAML</td>
+<td>-</td>
+<td>Formatos universais; sem banco de dados</td>
+</tr>
+<tr>
+<td><strong>Instalação</strong></td>
+<td>npm + shell script</td>
+<td>-</td>
+<td><code>npm i -g codemin</code> + script pós-instalação</td>
+</tr>
+<tr>
+<td><strong>Testes</strong></td>
+<td>Vitest (CLI)</td>
+<td>-</td>
+<td>Rápido, TypeScript nativo</td>
+</tr>
+<tr>
+<td><strong>CI/CD</strong></td>
+<td>GitHub Actions</td>
+<td>-</td>
+<td>Grátis para open-source</td>
+</tr>
+</tbody>
+</table>
+<h3 id="91-alternativas-consideradas-e-por-que-foram-rejeitadas">9.1 Alternativas Consideradas (e Por Que Foram Rejeitadas)</h3>
+<table>
+<thead>
+<tr>
+<th>Alternativa</th>
+<th>Motivo da Rejeição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GPT4All</strong></td>
+<td>API menos flexível; sem suporte FIM nativo; integração mais complexa com OpenCode</td>
+</tr>
+<tr>
+<td><strong>LocalAI</strong></td>
+<td>Mais pesado; curva de aprendizado maior; overhead Docker</td>
+</tr>
+<tr>
+<td><strong>llama.cpp puro</strong></td>
+<td>Sem gerenciamento de modelos; usuário precisa baixar e configurar manualmente</td>
+</tr>
+<tr>
+<td><strong>CodeLlama 7B via Ollama</strong></td>
+<td>Desempenho inferior ao Qwen2.5-Coder em benchmarks de código (HumanEval+)</td>
+</tr>
+<tr>
+<td><strong>DeepSeek-Coder 6.7B</strong></td>
+<td>Ótimo modelo, mas sem suporte Ollama tão maduro quanto Qwen; consumo de RAM similar</td>
+</tr>
+<tr>
+<td><strong>Stable Code 3B</strong></td>
+<td>Muito pequeno para qualidade aceitável em tarefas complexas; útil como fallback</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="10-ux--experiência-do-usuário">10. UX / Experiência do Usuário</h2>
+<h3 id="101-fluxo-de-instalação-ideal">10.1 Fluxo de Instalação Ideal</h3>
+<pre><code>INSTALAÇÃO (2 comandos, &lt; 5 minutos)
+═══════════════════════════════════════
+
+Terminal:
+  $ npm install -g codemin
+  ✓ CodeMin CLI instalado
+
+  $ codemin install
+  ╔═══════════════════════════════════════╗
+  ║  🚀 CodeMin - Instalação             ║
+  ║                                       ║
+  ║  1/4 Verificando sistema...           ║  ✓ 
+  ║  2/4 Instalando Ollama...             ║  ✓
+  ║  3/4 Baixando modelo (4.7 GB)...      ║  ████████░░ 72%
+  ║  4/4 Configurando OpenCode...         ║  ...
+  ║                                       ║
+  ║  ✅ Instalação completa!              ║
+  ║                                       ║
+  ║  Próximos passos:                     ║
+  ║  • codemin chat    → Chat no terminal ║
+  ║  • codemin status  → Verificar saúde  ║
+  ║  • codemin doctor  → Diagnosticar     ║
+  ║  • codemin config  → Ver configs      ║
+  ╚═══════════════════════════════════════╝
+</code></pre>
+<h3 id="102-jornada-do-usuário-3-cenários">10.2 Jornada do Usuário (3 Cenários)</h3>
+<h4 id="cenário-a-chat-no-opencode-mvp">Cenário A: Chat no OpenCode (MVP)</h4>
+<pre><code>1. Usuário executa `codemin install`
+2. Usuário coloca `opencode.json` na raiz do projeto (instruído pelo CLI)
+3. Abre OpenCode no VS Code
+4. Seleciona código → `Ctrl+I` → &quot;Explique este código&quot;
+5. CodeMin (via Ollama) processa → resposta aparece em &lt; 15s
+6. ✅ Sucesso!
+</code></pre>
+<h4 id="cenário-b-autocomplete-v2">Cenário B: Autocomplete (V2)</h4>
+<pre><code>1. Usuário abre VS Code
+2. Continue.dev detecta modelo local CodeMin
+3. Usuário começa a digitar `function valida` 
+4. CodeMin sugere continuação em &lt; 3s
+5. Usuário aceita com `Tab`
+6. ✅ Sucesso! Latência imperceptível
+</code></pre>
+<h4 id="cenário-c-refatoração--testes-v2">Cenário C: Refatoração + Testes (V2)</h4>
+<pre><code>1. Usuário seleciona função enorme no VS Code
+2. Abre chat do Continue.dev
+3. Digita: &quot;Extraia a lógica de validação de e-mail para uma função separada&quot;
+4. CodeMin analisa contexto e gera código refatorado
+5. Usuário revisa e aplica
+6. Seleciona função original → &quot;Gere testes unitários para esta função&quot;
+7. CodeMin gera pytest/Jest com casos de borda
+8. ✅ Sucesso!
+</code></pre>
+<h3 id="103-wireframe-conceitual-ascii">10.3 Wireframe Conceitual (ASCII)</h3>
+<pre><code>┌──────────────────────────────────────────────────────────┐
+│  VS Code  (com CodeMin + Continue.dev)                    │
+│ ┌─────────┬────────────────────────────────────────────┐ │
+│ │ Explorer│  arquivo.py                                  │ │
+│ │         │  ┌────────────────────────────────────────┐ │ │
+│ │ src/    │  │ def process_data(items):               │ │ │
+│ │  main   │  │     result = []                        │ │ │
+│ │   .py   │  │     for i in range(len(items)):        │ │ │
+│ │ tests/  │  │         item = items[i]               │ │ │
+│ │         │  │         if item['status'] == 'ok':     │ │ │
+│ │         │  │             result.append(item)        │ │ │
+│ │         │  │     return result                      │ │ │
+│ │         │  │                                         │ │ │
+│ │         │  │  [Selecionado] → Ctrl+I                 │ │ │
+│ │         │  └────────────────────────────────────────┘ │ │
+│ │         ├────────────────────────────────────────────┤ │
+│ │         │  ◉ CodeMin Chat                             │ │
+│ │         │  ─────────────────────                      │ │
+│ │         │  &gt; Refatore usando list comprehension        │ │
+│ │         │                                             │ │
+│ │         │  ├ CodeMin:                           40s │ │
+│ │         │  │ def process_data(items):                │ │ │
+│ │         │  │     return [item for item in items  │ │ │
+│ │         │  │             if item.get('status')==] │ │ │
+│ │         │  │              'ok']                     │ │ │
+│ │         │  │                                         │ │ │
+│ │         │  │ [Aplicar] [Copiar] [Descartar]          │ │ │
+│ │         │  └────────────────────────────────────────┘ │ │
+│ └─────────┴────────────────────────────────────────────┘ │
+│                                                    │
+│  [✓] CodeMin ativo  │  ollama: qwen2.5-coder:7b    │
+│  Tokens: 5.2/s       │  RAM: 5.1/16 GB │  CPU: 45% │
+└──────────────────────────────────────────────────────────┘
+</code></pre>
+<h3 id="104-cli-ux--comandos-planejados">10.4 CLI UX — Comandos Planejados</h3>
+<pre><code>codemin
+├── install          → Instala CodeMin (Ollama + modelo + configs)
+├── status           → Verifica status da instalação
+├── doctor           → Diagnóstico completo
+├── chat [args]      → Chat interativo no terminal
+├── config           → Mostra caminhos das configs geradas
+├── model
+│   ├── list         → Lista modelos disponíveis e instalados
+│   ├── download     → Baixa modelo específico
+│   ├── remove       → Remove modelo
+│   └── switch       → Alterna entre modelos
+├── update           → Atualiza CodeMin
+├── clean            → Remove caches e arquivos temporários
+├── bench [model]    → Benchmark de desempenho
+├── finetune [repo]  → Fine-tuning do modelo para codebase
+├── uninstall        → Remove CodeMin completamente
+└── help             → Ajuda
+</code></pre>
+<hr>
+<h2 id="11-riscos-e-mitigações">11. Riscos e Mitigações</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risco</th>
+<th>Probabilidade</th>
+<th>Impacto</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td><strong>Modelo 7B muito lento em CPUs fracas</strong></td>
+<td>Alta (i5/Ryzen 5 de entrada)</td>
+<td>Alto — experiência ruins</td>
+<td>Fallback automático para Qwen2.5-Coder 1.5B ou CodeLlama 3B quando RAM &lt; 12 GB; benchmark de detecção automática</td>
+</tr>
+<tr>
+<td>R02</td>
+<td><strong>Usuário com 8 GB RAM tem travamentos</strong></td>
+<td>Média</td>
+<td>Médio — abandono</td>
+<td>Detectar na instalação; alertar e oferecer modelo menor; guia de otimização (fechar Chrome, etc.)</td>
+</tr>
+<tr>
+<td>R03</td>
+<td><strong>Download de 4.7 GB em conexão lenta</strong></td>
+<td>Média</td>
+<td>Médio — frustração</td>
+<td>Barra de progresso; resume suportado; download via torrent como fallback</td>
+</tr>
+<tr>
+<td>R04</td>
+<td><strong>Ollama não suporta Windows nativamente bem</strong></td>
+<td>Média</td>
+<td>Alto — perda de usuários Windows</td>
+<td>Testar exhaustivamente no Windows; winget/choco como fallback; documentar troubleshooting</td>
+</tr>
+<tr>
+<td>R05</td>
+<td><strong>Mudanças na API do OpenCode quebram compatibilidade</strong></td>
+<td>Baixa</td>
+<td>Alto — perda de integração principal</td>
+<td>Testes de compatibilidade em CI/CD; pin de versões; fallback para chamadas direct ao Ollama</td>
+</tr>
+<tr>
+<td>R06</td>
+<td><strong>Modelo Qwen2.5-Coder fica obsoleto</strong></td>
+<td>Média</td>
+<td>Médio — qualidade inferior</td>
+<td>Suporte a múltiplos modelos; migração fácil entre modelos; comunidade escolhe novos defaults</td>
+</tr>
+<tr>
+<td>R07</td>
+<td><strong>Usuário não sabe configurar OpenCode + Continue</strong></td>
+<td>Alta</td>
+<td>Alto — abandono na configuração</td>
+<td>CLI gera arquivos automaticamente; <code>codemin doctor</code> valida; documentação visual com screenshots</td>
+</tr>
+<tr>
+<td>R08</td>
+<td><strong>Consumo de CPU impacta produtividade</strong></td>
+<td>Média</td>
+<td>Médio — redução de uso</td>
+<td><code>codemin idle</code> pausa servidor; integração com sensor de bateria; throttling automático</td>
+</tr>
+<tr>
+<td>R09</td>
+<td><strong>Concorrência de soluções locais gratuitas</strong></td>
+<td>Baixa</td>
+<td>Baixo — diferenciação necessária</td>
+<td>Foco em UX impecável (2 comandos); integração OpenCode nativa; comunidade ativa</td>
+</tr>
+<tr>
+<td>R10</td>
+<td><strong>Vazamento de dados via prompt injection</strong></td>
+<td>Média</td>
+<td>Alto — privacidade comprometida</td>
+<td>Sanitização de inputs; sandbox do modelo; documentação de segurança</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="12-roadmap-sugerido">12. Roadmap Sugerido</h2>
+<h3 id="sprint-1-2-mvp-dias-1-14">Sprint 1-2: MVP (Dias 1-14)</h3>
+<pre><code>Sprint 1 (Dias 1-7)          Sprint 2 (Dias 8-14)
+┌──────────────────┐        ┌──────────────────┐
+│ CLI skeleton     │        │ Chat funcional   │
+│ codemin install  │        │ codemin chat     │
+│ Download modelo  │───────►│ Integração       │
+│ Health check     │        │  OpenCode        │
+│ Config Generator │        │ Geração código   │
+│ Documentação     │        │ Explicação (C)   │
+│ MVP básico       │        │ Testes MVP       │
+└──────────────────┘        └──────────────────┘
+                                        │
+                                        ▼
+                            🚀 MVP Release
+                          (Dia 14-15)
+
+GO/NO-GO MVP:
+  □ codemin install funciona em Windows/Mac/Linux
+  □ Chat OpenCode funcional com latência &lt; 15s
+  □ Configs geradas corretamente
+  □ 3 linguagens (Python, JS, TS)
+</code></pre>
+<h3 id="sprint-3-6-v2-semanas-3-6">Sprint 3-6: V2 (Semanas 3-6)</h3>
+<pre><code>Sprint 3                    Sprint 4                    Sprint 5-6
+┌──────────────────┐       ┌──────────────────┐       ┌──────────────────┐
+│ Autocomplete FIM  │       │ Refatoração     │       │ Code Review      │
+│ Setup Continue   │──────►│ Detecção de bugs│──────►│ Testes unitários │
+│ Multi-linguagem  │       │ 4 linguagens    │       │ Documentação     │
+│ (Python, JS, TS, │       │ Documentação    │       │ Fallback 1.5B    │
+│  Java)           │       │ Comandos novos  │       │ Beta público     │
+└──────────────────┘       └──────────────────┘       └──────────────────┘
+                                                                │
+                                                                ▼
+                                                    🚀 V2 Release
+                                                  (Semanas 6-7)
+
+GO/NO-GO V2:
+  □ Autocomplete &lt; 3s P95
+  □ Refatoração funcional em 4 linguagens
+  □ Detecção de bugs com acurácia &gt; 70%
+  □ NPS &gt; 30 no beta
+  □ &lt; 10% de crash rate
+</code></pre>
+<h3 id="sprint-7-12-v3-semanas-7-12">Sprint 7-12: V3 (Semanas 7-12)</h3>
+<pre><code>Sprint 7-8                  Sprint 9-10                 Sprint 11-12
+┌──────────────────┐       ┌──────────────────┐       ┌──────────────────┐
+│ 8+ linguagens    │       │ Multi-modelo     │       │ Plugin VS Code   │
+│ Go, Rust, C++    │──────►│ Selecionável     │──────►│ Interface web    │
+│ C#, Ruby         │       │ Gerenciamento    │       │ Suporte JetBrains│
+│ Benchmark suite  │       │ Multi-arquivo    │       │ Fine-tuning      │
+└──────────────────┘       └──────────────────┘       └──────────────────┘
+                                                                │
+                                                                ▼
+                                                    🚀 V3 Release
+                                                  (Semana 12-13)
+
+GO/NO-GO V3:
+  □ 8 linguagens cobertas
+  □ 3+ modelos selecionáveis
+  □ Plugin VS Code publicado na marketplace
+  □ Performance: autocomplete &lt; 2s, chat &lt; 10s
+  □ 100+ usuários ativos semanais
+  □ 80%+ cobertura de testes no código do CodeMin
+</code></pre>
+<hr>
+<h2 id="13-critérios-de-gono-go">13. Critérios de Go/No-Go</h2>
+<h3 id="131-gate-mvp">13.1 Gate MVP</h3>
+<table>
+<thead>
+<tr>
+<th>Critério</th>
+<th>Mínimo</th>
+<th>Ideal</th>
+<th>Como Medir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Instalação funcional</td>
+<td>3 plataformas (Win/Mac/Linux)</td>
+<td>+ARM64</td>
+<td>Testes em CI/CD</td>
+</tr>
+<tr>
+<td>Chat OpenCode</td>
+<td>Responde em &lt; 15s</td>
+<td>&lt; 10s</td>
+<td>Benchmark manual</td>
+</tr>
+<tr>
+<td>Config auto-gerada</td>
+<td>OpenCode + Continue</td>
+<td>+README</td>
+<td><code>codemin config</code></td>
+</tr>
+<tr>
+<td>Latência P95</td>
+<td>&lt; 15s chat</td>
+<td>&lt; 10s</td>
+<td><code>codemin bench</code></td>
+</tr>
+<tr>
+<td>RAM total</td>
+<td>&lt; 6 GB com 7B</td>
+<td>&lt; 5 GB</td>
+<td><code>htop</code> / Task Manager</td>
+</tr>
+<tr>
+<td><strong>Decisão</strong></td>
+<td>4/6 critérios mínimos + nenhum crítico falhando</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h3 id="132-gate-v2">13.2 Gate V2</h3>
+<table>
+<thead>
+<tr>
+<th>Critério</th>
+<th>Mínimo</th>
+<th>Ideal</th>
+<th>Como Medir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Autocomplete FIM</td>
+<td>&lt; 5s</td>
+<td>&lt; 3s</td>
+<td>Benchmark</td>
+</tr>
+<tr>
+<td>Refatoração</td>
+<td>3/4 linguagens</td>
+<td>4/4</td>
+<td>Testes funcionais</td>
+</tr>
+<tr>
+<td>Bug Detection</td>
+<td>&gt; 60% precisão</td>
+<td>&gt; 75%</td>
+<td>Dataset de bugs sintéticos</td>
+</tr>
+<tr>
+<td>4 linguagens</td>
+<td>Python, JS, TS, Java</td>
+<td>+Go</td>
+<td>Testes de geração</td>
+</tr>
+<tr>
+<td>NPS beta</td>
+<td>&gt; 20</td>
+<td>&gt; 40</td>
+<td>Survey</td>
+</tr>
+<tr>
+<td>Crash rate</td>
+<td>&lt; 15%</td>
+<td>&lt; 5%</td>
+<td>Error tracking local (opt-in)</td>
+</tr>
+<tr>
+<td><strong>Decisão</strong></td>
+<td>5/7 critérios mínimos</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<h3 id="133-gate-v3">13.3 Gate V3</h3>
+<table>
+<thead>
+<tr>
+<th>Critério</th>
+<th>Mínimo</th>
+<th>Ideal</th>
+<th>Como Medir</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>8 linguagens</td>
+<td>6/8</td>
+<td>8/8</td>
+<td>Testes automáticos</td>
+</tr>
+<tr>
+<td>Multi-modelo</td>
+<td>2 modelos</td>
+<td>3+ modelos</td>
+<td>Testes de integração</td>
+</tr>
+<tr>
+<td>Plugin VS Code</td>
+<td>Publicado</td>
+<td>+50 instalações</td>
+<td>VS Code Marketplace</td>
+</tr>
+<tr>
+<td>Performance</td>
+<td>&lt; 2s auto, &lt; 10s chat</td>
+<td>&lt; 1.5s, &lt; 7s</td>
+<td>Benchmark</td>
+</tr>
+<tr>
+<td>Usuários ativos</td>
+<td>100+</td>
+<td>500+</td>
+<td>Analytics opt-in</td>
+</tr>
+<tr>
+<td>Cobertura de testes</td>
+<td>70%</td>
+<td>80%</td>
+<td>Vitest / c8</td>
+</tr>
+<tr>
+<td>Open-source health</td>
+<td>3+ contribuidores</td>
+<td>10+</td>
+<td>GitHub insights</td>
+</tr>
+<tr>
+<td><strong>Decisão</strong></td>
+<td>5/7 critérios mínimos</td>
+<td>-</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="14-glossário">14. Glossário</h2>
+<table>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Definição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>GGUF</strong></td>
+<td>Formato de arquivo para modelos quantizados do llama.cpp. Otimizado para carregamento rápido e eficiente em RAM.</td>
+</tr>
+<tr>
+<td><strong>Q4_K_M</strong></td>
+<td>Esquema de quantização 4-bit com qualidade intermediária (K_M = K-mean Medium). Balanço entre tamanho (~4.7 GB para 7B) e qualidade.</td>
+</tr>
+<tr>
+<td><strong>FIM</strong></td>
+<td>Fill-in-the-Middle. Técnica de autocomplete onde o modelo completa código entre um prefixo e um sufixo.</td>
+</tr>
+<tr>
+<td><strong>MoSCoW</strong></td>
+<td>Técnica de priorização: Must have, Should have, Could have, Won't have.</td>
+</tr>
+<tr>
+<td><strong>Ollama</strong></td>
+<td>Runtime de modelos LLM local. Gerencia download, servidor e inferência.</td>
+</tr>
+<tr>
+<td><strong>llama.cpp</strong></td>
+<td>Engine de inferência C++ otimizada para CPU. Base do Ollama.</td>
+</tr>
+<tr>
+<td><strong>Quantização</strong></td>
+<td>Técnica de compressão de modelos que reduz precisão numérica (32-bit → 4-bit) para diminuir tamanho e requisitos de RAM.</td>
+</tr>
+<tr>
+<td><strong>Context Window</strong></td>
+<td>Quantidade máxima de tokens que o modelo pode processar em uma única chamada. Qwen2.5-Coder suporta 32K tokens.</td>
+</tr>
+<tr>
+<td><strong>Token</strong></td>
+<td>Unidade básica de processamento do LLM. ~0.75 palavras em inglês, ~0.4 em português.</td>
+</tr>
+<tr>
+<td><strong>Prompt</strong></td>
+<td>Texto de entrada enviado ao modelo para gerar uma resposta.</td>
+</tr>
+<tr>
+<td><strong>OpenCode</strong></td>
+<td>(Fictício para este PRD) Editor/framework que interage com modelos via API compatível com OpenAI.</td>
+</tr>
+<tr>
+<td><strong>Continue.dev</strong></td>
+<td>Extensão open-source para VS Code/JetBrains que conecta IDEs a LLMs locais ou remotos.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="15-referências">15. Referências</h2>
+<h3 id="modelos">Modelos</h3>
+<ul>
+<li><a href="https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct">Qwen2.5-Coder-7B-Instruct (HuggingFace)</a></li>
+<li><a href="https://huggingface.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF">Qwen2.5-Coder GGUF (bartowski)</a></li>
+<li><a href="https://ai.meta.com/blog/code-llama-large-language-model-coding/">CodeLlama (Meta)</a></li>
+<li><a href="https://github.com/deepseek-ai/deepseek-coder">DeepSeek-Coder</a></li>
+</ul>
+<h3 id="ferramentas">Ferramentas</h3>
+<ul>
+<li><a href="https://ollama.com/">Ollama</a></li>
+<li><a href="https://github.com/ggerganov/llama.cpp">llama.cpp</a></li>
+<li><a href="https://docs.continue.dev/">Continue.dev</a></li>
+<li><a href="https://opencode.ai/docs">OpenCode — OpenAI API Compatible Providers</a></li>
+</ul>
+<h3 id="benchmark-e-referência-técnica">Benchmark e Referência Técnica</h3>
+<ul>
+<li><a href="https://github.com/evalplus/evalplus">HumanEval+ (EvalPlus)</a></li>
+<li><a href="https://huggingface.co/spaces/bigcode/bigcode-models-leaderboard">BigCode Leaderboard</a></li>
+<li><a href="https://github.com/ggerganov/llama.cpp/wiki/Speed-and-memory-usage">llama.cpp Performance Guide</a></li>
+</ul>
+<h3 id="padrões-e-licenças">Padrões e Licenças</h3>
+<ul>
+<li><a href="https://opensource.org/license/mit/">MIT License</a></li>
+<li><a href="https://semver.org/">SemVer 2.0</a></li>
+<li><a href="https://keepachangelog.com/">Keep a Changelog</a></li>
+</ul>
+<hr>
+<h2 id="16-questões-em-aberto">16. Questões em Aberto</h2>
+<ul>
+<li>[ ] <strong>Suporte ARM64 (Apple Silicon / Raspberry Pi):</strong> Deve ser MVP ou V2? O Qwen2.5-Coder 7B funciona bem em M1?</li>
+<li>[ ] <strong>Modo &quot;turbo&quot; com batches:</strong> Vale a pena implementar processamento em lote para throughput? Impacto na latência?</li>
+<li>[ ] <strong>Modelo de fallback ideal:</strong> Qual o melhor modelo sub-3B para CPU fraca? Qwen2.5-Coder 1.5B vs Stable Code 3B vs DeepSeek-Coder 1.3B?</li>
+<li>[ ] <strong>Analytics opt-in:</strong> Devemos coletar métricas de uso anônimas (opt-in) para melhorar o produto? Trade-off com privacidade.</li>
+<li>[ ] <strong>Estratégia de suporte:</strong> Discord? GitHub Discussions? Issues apenas? Qual canal oficial?</li>
+<li>[ ] <strong>Nome final:</strong> &quot;CodeMin&quot; é definitivo? Alternativas: MiniCoder, LocalCoder, CodeLocal, CPUCoder?</li>
+<li>[ ] <strong>Publicação npm:</strong> Pacote já reservado? Verificar disponibilidade de <code>codemin</code> no npm.</li>
+<li>[ ] <strong>Licenciamento do modelo:</strong> Qwen2.5-Coder é Apache 2.0 — OK para uso comercial? Confirmar termos.</li>
+</ul>
+<hr>
+<h2 id="17-apêndice--comparação-com-alternativas">17. Apêndice — Comparação com Alternativas</h2>
+<table>
+<thead>
+<tr>
+<th>Característica</th>
+<th>CodeMin</th>
+<th>GitHub Copilot</th>
+<th>Cursor</th>
+<th>CodeLLaMA (manual)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Custo</strong></td>
+<td>Grátis</td>
+<td>US$ 10-39/mês</td>
+<td>US$ 20/mês</td>
+<td>Grátis</td>
+</tr>
+<tr>
+<td><strong>GPU necessária</strong></td>
+<td>❌ Não</td>
+<td>N/A (nuvem)</td>
+<td>N/A (nuvem)</td>
+<td>Sim (6 GB+)</td>
+</tr>
+<tr>
+<td><strong>CPU-only</strong></td>
+<td>✅ Sim</td>
+<td>N/A</td>
+<td>N/A</td>
+<td>Parcial (lento)</td>
+</tr>
+<tr>
+<td><strong>Online/Offline</strong></td>
+<td>Offline</td>
+<td>Online</td>
+<td>Online</td>
+<td>Offline</td>
+</tr>
+<tr>
+<td><strong>Privacidade</strong></td>
+<td>Total</td>
+<td>Código vai pra nuvem</td>
+<td>Código vai pra nuvem</td>
+<td>Total</td>
+</tr>
+<tr>
+<td><strong>Autocomplete</strong></td>
+<td>≤ 3s (V2)</td>
+<td>&lt; 1s</td>
+<td>&lt; 1s</td>
+<td>&gt; 5s</td>
+</tr>
+<tr>
+<td><strong>Qualidade</strong></td>
+<td>Boa (7B Q4)</td>
+<td>Excelente (GPT-4)</td>
+<td>Excelente</td>
+<td>Boa</td>
+</tr>
+<tr>
+<td><strong>Instalação</strong></td>
+<td>2 comandos</td>
+<td>Plugin + login</td>
+<td>Download + login</td>
+<td>5+ passos manuais</td>
+</tr>
+<tr>
+<td><strong>Multi-linguagem</strong></td>
+<td>8+ (V3)</td>
+<td>20+</td>
+<td>20+</td>
+<td>Ilimitado</td>
+</tr>
+<tr>
+<td><strong>Open-source</strong></td>
+<td>✅ Sim</td>
+<td>❌ Não</td>
+<td>❌ Não</td>
+<td>✅ Sim</td>
+</tr>
+<tr>
+<td><strong>Tamanho download</strong></td>
+<td>~4.7 GB</td>
+<td>N/A</td>
+<td>N/A</td>
+<td>12+ GB (fp16)</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><strong>Gerado por:</strong> Morgan (AIOX Product Manager)
+<strong>Template:</strong> AIOX PRD v2.0
+<strong>Data de Criação:</strong> 2026-07-09
+<strong>Revisões:</strong> 1.0.0 — Versão inicial</p>
+<hr>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/codemin-prd.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

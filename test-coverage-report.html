@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Relat&#243;rio de Cobertura de Testes — CorePulse | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Relat&#243;rio de Cobertura de Testes — CorePulse | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/test-coverage-report.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="relatório-de-cobertura-de-testes--corepulse">Relatório de Cobertura de Testes — CorePulse</h1>
+
+<p><strong>Data:</strong> 2026-07-21 | <strong>Gerado por:</strong> Agente de Revisão de Testes</p>
+<h2 id="estado-geral">Estado Geral</h2>
+<table>
+<thead>
+<tr>
+<th>Métrica</th>
+<th>Valor</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total de testes</td>
+<td>148</td>
+</tr>
+<tr>
+<td>Passando</td>
+<td>142</td>
+</tr>
+<tr>
+<td>Falhando</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Skipped (Docker)</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Projetos com teste</td>
+<td>4/10</td>
+</tr>
+<tr>
+<td>Cobertura estimada (core)</td>
+<td>~70%</td>
+</tr>
+<tr>
+<td>Cobertura estimada (geral)</td>
+<td>~35%</td>
+</tr>
+</tbody>
+</table>
+<h2 id="cobertura-por-projeto">Cobertura por Projeto</h2>
+<table>
+<thead>
+<tr>
+<th>Projeto</th>
+<th>Testes</th>
+<th>Cobertura</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CorePulse.Abstractions</td>
+<td>~30 (indireto)</td>
+<td>✅ Boa</td>
+<td>Primitives, contratos, contextos, serialização</td>
+</tr>
+<tr>
+<td>CorePulse.Core (Builder)</td>
+<td>9</td>
+<td>✅ Boa</td>
+<td>CorePulseBuilderSpecs</td>
+</tr>
+<tr>
+<td>CorePulse.Core (Bus)</td>
+<td>~20</td>
+<td>✅ Boa</td>
+<td>MessageBusSpecs + ContractSpecs</td>
+</tr>
+<tr>
+<td>CorePulse.Core (Pipeline)</td>
+<td>~30</td>
+<td>✅ Boa</td>
+<td>Retry, CB, RateLimiter, Inbox, DLQ</td>
+</tr>
+<tr>
+<td>CorePulse.Core (Diagnostics)</td>
+<td>~15</td>
+<td>✅ Boa</td>
+<td>TelemetrySpecs + MetricsSpecs</td>
+</tr>
+<tr>
+<td>CorePulse.Core (Outbox/Inbox)</td>
+<td>~15</td>
+<td>✅ Boa</td>
+<td>Dispatcher + retention</td>
+</tr>
+<tr>
+<td>CorePulse.Transports.InMemory</td>
+<td>8</td>
+<td>✅ Boa</td>
+<td>Único transporte com testes unitários</td>
+</tr>
+<tr>
+<td>CorePulse.Transports.RabbitMQ</td>
+<td>4</td>
+<td>⚠️ Parcial</td>
+<td>Só RequiresDockerFact, sem unit specs</td>
+</tr>
+<tr>
+<td>CorePulse.Transports.Kafka</td>
+<td>2</td>
+<td>⚠️ Parcial</td>
+<td>Só RequiresDockerFact</td>
+</tr>
+<tr>
+<td>CorePulse.Transports.AzureServiceBus</td>
+<td>2</td>
+<td>⚠️ Parcial</td>
+<td>Só naming/options</td>
+</tr>
+<tr>
+<td>CorePulse.Tools.Cli</td>
+<td>0</td>
+<td>❌ Nenhum</td>
+<td>7 comandos sem teste</td>
+</tr>
+<tr>
+<td>CorePulse.Dashboard</td>
+<td>0</td>
+<td>❌ Nenhum</td>
+<td>5 pages + 2 services + 6 endpoints</td>
+</tr>
+<tr>
+<td>CorePulse.Storage.EFCore</td>
+<td>0</td>
+<td>❌ Nenhum</td>
+<td>Outbox + Inbox storage reais</td>
+</tr>
+<tr>
+<td>CorePulse.Storage.Marten</td>
+<td>0</td>
+<td>❌ Nenhum</td>
+<td>Sem testes</td>
+</tr>
+</tbody>
+</table>
+<h2 id="lacunas-críticas">Lacunas Críticas</h2>
+<h3 id="1-cli-corepulsetoolscli--7-comandos-sem-teste">1. CLI (CorePulse.Tools.Cli) — 7 comandos sem teste</h3>
+<ul>
+<li><code>info</code>, <code>doctor</code>, <code>metrics</code>, <code>outbox inspect</code>, <code>outbox replay</code>, <code>new consumer</code>, <code>new producer</code></li>
+<li><code>CorePulseHttpClient</code> sem teste de unidade</li>
+<li>Sugestão: testar com <code>StringWriter</code> + <code>IConsole</code> mock do Spectre.Console</li>
+</ul>
+<h3 id="2-dashboard-corepulsedashboard--0-testes">2. Dashboard (CorePulse.Dashboard) — 0 testes</h3>
+<ul>
+<li>5 Blazor pages (Home, Timeline, Outbox, DLQ, Metrics) sem teste</li>
+<li><code>DefaultMetricsCollector</code> sem teste de concorrência</li>
+<li><code>DefaultOutboxInspector</code> sem teste</li>
+<li>Sugestão: testar serviços com xUnit, pages com bUnit</li>
+</ul>
+<h3 id="3-rabbitmq--sem-testes-unitários-só-docker">3. RabbitMQ — sem testes unitários (só Docker)</h3>
+<ul>
+<li><code>RabbitMqOptions</code> validation, <code>NamingConvention</code>, <code>RabbitMqConnectionManager</code> (com connection string mock)</li>
+<li>Kafka tem <code>KafkaUnitSpecs.cs</code> — RabbitMQ deveria ter <code>RabbitMqUnitSpecs.cs</code></li>
+</ul>
+<h3 id="4-outboxdispatcher--zero-testes">4. OutboxDispatcher — zero testes</h3>
+<ul>
+<li><code>DispatchAsync</code> usa reflection — propenso a quebra silenciosa</li>
+<li><code>OutboxRetentionService</code> — lógica de purge não testada</li>
+</ul>
+<h3 id="5-consumerhost--consumerregistry--zero-testes">5. ConsumerHost / ConsumerRegistry — zero testes</h3>
+<ul>
+<li>Registration + message routing sem cobertura</li>
+</ul>
+<h2 id="top-5-recomendações">Top 5 Recomendações</h2>
+<ol>
+<li><strong>Criar <code>RabbitMqUnitSpecs</code></strong> (naming, options, ConnectionManager) — estimativa: 2h</li>
+<li><strong>Testar <code>OutboxDispatcher.DispatchAsync</code></strong> com mocks — estimativa: 3h</li>
+<li><strong>Testar <code>DefaultMetricsCollector</code></strong> (concorrência + history window) — estimativa: 1h</li>
+<li><strong>Testar <code>DefaultOutboxInspector</code></strong> com FakeIOutboxStorage — estimativa: 1h</li>
+<li><strong>Testar <code>CorePulseHttpClient</code></strong> com HttpClient mock — estimativa: 2h</li>
+</ol>
+<p><strong>Total estimado para cobertura mínima aceitável:</strong> ~15h</p>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/test-coverage-report.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

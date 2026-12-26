@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Plano de Revis&#227;o Total do Projeto | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Plano de Revis&#227;o Total do Projeto | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/review-plan.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="plano-de-revisão-total-do-projeto">Plano de Revisão Total do Projeto</h1>
+
+<h2 id="objetivo">Objetivo</h2>
+<p>Revisar todo o código-fonte do CorePulse para identificar problemas de arquitetura, segurança, performance e qualidade antes da versão 1.0.</p>
+<h2 id="escopo">Escopo</h2>
+<h3 id="1-revisão-de-arquitetura">1. Revisão de Arquitetura</h3>
+<ul>
+<li><strong>Acoplamento</strong>: projetos dependem apenas do que devem?</li>
+<li><strong>SPIs</strong>: interfaces de transporte estão estáveis para terceiros?</li>
+<li><strong>Pipeline</strong>: filters são compostos corretamente?</li>
+</ul>
+<h3 id="2-revisão-de-código">2. Revisão de Código</h3>
+<ul>
+<li><strong>God Classes</strong>: MessageBus, ConsumerHost - estão grandes demais?</li>
+<li><strong>Duplicação</strong>: há código repetido entre RabbitMQ e Kafka?</li>
+<li><strong>Reflection</strong>: uso excessivo de MakeGenericMethod/MakeGenericType?</li>
+</ul>
+<h3 id="3-revisão-de-erros">3. Revisão de Erros</h3>
+<ul>
+<li><strong>Exceptions engolidas</strong>: catch vazios ou sem tratamento</li>
+<li><strong>Null safety</strong>: nullable reference types corretos?</li>
+<li><strong>Logging</strong>: erros importantes estão sendo logados?</li>
+</ul>
+<h3 id="4-revisão-de-testes">4. Revisão de Testes</h3>
+<ul>
+<li><strong>Cobertura</strong>: áreas sem teste (Dashboard, CLI, Kafka paths)</li>
+<li><strong>Testes frágeis</strong>: testes que dependem de ordem ou estado global</li>
+<li><strong>Integration vs Unit</strong>: separação adequada?</li>
+</ul>
+<h3 id="5-revisão-de-documentação">5. Revisão de Documentação</h3>
+<ul>
+<li><strong>READMEs</strong>: todos os projetos têm?</li>
+<li><strong>Comentários XML</strong>: APIs públicas documentadas?</li>
+<li><strong>DocFX</strong>: site reflete o código atual?</li>
+</ul>
+<h2 id="metodologia">Metodologia</h2>
+<ol>
+<li>Cada agente revisa uma área (arquitetura, código, testes, docs)</li>
+<li>Issues são registradas em <code>docs/review-issues.md</code></li>
+<li>Priorização: P0 (bloqueante), P1 (importante), P2 (melhoria)</li>
+<li>Plano de correção com sprints</li>
+</ol>
+<h2 id="entregáveis">Entregáveis</h2>
+<ul>
+<li><code>docs/review-issues.md</code> — issues encontradas</li>
+<li><code>docs/review-plan.md</code> — este plano</li>
+<li>Pull requests com correções</li>
+</ul>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/review-plan.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>CorePulse — Relat&#243;rio de Qualidade de C&#243;digo | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="CorePulse — Relat&#243;rio de Qualidade de C&#243;digo | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/code-quality-report.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="corepulse--relatório-de-qualidade-de-código">CorePulse — Relatório de Qualidade de Código</h1>
+
+<blockquote>
+<p><strong>Data:</strong> 2026-07-21<br>
+<strong>Projetos analisados:</strong> CorePulse.Abstractions, CorePulse.Core, CorePulse.Transports.RabbitMQ, CorePulse.Transports.InMemory, CorePulse.Storage.EFCore<br>
+<strong>Escopo:</strong> Smells, padrões, duplicação, nullable annotations, dispose patterns, exception handling<br>
+<strong>Score geral: C+</strong> (73/100)</p>
+</blockquote>
+<hr>
+<h2 id="top-5-issues">Top 5 Issues</h2>
+<h3 id="-1--violação-de-contrato-nullable-no-indexador-headersstring-key-critical">🔴 #1 — Violação de contrato nullable no indexador <code>Headers[string key]</code> (CRITICAL)</h3>
+<p><strong>Arquivo:</strong> <code>src/CorePulse.Abstractions/Primitives/Headers.cs:37</code></p>
+<pre><code class="lang-csharp">public string this[string key]
+{
+    get
+    {
+        if (key is null) throw new ArgumentNullException(nameof(key));
+        return _values.TryGetValue(key, out var value) ? value : null!;
+    }
+}
+</code></pre>
+<p><strong>Problema:</strong> O indexador retorna <code>string</code> (non-nullable), mas usa <code>null!</code> (null-forgiving operator) para devolver null quando a chave não existe. Isso é uma <strong>mentira de nullable contract</strong> — o runtime lançará <code>NullReferenceException</code> se qualquer código acessar uma chave ausente via indexador em vez de <code>GetOrNull()</code>.</p>
+<p><strong>Impacto:</strong> Erro silencioso em runtime. IntelliSense/analisadores não alertam porque a assinatura mente.</p>
+<p><strong>Sugestão:</strong> Mudar o retorno para <code>string?</code> (nullable) ou lançar <code>KeyNotFoundException</code>:</p>
+<pre><code class="lang-csharp">public string this[string key]
+{
+    get
+    {
+        if (key is null) throw new ArgumentNullException(nameof(key));
+        if (_values.TryGetValue(key, out var value)) return value;
+        throw new KeyNotFoundException($&quot;Header '{key}' not found.&quot;);
+    }
+}
+</code></pre>
+<hr>
+<h3 id="-2--catch-block-vazio-dead-code-em-inboxfilter-critical">🔴 #2 — Catch block vazio (dead code) em InboxFilter (CRITICAL)</h3>
+<p><strong>Arquivo:</strong> <code>src/CorePulse.Core/Inbox/InboxFilter.cs:31-39</code></p>
+<pre><code class="lang-csharp">try
+{
+    await next.Send(context, next, cancellationToken);
+    await _storage.MarkHandledAsync(messageId, endpoint, cancellationToken: cancellationToken);
+}
+catch (Exception) when (!context.IsSettled)
+{
+    throw;  // ← no-op: rethrow idêntico, catch nunca altera fluxo
+}
+</code></pre>
+<p><strong>Problema:</strong> O <code>catch</code> com filtro de exceção controla entrada, mas o bloco é vazio (só rethrow). O comportamento do <code>throw</code> é idêntico a não ter o <code>catch</code> — a exceção propaga do mesmo jeito em ambos os casos (<code>IsSettled = true</code> ou <code>false</code>). O <code>try-catch</code> inteiro é <strong>dead code</strong>.</p>
+<p><strong>Impacto:</strong> Código confuso que sugere que algo especial acontece quando <code>!IsSettled</code>, mas na prática nada muda.</p>
+<p><strong>Sugestão:</strong> Remover o try-catch inteiro ou implementar a lógica real de settled vs unsettled:</p>
+<pre><code class="lang-csharp">await next.Send(context, next, cancellationToken);
+await _storage.MarkHandledAsync(messageId, endpoint, cancellationToken: cancellationToken);
+</code></pre>
+<hr>
+<h3 id="-3--reflection-pesada-em-consumerhost-alto">🟡 #3 — Reflection pesada em ConsumerHost (ALTO)</h3>
+<p><strong>Arquivo:</strong> <code>src/CorePulse.Core/Consumers/ConsumerHost.cs:142-166</code></p>
+<pre><code class="lang-csharp">var cache = ReflectionCache.GetOrAdd(messageType, t =&gt; new ConsumerReflectionCache(t));
+var context = Activator.CreateInstance(cache.ContextType, new object?[] { ... })!;
+var getPipelineMethod = typeof(ConsumePipelineFactory).GetMethod(&quot;GetOrCreate&quot;)?.MakeGenericMethod(messageType);
+var pipeline = getPipelineMethod?.Invoke(_pipelineFactory, null);
+var sendAsyncMethod = typeof(Pipeline&lt;&gt;).MakeGenericType(consumeInterfaceType).GetMethod(&quot;SendAsync&quot;);
+await (Task)sendAsyncMethod.Invoke(pipeline, new object?[] { context, stoppingToken })!;
+// ...
+var isSettled = (bool)cache.ContextType.GetProperty(&quot;IsSettled&quot;)!.GetValue(context)!;
+</code></pre>
+<p><strong>Problema:</strong> Uso extensivo de <code>Activator.CreateInstance</code>, <code>GetMethod</code>, <code>MakeGenericMethod</code>, <code>MethodInfo.Invoke</code> no hot path de processamento de mensagens. Embora haja cache, <code>MethodInfo.Invoke</code> é significativamente mais lento que delegates compilados (~10-30x). O código é frágil (string method names sem compile-time check) e impede AOT/trimming.</p>
+<p><strong>Impacto:</strong> Degradação de performance em cenários de alta vazão. Incompatível com Native AOT.</p>
+<p><strong>Sugestão:</strong></p>
+<ul>
+<li>Adicionar interface não-genérica <code>IPipelineFactory</code> com método que aceita <code>object</code></li>
+<li>Usar <code>Func&lt;&gt;</code> delegates compilados via <code>Delegate.CreateDelegate</code> ou <code>Expression.Compile</code></li>
+<li>Ou usar <code>dynamic</code> como ponte (mais rápido que <code>Invoke</code>, porém menos type-safe)</li>
+</ul>
+<hr>
+<h3 id="-4--duplicação-massiva-de-setheader-em-4-classes-alto">🟡 #4 — Duplicação massiva de SetHeader em 4 classes (ALTO)</h3>
+<p><strong>Arquivos:</strong></p>
+<ul>
+<li><code>src/CorePulse.Core/Bus/PublishContext.cs:34-44</code></li>
+<li><code>src/CorePulse.Core/Bus/SendContext.cs:35-45</code></li>
+<li><code>src/CorePulse.Core/Consumers/ConsumeContext.cs:66-76</code></li>
+<li><code>src/CorePulse.Core/Outbox/OutboxDispatcher.cs:66-76</code> (<code>PublishContextImpl.SetHeader</code>)</li>
+</ul>
+<p><strong>Código duplicado (~11 linhas × 4 = 44 linhas)::</strong></p>
+<pre><code class="lang-csharp">public void SetHeader(string key, string value)
+{
+    _extraHeaders[key] = value;
+    if (_extraHeaders.Count &gt; 0)
+    {
+        var all = new Dictionary&lt;string, string&gt;(StringComparer.Ordinal);
+        foreach (var k in _headers.Keys) all[k] = _headers.GetOrNull(k)!;
+        foreach (var (k, v) in _extraHeaders) all[k] = v;
+        _headers = Headers.FromDictionary(all);
+    }
+}
+</code></pre>
+<p><strong>Problema:</strong> Código idêntico copiado em 4 lugares. Cada chamada a <code>SetHeader</code> recria o dicionário inteiro de headers — ineficiente para múltiplas chamadas.</p>
+<p><strong>Impacto:</strong> Manutenção difícil (bug no SetHeader precisa corrigir em 4 lugares). Performance sub-ótima para uso em filtros de pipeline (Retry, DLQ, Telemetry).</p>
+<p><strong>Sugestão:</strong> Extrair para uma classe base ou helper:</p>
+<pre><code class="lang-csharp">// HeadersMutator.cs
+internal static class HeaderHelper
+{
+    public static Headers MergeWithExtra(Headers original, Dictionary&lt;string, string&gt; extra)
+    {
+        if (extra.Count == 0) return original;
+        var all = new Dictionary&lt;string, string&gt;(original.Count + extra.Count, StringComparer.Ordinal);
+        foreach (var k in original.Keys) all[k] = original.GetOrNull(k)!;
+        foreach (var (k, v) in extra) all[k] = v;
+        return Headers.FromDictionary(all);
+    }
+}
+</code></pre>
+<hr>
+<h3 id="-5--gaps-no-padrão-dispose-médio">🟡 #5 — Gaps no padrão Dispose (MÉDIO)</h3>
+<h4 id="5a-messagebusdisposeasync-não-descarta-_transport">5a. MessageBus.DisposeAsync não descarta _transport</h4>
+<p><strong>Arquivo:</strong> <code>src/CorePulse.Core/Bus/MessageBus.cs:192-198</code></p>
+<pre><code class="lang-csharp">public async ValueTask DisposeAsync()
+{
+    if (_producer is IAsyncDisposable asyncDisposable)
+        await asyncDisposable.DisposeAsync();
+    else if (_producer is IDisposable disposable)
+        disposable.Dispose();
+    // _transport NUNCA é descartado — vazamento de conexão!
+}
+</code></pre>
+<p>O <code>_transport</code> (ex.: <code>RabbitMqTransport</code> que implementa <code>IAsyncDisposable</code>) nunca é liberado. Pode vazar conexões AMQP.</p>
+<h4 id="5b-inmemorytransport-não-implementa-iasyncdisposable">5b. InMemoryTransport não implementa IAsyncDisposable</h4>
+<p><strong>Arquivo:</strong> <code>src/CorePulse.Transports.InMemory/Transport/InMemoryTransport.cs</code></p>
+<p>Ao contrário do <code>RabbitMqTransport</code> (que implementa <code>IAsyncDisposable</code> corretamente), o <code>InMemoryTransport</code> não implementa <code>IAsyncDisposable</code> — inconsistência de contrato.</p>
+<h4 id="5c-consumerhost-chama-disposeasync-mas-não-implementa-iasyncdisposable">5c. ConsumerHost chama DisposeAsync mas não implementa IAsyncDisposable</h4>
+<p><strong>Arquivo:</strong> <code>src/CorePulse.Core/Consumers/ConsumerHost.cs:255-265</code></p>
+<p><code>StopAsync</code> chama <code>DisposeAsync</code> nos canais, mas <code>ConsumerHost</code> herda de <code>BackgroundService</code> (que implementa apenas <code>IDisposable</code>, não <code>IAsyncDisposable</code>). Se alguém der <code>Dispose()</code> no host sem chamar <code>StopAsync</code>, os canais vazam.</p>
+<p><strong>Sugestão combinada (Dispose):</strong></p>
+<pre><code class="lang-csharp">// Em MessageBus
+public async ValueTask DisposeAsync()
+{
+    await DisposeAsyncCore();
+    GC.SuppressFinalize(this);
+}
+
+private async ValueTask DisposeAsyncCore()
+{
+    if (_producer is IAsyncDisposable pd)
+        await pd.DisposeAsync();
+    else if (_producer is IDisposable p)
+        p.Dispose();
+
+    if (_transport is IAsyncDisposable td)
+        await td.DisposeAsync();
+    else if (_transport is IDisposable t)
+        t.Dispose();
+}
+</code></pre>
+<hr>
+<h2 id="observações-adicionais">Observações Adicionais</h2>
+<h3 id="duplicação-entre-filtros-de-pipeline">Duplicação entre filtros de pipeline</h3>
+<p>Os filtros <code>RetryFilter</code>, <code>RedeliveryFilter</code>, <code>DlqFilter</code>, <code>CircuitBreakerFilter</code>, <code>InboxFilter</code> e os três <code>Telemetry*Filter</code> compartilham a mesma estrutura:</p>
+<pre><code class="lang-csharp">try
+{
+    await next.Send(context, next, cancellationToken);
+    // sucesso
+}
+catch (Exception) when (...)
+{
+    // tratamento especializado
+}
+</code></pre>
+<p><strong>Nota:</strong> O padrão <code>await next.Send(context, next, cancellationToken)</code> passa o parâmetro <code>next</code> como segundo argumento — isso é seguro porque o <code>WrapperFilter</code> da <code>PipelineBuilder</code> ignora o segundo parâmetro e usa seu <code>_next</code> predefinido. No entanto, é <strong>confuso</strong> e viola o contrato documentado de <code>IFilter.Send</code> (&quot;chame o filtro next.Send para continuar&quot;). Se um filtro for testado isoladamente sem o <code>WrapperFilter</code>, o encadeamento quebraria.</p>
+<h3 id="nullable-annotations-frágeis">Nullable annotations frágeis</h3>
+<ul>
+<li><code>MessageBus.GetOrCreateProducerAsync()</code> linha 131: <code>return _producer!;</code> — null-forgiving em campo nullable</li>
+<li><code>RabbitMqTransport</code> linhas 80-89: <code>_connection!</code> após <code>EnsureStarted()</code> — confia em side-effect</li>
+<li>Vários <code>!</code> (null-forgiving) espalhados que deveriam ser eliminados com design melhor</li>
+</ul>
+<h3 id="reflection-em-outboxdispatcher">Reflection em OutboxDispatcher</h3>
+<p><code>OutboxDispatcher.cs</code> usa <code>MethodInfo.Invoke</code> + <code>Activator.CreateInstance</code> — mesma fragilidade do ConsumerHost. Para um dispatcher que roda em loop, isso acumula custo de reflection.</p>
+<h3 id="rabbitmqtopologyplanner--código-duplicado-exists-branch">RabbitMqTopologyPlanner — código duplicado (exists branch)</h3>
+<p><code>RabbitMqTopologyPlanner.DeclareEndpointAsync</code> (linhas 48-82) duplica a declaração de exchange nos branches <code>if (exists)</code> e <code>else</code>. O <code>durable</code>/<code>autoDelete</code> também é recalculado duas vezes.</p>
+<h3 id="inmemoryqueue--lock-em-propriedades">InMemoryQueue — lock em propriedades</h3>
+<p>As propriedades <code>BacklogCount</code> e <code>DlqCount</code> usam <code>lock</code> no getter. Isso é correto mas atípico — poderia usar <code>Volatile.Read</code> ou <code>Interlocked</code> se <code>Count</code> fosse <code>int</code> separado.</p>
+<hr>
+<h2 id="score-geral-c-73100">Score Geral: <strong>C+ (73/100)</strong></h2>
+<table>
+<thead>
+<tr>
+<th>Categoria</th>
+<th>Peso</th>
+<th>Nota</th>
+<th>Pontos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nullable annotations &amp; contratos</td>
+<td>20%</td>
+<td>⚠️ 5/10</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Dispose / IAsyncDisposable</td>
+<td>15%</td>
+<td>⚠️ 6/10</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Exception handling</td>
+<td>15%</td>
+<td>✅ 8/10</td>
+<td>12</td>
+</tr>
+<tr>
+<td>Duplicação de código</td>
+<td>15%</td>
+<td>⚠️ 5/10</td>
+<td>7.5</td>
+</tr>
+<tr>
+<td>Reflection vs generics</td>
+<td>15%</td>
+<td>❌ 4/10</td>
+<td>6</td>
+</tr>
+<tr>
+<td>Padrões &amp; arquitetura</td>
+<td>10%</td>
+<td>✅ 8/10</td>
+<td>8</td>
+</tr>
+<tr>
+<td>Performance &amp; hot paths</td>
+<td>10%</td>
+<td>⚠️ 6/10</td>
+<td>6</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>100%</strong></td>
+<td></td>
+<td><strong>58.5/80 ≈ 73% → C+</strong></td>
+</tr>
+</tbody>
+</table>
+<h3 id="pontos-fortes">Pontos fortes</h3>
+<ul>
+<li>✅ Uso consistente de <code>CancellationToken</code> em toda a base</li>
+<li>✅ Pipeline architecture com <code>IFilter&lt;TContext&gt;</code> — limpa e extensível</li>
+<li>✅ Injeção de dependência bem utilizada — sem Service Locator</li>
+<li>✅ <code>sealed</code> classes na maioria dos casos — boa prática de design</li>
+<li>✅ <code>ArgumentException</code> checks nos construtores (guard clauses)</li>
+<li>✅ <code>IAsyncDisposable</code> implementado nos transports principais</li>
+<li>✅ Código geralmente bem organizado por namespace/domínio</li>
+<li>✅ Comentários XML e referências a ADRs na maioria das interfaces públicas</li>
+</ul>
+<h3 id="oportunidades-principais">Oportunidades principais</h3>
+<ol>
+<li><strong>Corrigir <code>Headers[string key]</code></strong> — bug runtime latent (prioridade #1)</li>
+<li><strong>Remover dead code do InboxFilter</strong> — catch vazio</li>
+<li><strong>Substituir reflection hot-path por delegates</strong> — ConsumerHost + OutboxDispatcher</li>
+<li><strong>Unificar <code>SetHeader</code></strong> — classe helper para eliminar quadruplicação</li>
+<li><strong>Fechar gaps de Dispose</strong> — <code>MessageBus._transport</code>, <code>InMemoryTransport</code>, <code>ConsumerHost</code></li>
+</ol>
+<hr>
+<h2 id="sugestões-de-ação-por-ordem-de-prioridade">Sugestões de Ação (por ordem de prioridade)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Ação</th>
+<th>Esforço</th>
+<th>Impacto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Corrigir <code>Headers[string key]</code> para <code>string?</code> ou <code>KeyNotFoundException</code></td>
+<td>15min</td>
+<td>🔴 Elimina NRE em runtime</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Remover <code>try-catch</code> vazio do <code>InboxFilter</code></td>
+<td>5min</td>
+<td>🟡 Elimina dead code</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Extrair <code>SetHeader</code> para helper compartilhado</td>
+<td>30min</td>
+<td>🟡 Reduz 44→11 linhas, facilita manutenção</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Adicionar interface não-genérica para pipeline factory</td>
+<td>1h</td>
+<td>🟢 Reduz reflection, prepara para AOT</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Fechar <code>MessageBus.DisposeAsync</code> — descartar <code>_transport</code></td>
+<td>15min</td>
+<td>🟢 Elimina vazamento de conexão</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Unificar duplicação <code>RabbitMqTopologyPlanner</code></td>
+<td>30min</td>
+<td>🟢 Código mais limpo</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Implementar <code>IAsyncDisposable</code> no <code>InMemoryTransport</code></td>
+<td>15min</td>
+<td>🟢 Consistência com <code>RabbitMqTransport</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td>Substituir <code>MethodInfo.Invoke</code> por delegates em <code>OutboxDispatcher</code></td>
+<td>1h</td>
+<td>🟢 Performance no hot path</td>
+</tr>
+</tbody>
+</table>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/code-quality-report.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

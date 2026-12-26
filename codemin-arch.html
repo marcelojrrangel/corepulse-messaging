@@ -1,0 +1,4088 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Documento de Arquitetura e Design T&#233;cnico — CodeMin | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Documento de Arquitetura e Design T&#233;cnico — CodeMin | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/codemin-arch.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="documento-de-arquitetura-e-design-técnico--codemin">Documento de Arquitetura e Design Técnico — CodeMin</h1>
+
+<p><strong>Produto:</strong> CodeMin — Assistente de Codificação LLM Local (CPU-only)
+<strong>Versão do Documento:</strong> 1.0.0
+<strong>Autor:</strong> 🏛️ Aria (AIOX System Architect)
+<strong>Data:</strong> 2026-07-09
+<strong>Base:</strong> PRD v1.0.0 (<code>docs/codemin-prd.md</code>) + Histórias de Usuário v1.1.0 (<code>docs/codemin-stories.md</code>)
+<strong>Status:</strong> Aprovado</p>
+<hr>
+<h2 id="1-visão-geral-da-arquitetura">1. Visão Geral da Arquitetura</h2>
+<h3 id="11-c4-level-1--diagrama-de-contexto-do-sistema">1.1 C4 Level 1 — Diagrama de Contexto do Sistema</h3>
+<p>O CodeMin é uma interface de linha de comando (CLI) que orquestra modelos de linguagem locais (LLMs) para ferramentas de desenvolvimento como OpenCode e Continue.dev. Ele abstrai a complexidade de setup do Ollama e llama.cpp, oferecendo instalação, gerenciamento de modelos e uma bridge compatível com a API da OpenAI.</p>
+<pre><code>┌──────────────────────────────────────────────────────────────────────────────┐
+│                         SISTEMA DE CÓDIGO (Software System)                  │
+│                                                                              │
+│  ┌──────────┐    ┌──────────────────┐    ┌────────────────────────────┐     │
+│  │          │    │                  │    │                            │     │
+│  │ Developer│────┼─► CodeMin CLI   │────┼─► OpenCode / Continue.dev  │     │
+│  │          │    │                  │    │                            │     │
+│  └──────────┘    └─────┬─┬─────────┘    └────────────────────────────┘     │
+│                        │ │                                                  │
+│                        │ │                                                  │
+│                        │ ▼                                                  │
+│                        │ ┌──────────────────────┐                          │
+│                        │ │    Ollama Runtime    │                          │
+│                        │ │   (0.3.x ou superior)│                          │
+│                        │ └──────────┬───────────┘                          │
+│                        │            │                                      │
+│                        │            ▼                                      │
+│                        │ ┌──────────────────────┐                          │
+│                        │ │    llama.cpp         │                          │
+│                        │ │  (binário nativo)    │                          │
+│                        │ └──────────┬───────────┘                          │
+│                        │            │                                      │
+│                        │            ▼                                      │
+│                        │ ┌──────────────────────┐                          │
+│                        │ │  HuggingFace Hub     │                          │
+│                        │ │ (download de modelos)│                          │
+│                        │ └──────────────────────┘                          │
+│                                                                              │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+  [Person]       [Software System]     [External System]
+  ┌────────┐     ┌──────────────┐      ┌───────────────┐
+  │Developer│────►│  CodeMin CLI │─────►│    Ollama     │
+  └────────┘     └──────────────┘      └───────┬───────┘
+                                               │
+                                               ▼
+                                        ┌───────────────┐
+                                        │   llama.cpp   │
+                                        └───────┬───────┘
+                                                │
+                                                ▼
+                                         ┌──────────────┐
+                                         │ HuggingFace   │
+                                         │   Hub        │
+                                         └──────────────┘
+</code></pre>
+<h3 id="12-c4-level-2--diagrama-de-container">1.2 C4 Level 2 — Diagrama de Container</h3>
+<p>O CodeMin é estruturado em 4 camadas verticais bem definidas:</p>
+<pre><code>┌──────────────────────────────────────────────────────────────────────────┐
+│                         CodeMin CLI (Node.js 18+)                        │
+│                                                                          │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │                   COMMANDS LAYER (Commander.js)                  │   │
+│  │                                                                  │   │
+│  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │   │
+│  │  │ install  │ │  chat    │ │  status  │ │  doctor  │           │   │
+│  │  └─────┬────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘           │   │
+│  │        │           │            │            │                 │   │
+│  │  ┌─────▼───────────▼────────────▼────────────▼──────┐          │   │
+│  │  │              SERVICES LAYER                       │          │   │
+│  │  │  ┌─────────────┐ ┌──────────────┐                │          │   │
+│  │  │  │InstallEngine│ │ModelManager  │                │          │   │
+│  │  │  └──────┬──────┘ └──────┬───────┘                │          │   │
+│  │  │  ┌──────▼──────┐ ┌──────▼───────┐                │          │   │
+│  │  │  │OllamaManager│ │ConfigGen     │                │          │   │
+│  │  │  └──────┬──────┘ └──────┬───────┘                │          │   │
+│  │  │  ┌──────▼──────┐ ┌──────▼───────┐                │          │   │
+│  │  │  │ChatEngine   │ │HealthChecker │                │          │   │
+│  │  │  └──────┬──────┘ └──────┬───────┘                │          │   │
+│  │  │  ┌──────▼──────┐                               │          │   │
+│  │  │  │BenchmarkEng │                               │          │   │
+│  │  │  └─────────────┘                               │          │   │
+│  │  └─────────────────────────────────────────────────┘          │   │
+│  │                                                               │   │
+│  │  ┌──────────────────────────────────────────────────────────┐ │   │
+│  │  │                    UTILS LAYER                            │ │   │
+│  │  │  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐   │ │   │
+│  │  │  │OllamaCli │ │OpenAI    │ │Downloader│ │Checksum  │   │ │   │
+│  │  │  │-ent      │ │-Compat   │ │          │ │Verifier  │   │ │   │
+│  │  │  └──────────┘ └──────────┘ └──────────┘ └──────────┘   │ │   │
+│  │  │  ┌──────────┐ ┌──────────┐                             │ │   │
+│  │  │  │Platform  │ │Types     │                             │ │   │
+│  │  │  └──────────┘ └──────────┘                             │ │   │
+│  │  └──────────────────────────────────────────────────────────┘ │   │
+│  └──────────────────────────────────────────────────────────────────┘   │
+│                                                                          │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │                    OLLAMA RUNTIME (externo)                       │   │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌───────────────────────┐  │   │
+│  │  │  Ollama CLI  │  │  Ollama      │  │  Model Storage        │  │   │
+│  │  │  (ollama)    │  │  Server (API)│  │  ~/.ollama/models/    │  │   │
+│  │  └──────────────┘  └──────────────┘  └───────────────────────┘  │   │
+│  └──────────────────────────────────────────────────────────────────┘   │
+│                                                                          │
+│  ┌──────────────────────────────────────────────────────────────────┐   │
+│  │                    FILE SYSTEM                                    │   │
+│  │  ┌──────────────┐  ┌──────────────┐  ┌───────────────────────┐  │   │
+│  │  │ ~/.codemin/  │  │  project/    │  │  System Temp          │  │   │
+│  │  │  (config)    │  │  .codemin/   │  │  (downloads parciais) │  │   │
+│  │  └──────────────┘  └──────────────┘  └───────────────────────┘  │   │
+│  └──────────────────────────────────────────────────────────────────┘   │
+└──────────────────────────────────────────────────────────────────────────┘
+</code></pre>
+<h3 id="13-padrão-arquitetural">1.3 Padrão Arquitetural</h3>
+<p><strong>CLI + Runtime Bridge + Service Orchestration</strong></p>
+<p>O CodeMin adota o padrão <strong>CLI + Runtime Bridge + Service Orchestration</strong> com 4 camadas:</p>
+<table>
+<thead>
+<tr>
+<th>Camada</th>
+<th>Responsabilidade</th>
+<th>Tecnologia</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Commands Layer</strong></td>
+<td>Interface com usuário (CLI), parsing de argumentos, help</td>
+<td>Commander.js</td>
+</tr>
+<tr>
+<td><strong>Services Layer</strong></td>
+<td>Orquestração de lógica de negócio, coordenação entre utils</td>
+<td>TypeScript Classes</td>
+</tr>
+<tr>
+<td><strong>Utils Layer</strong></td>
+<td>Comunicação com runtime externo (Ollama), I/O, utils</td>
+<td>TypeScript + undici</td>
+</tr>
+<tr>
+<td><strong>Runtime Bridge</strong></td>
+<td>Abstração sobre o Ollama Server (API REST nativa)</td>
+<td>OpenAI-compat wrapper</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Princípios arquiteturais:</strong></p>
+<ol>
+<li><strong>Separação de responsabilidades</strong> — cada camada conhece apenas a camada imediatamente abaixo</li>
+<li><strong>Injeção de dependência manual</strong> — sem DI framework, construtores recebem dependências explicitamente</li>
+<li><strong>Fail-fast</strong> — validação de pré-requisitos no início de cada comando</li>
+<li><strong>Zero telemetry</strong> — nenhum dado sai da máquina do usuário</li>
+<li><strong>Runtime Bridge sobre proxy</strong> — comunicação direta com Ollama via REST, sem servidor intermediário</li>
+</ol>
+<p><strong>Fluxo de chamada típico:</strong></p>
+<pre><code>User Input
+    │
+    ▼
+┌─────────────────┐     ┌──────────────────┐     ┌───────────────┐
+│ Command (CLI)   │────►│ Service          │────►│ Util          │
+│ ex.: install.ts │     │ InstallEngine.ts │     │ OllamaClient  │
+└─────────────────┘     └──────────────────┘     └───────┬───────┘
+                                                         │
+                                                         ▼
+                                                  ┌───────────────┐
+                                                  │ Ollama Server │
+                                                  │ :11434/api    │
+                                                  └───────────────┘
+</code></pre>
+<hr>
+<h2 id="2-stack-tecnológica-detalhada">2. Stack Tecnológica Detalhada</h2>
+<h3 id="21-tabela-de-tecnologias">2.1 Tabela de Tecnologias</h3>
+<table>
+<thead>
+<tr>
+<th>Tecnologia</th>
+<th>Versão</th>
+<th>Propósito</th>
+<th>Justificativa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TypeScript</strong></td>
+<td>5.3+</td>
+<td>Linguagem principal</td>
+<td>Tipagem estática para segurança em código assíncrono complexo; interfaces auto-documentadas</td>
+</tr>
+<tr>
+<td><strong>Node.js</strong></td>
+<td>18+ (LTS)</td>
+<td>Runtime</td>
+<td>APIs nativas <code>fetch</code>, <code>fs/promises</code>, <code>child_process</code> sem polyfills; disponível em todos SOs</td>
+</tr>
+<tr>
+<td><strong>Commander.js</strong></td>
+<td>11.x</td>
+<td>CLI framework</td>
+<td>Parser de argumentos com subcomandos, auto-help, sem dependências externas</td>
+</tr>
+<tr>
+<td><strong>undici</strong></td>
+<td>6.x</td>
+<td>HTTP client</td>
+<td>Implementação nativa performática (fetch), suporte a streaming SSE</td>
+</tr>
+<tr>
+<td>**@inquirer/prompts**</td>
+<td>5.x</td>
+<td>Prompts interativos</td>
+<td>Alternativa madura ao enquirer; suporte a autocomplete, checkbox, confirmação</td>
+</tr>
+<tr>
+<td><strong>chalk</strong></td>
+<td>5.x</td>
+<td>Terminal styling</td>
+<td>Saída colorida cross-platform, sem dependências nativas</td>
+</tr>
+<tr>
+<td><strong>js-yaml</strong></td>
+<td>4.x</td>
+<td>YAML parser</td>
+<td>Leitura/escrita de <code>config.yaml</code> com preservação de formatação</td>
+</tr>
+<tr>
+<td><strong>Vitest</strong></td>
+<td>2.x</td>
+<td>Test runner</td>
+<td>Compatível com ecossistema Node, execução paralela, cobertura embutida</td>
+</tr>
+<tr>
+<td><strong>nock</strong></td>
+<td>14.x</td>
+<td>HTTP mocking</td>
+<td>Interceptação de requisições HTTP em testes sem servidor real</td>
+</tr>
+<tr>
+<td><strong>Biome</strong></td>
+<td>1.x</td>
+<td>Linter + Formatter</td>
+<td>Unificado (substituto ESLint + Prettier), 10x mais rápido em WASM</td>
+</tr>
+<tr>
+<td><strong>Ollama</strong></td>
+<td>0.3+</td>
+<td>Runtime de LLM</td>
+<td>Interface padronizada para llama.cpp; server REST nativo + CLI</td>
+</tr>
+<tr>
+<td><strong>llama.cpp</strong></td>
+<td>b41+ (via Ollama)</td>
+<td>Backend de inferência</td>
+<td>Quantização Q4_K_M, suporte a AVX2/AVX512, CPU-only sem GPU</td>
+</tr>
+<tr>
+<td><strong>Qwen2.5-Coder</strong></td>
+<td>7B Q4_K_M</td>
+<td>Modelo padrão</td>
+<td>Melhor custo-benefício para autocomplete de código em CPU</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-estrutura-do-packagejson">2.2 Estrutura do package.json</h3>
+<pre><code class="lang-json">{
+  &quot;name&quot;: &quot;@codemin/cli&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;description&quot;: &quot;CodeMin - Local LLM orchestrator for development tools&quot;,
+  &quot;type&quot;: &quot;module&quot;,
+  &quot;bin&quot;: {
+    &quot;codemin&quot;: &quot;./dist/cli/index.js&quot;
+  },
+  &quot;engines&quot;: {
+    &quot;node&quot;: &quot;&gt;=18.0.0&quot;
+  },
+  &quot;exports&quot;: {
+    &quot;.&quot;: &quot;./dist/index.js&quot;,
+    &quot;./bridge&quot;: &quot;./dist/bridge/index.js&quot;
+  },
+  &quot;scripts&quot;: {
+    &quot;build&quot;: &quot;tsc -p tsconfig.json&quot;,
+    &quot;dev&quot;: &quot;tsx watch src/cli/index.ts&quot;,
+    &quot;start&quot;: &quot;node dist/cli/index.js&quot;,
+    &quot;test&quot;: &quot;vitest run&quot;,
+    &quot;test:watch&quot;: &quot;vitest&quot;,
+    &quot;test:coverage&quot;: &quot;vitest run --coverage&quot;,
+    &quot;lint&quot;: &quot;biome check src/&quot;,
+    &quot;lint:fix&quot;: &quot;biome check --write src/&quot;,
+    &quot;format&quot;: &quot;biome format --write src/&quot;,
+    &quot;typecheck&quot;: &quot;tsc --noEmit&quot;,
+    &quot;prepare&quot;: &quot;npm run build&quot;
+  },
+  &quot;dependencies&quot;: {
+    &quot;commander&quot;: &quot;^11.1.0&quot;,
+    &quot;undici&quot;: &quot;^6.18.0&quot;,
+    &quot;@inquirer/prompts&quot;: &quot;^5.0.0&quot;,
+    &quot;chalk&quot;: &quot;^5.3.0&quot;,
+    &quot;js-yaml&quot;: &quot;^4.1.0&quot;
+  },
+  &quot;devDependencies&quot;: {
+    &quot;typescript&quot;: &quot;^5.3.3&quot;,
+    &quot;@types/node&quot;: &quot;^20.11.0&quot;,
+    &quot;vitest&quot;: &quot;^2.0.0&quot;,
+    &quot;nock&quot;: &quot;^14.0.0&quot;,
+    &quot;@biomejs/biome&quot;: &quot;^1.8.0&quot;,
+    &quot;tsx&quot;: &quot;^4.7.0&quot;,
+    &quot;c8&quot;: &quot;^9.1.0&quot;
+  }
+}
+</code></pre>
+<h3 id="23-justificativa-das-escolhas">2.3 Justificativa das Escolhas</h3>
+<table>
+<thead>
+<tr>
+<th>Escolha</th>
+<th>Opções Rejeitadas</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Commander.js</strong></td>
+<td><code>yargs</code> (complexidade), <code>oclif</code> (overhead), raw <code>process.argv</code> (manual)</td>
+<td>Commander.js é o mais leve sem sacrificar funcionalidade</td>
+</tr>
+<tr>
+<td><strong>undici</strong></td>
+<td><code>axios</code> (pesado, sem SSE nativo), <code>got</code> (mais lento), <code>node:http</code> (baixo nível)</td>
+<td>undici é o HTTP client mais performático para Node.js</td>
+</tr>
+<tr>
+<td>**@inquirer/prompts**</td>
+<td><code>enquirer</code> (manutenção reduzida), <code>inquirer</code> (monorepo grande)</td>
+<td>@inquirer é o sucessor moderno do inquirer, modular</td>
+</tr>
+<tr>
+<td><strong>Vitest</strong></td>
+<td><code>jest</code> (lento, config verbosa), <code>mocha</code> (sem cobertura nativa)</td>
+<td>Vitest é 20x mais rápido que Jest em modo watch</td>
+</tr>
+<tr>
+<td><strong>Biome</strong></td>
+<td>ESLint + Prettier (2 ferramentas, lentas)</td>
+<td>Biome unifica lint + format em uma ferramenta WASM rápida</td>
+</tr>
+<tr>
+<td><strong>Ollama</strong></td>
+<td>Chamada direta a llama.cpp (requer build C++)</td>
+<td>Ollama abstrai build, download e servidor do llama.cpp</td>
+</tr>
+<tr>
+<td><strong>js-yaml</strong></td>
+<td><code>yaml</code> (menos popular), <code>@std/yaml</code> (Deno)</td>
+<td>js-yaml é o padrão de fato no ecossistema Node.js</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="3-estrutura-de-diretórios-do-projeto">3. Estrutura de Diretórios do Projeto</h2>
+<h3 id="31-árvore-do-projeto">3.1 Árvore do Projeto</h3>
+<pre><code>D:\projetos\IA\llm-local\
+│
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                    # CI: lint, typecheck, test, coverage
+│       ├── release.yml               # Release automatizado via semantic-release
+│       └── benchmark.yml             # Benchmarks comparativos noturnos
+│
+├── src/
+│   ├── cli/
+│   │   ├── index.ts                  # Entry point: configura Commander.js
+│   │   │
+│   │   ├── commands/
+│   │   │   ├── install.ts            # codemin install [modelo]
+│   │   │   ├── chat.ts               # codemin chat [--model]
+│   │   │   ├── status.ts             # codemin status
+│   │   │   ├── doctor.ts             # codemin doctor (diagnóstico)
+│   │   │   ├── list.ts               # codemin list
+│   │   │   ├── remove.ts             # codemin remove &lt;modelo&gt;
+│   │   │   ├── bridge.ts             # codemin bridge (start/stop)
+│   │   │   ├── config.ts             # codemin config (get/set/edit)
+│   │   │   └── benchmark.ts          # codemin benchmark
+│   │   │
+│   │   ├── services/
+│   │   │   ├── install-engine.ts     # Orquestrador de instalação
+│   │   │   ├── model-manager.ts      # Gerenciamento de modelos
+│   │   │   ├── ollama-manager.ts     # Gerenciamento do runtime Ollama
+│   │   │   ├── config-generator.ts   # Geração de templates de config
+│   │   │   ├── chat-engine.ts        # Motor de chat interativo
+│   │   │   ├── health-checker.ts     # Verificação de saúde do sistema
+│   │   │   └── benchmark-engine.ts   # Motor de benchmarks
+│   │   │
+│   │   └── bridge/
+│   │       └── index.ts              # Bridge OpenAI-compatible server
+│   │
+│   ├── utils/
+│   │   ├── ollama-client.ts          # HTTP client para API REST do Ollama
+│   │   ├── openai-compat.ts          # Mapeamento OpenAI → Ollama
+│   │   ├── downloader.ts             # Download com retry e progresso
+│   │   ├── checksum.ts               # Verificação SHA256
+│   │   ├── platform.ts               # Detecção de SO, arquitetura, CPU
+│   │   └── logger.ts                 # Logger estruturado (chalk + levels)
+│   │
+│   ├── types/
+│   │   ├── index.ts                  # Re-exports
+│   │   ├── models.ts                 # ModelConfig, ModelCatalog, etc.
+│   │   ├── config.ts                 # Config interfaces
+│   │   ├── ollama.ts                 # Ollama API types
+│   │   └── openai.ts                 # OpenAI API types
+│   │
+│   └── config/
+│       ├── models-catalog.json       # Catálogo oficial de modelos
+│       └── defaults.yaml             # Configurações padrão
+│
+├── tests/
+│   ├── unit/
+│   │   ├── services/
+│   │   │   ├── install-engine.spec.ts
+│   │   │   ├── model-manager.spec.ts
+│   │   │   ├── ollama-manager.spec.ts
+│   │   │   └── chat-engine.spec.ts
+│   │   ├── utils/
+│   │   │   ├── ollama-client.spec.ts
+│   │   │   ├── downloader.spec.ts
+│   │   │   ├── checksum.spec.ts
+│   │   │   └── platform.spec.ts
+│   │   └── bridge/
+│   │       └── index.spec.ts
+│   │
+│   ├── integration/
+│   │   ├── install-flow.spec.ts      # Fluxo completo de instalação
+│   │   ├── bridge-api.spec.ts        # Testes da bridge com Ollama mock
+│   │   └── config-gen.spec.ts        # Geração de configurações
+│   │
+│   ├── fixtures/
+│   │   ├── models-catalog.test.json  # Catálogo reduzido para testes
+│   │   ├── config.test.yaml          # Config de teste
+│   │   ├── ollama-responses/         # Respostas mockadas do Ollama
+│   │   │   ├── list-models.json
+│   │   │   ├── generate.json
+│   │   │   └── chat.json
+│   │   └── binaries/                 # Binários dummy para testes
+│   │       └── ollama-dummy.exe
+│   │
+│   └── e2e/
+│       ├── install.e2e.ts            # Teste end-to-end (requer Ollama real)
+│       └── chat.e2e.ts               # Teste de chat real (opcional --live)
+│
+├── scripts/
+│   ├── build.ps1                     # Script de build Windows
+│   ├── release.ps1                   # Script de release
+│   └── dev-setup.ps1                 # Setup do ambiente de desenvolvimento
+│
+├── docs/
+│   ├── codemin-arch.md               # ← Este documento
+│   ├── README.md
+│   └── CONTRIBUTING.md
+│
+├── .opencode/
+│   └── AGENTS.md                     # Configuração de agentes OpenCode
+│
+├── .aiox-core/                       # Core AIOX framework
+│
+├── package.json
+├── tsconfig.json
+├── biome.json
+├── vitest.config.ts
+└── README.md
+</code></pre>
+<h3 id="32-diretório-do-usuário-codemin">3.2 Diretório do Usuário (<code>~/.codemin/</code>)</h3>
+<pre><code>~/.codemin/
+│
+├── config.yaml                   # Configuração principal do usuário
+├── opencode.json                 # Template para OpenCode
+├── continue.config.json          # Template para Continue.dev
+│
+├── models/
+│   ├── catalog.json              # Catálogo local de modelos (cópia + custom)
+│   └── aliases.json              # Apelidos personalizados para modelos
+│
+├── ollama/
+│   ├── install.log               # Log da instalação do Ollama
+│   └── version.json              # Versão instalada do Ollama
+│
+├── logs/
+│   ├── codemin.log               # Log geral
+│   ├── install.log               # Log de instalações de modelo
+│   └── bridge.log                # Log da bridge API
+│
+└── cache/
+    ├── downloads/                # Downloads parciais (retomáveis)
+    └── checksums/                # Cache de checksums verificados
+</code></pre>
+<hr>
+<h2 id="4-descrição-dos-componentes">4. Descrição dos Componentes</h2>
+<h3 id="41-installts-command">4.1 install.ts (Command)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/commands/install.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Comando <code>codemin install [modelo]</code> — orquestrar instalação de modelo local</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>modelo</code> (string opcional), <code>--from</code> (caminho local|URL), <code>--force</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Modelo instalado e configurado. Prints de progresso no terminal</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>InstallEngine</code>, <code>ModelManager</code>, <code>ConfigGenerator</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Chama <code>InstallEngine.execute(modelo, opcoes)</code></td>
+</tr>
+</tbody>
+</table>
+<pre><code class="lang-typescript">// src/cli/commands/install.ts
+import { Command } from 'commander';
+import { InstallEngine } from '../services/install-engine.js';
+import { ConfigGenerator } from '../services/config-generator.js';
+import { logger } from '../../utils/logger.js';
+
+export function registerInstallCommand(program: Command): void {
+  program
+    .command('install [modelo]')
+    .description('Instalar um modelo de linguagem local')
+    .option('-f, --force', 'Forçar reinstalação')
+    .option('--from &lt;source&gt;', 'Instalar de caminho local ou URL')
+    .action(async (modelo?: string, options?: { force?: boolean; from?: string }) =&gt; {
+      try {
+        const engine = new InstallEngine();
+        await engine.execute(modelo ?? 'qwen2.5-coder:7b', {
+          force: options?.force ?? false,
+          source: options?.from,
+        });
+
+        const gen = new ConfigGenerator();
+        await gen.ensureConfigs();
+      } catch (error) {
+        logger.error('Falha na instalação', error as Error);
+        process.exit(1);
+      }
+    });
+}
+</code></pre>
+<h3 id="42-chatts-command">4.2 chat.ts (Command)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/commands/chat.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Comando <code>codemin chat [--model]</code> — sessão interativa de chat</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>--model</code> (string), <code>--system</code> (system prompt), <code>--stream</code> (boolean)</td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Sessão REPL com streaming de tokens no terminal</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>ChatEngine</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Chama <code>ChatEngine.startSession(modelo, opcoes)</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-statusts-command">4.3 status.ts (Command)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/commands/status.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Comando <code>codemin status</code> — exibir estado atual do sistema</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td>Nenhuma</td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Tabela no terminal com: Ollama (running/stopped), modelos instalados, recursos</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>OllamaManager</code>, <code>ModelManager</code>, <code>HealthChecker</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td><code>OllamaManager.status()</code>, <code>ModelManager.listInstalled()</code>, <code>HealthChecker.run()</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="44-doctorts-command">4.4 doctor.ts (Command)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/commands/doctor.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Comando <code>codemin doctor</code> — diagnóstico completo do sistema</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td>Nenhuma</td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Relatório de diagnóstico com ✓/✗ para cada verificação</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>HealthChecker</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Chama <code>HealthChecker.diagnose()</code> que executa 12 verificações</td>
+</tr>
+</tbody>
+</table>
+<h3 id="45-install-enginets-service">4.5 install-engine.ts (Service)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/services/install-engine.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Orquestrador do pipeline completo de instalação de modelo</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>modelName: string</code>, <code>options: InstallOptions</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td><code>InstallResult</code> (sucesso/erro + metadados)</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>OllamaManager</code>, <code>ModelManager</code>, <code>ConfigGenerator</code>, <code>Downloader</code>, <code>Checksum</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Coordena chamadas entre Utils Layer e File System</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="lang-typescript">// src/cli/services/install-engine.ts
+import { OllamaManager } from './ollama-manager.js';
+import { ModelManager } from './model-manager.js';
+import { ConfigGenerator } from './config-generator.js';
+import { Downloader } from '../../utils/downloader.js';
+import { Checksum } from '../../utils/checksum.js';
+import { logger } from '../../utils/logger.js';
+
+export interface InstallOptions {
+  force: boolean;
+  source?: string;
+}
+
+export interface InstallResult {
+  success: boolean;
+  modelName: string;
+  path?: string;
+  sizeBytes?: number;
+  error?: string;
+}
+
+export class InstallEngine {
+  private ollama = new OllamaManager();
+  private models = new ModelManager();
+  private config = new ConfigGenerator();
+  private downloader = new Downloader();
+  private checksum = new Checksum();
+
+  async execute(modelName: string, options: InstallOptions): Promise&lt;InstallResult&gt; {
+    logger.info(`Iniciando instalação de ${modelName}`);
+
+    // Fase 1: Verificar pré-requisitos
+    await this.verifyPrerequisites();
+
+    // Fase 2: Resolver modelo (catálogo ou URL direta)
+    const modelInfo = await this.models.resolve(modelName, options.source);
+
+    // Fase 3: Download (se necessário)
+    if (!await this.models.isCached(modelInfo)) {
+      const downloadPath = await this.downloader.download(
+        modelInfo.url,
+        { sha256: modelInfo.sha256 }
+      );
+      await this.checksum.verify(downloadPath, modelInfo.sha256);
+    }
+
+    // Fase 4: Importar para Ollama
+    await this.ollama.importModel(modelInfo);
+
+    // Fase 5: Verificar instalação
+    const verified = await this.ollama.verifyModel(modelName);
+
+    // Fase 6: Gerar configs
+    if (verified) {
+      await this.config.ensureConfigs();
+    }
+
+    return { success: verified, modelName, sizeBytes: modelInfo.size };
+  }
+
+  private async verifyPrerequisites(): Promise&lt;void&gt; {
+    const ollamaOk = await this.ollama.isInstalled();
+    if (!ollamaOk) {
+      throw new Error('Ollama não encontrado. Execute &quot;codemin doctor&quot; para diagnóstico.');
+    }
+  }
+}
+</code></pre>
+<h3 id="46-model-managerts-service">4.6 model-manager.ts (Service)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/services/model-manager.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Gerenciamento de catálogo, resolução e cache de modelos</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>catalogPath?</code>, <code>cachePath?</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Métodos para resolver, listar, verificar cache de modelos</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>Platform</code> (para detectar CPU/OS), FS (<code>node:fs/promises</code>)</td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Lê <code>models-catalog.json</code> do projeto e <code>catalog.json</code> do usuário</td>
+</tr>
+</tbody>
+</table>
+<h3 id="47-ollama-managerts-service">4.7 ollama-manager.ts (Service)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/services/ollama-manager.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Gerenciar o runtime Ollama: instalar, iniciar, parar, verificar</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td>Comandos via <code>child_process.execFile</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Status, versão, logs do processo</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>Platform</code>, <code>OllamaClient</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Executa binário <code>ollama</code> via shell ou usa <code>OllamaClient</code> para REST API</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="lang-typescript">// src/cli/services/ollama-manager.ts
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { platform } from '../../utils/platform.js';
+import { OllamaClient } from '../../utils/ollama-client.js';
+import { logger } from '../../utils/logger.js';
+
+const execFileAsync = promisify(execFile);
+
+export class OllamaManager {
+  private client = new OllamaClient();
+
+  get binaryPath(): string {
+    return platform.isWindows
+      ? `${process.env.LOCALAPPDATA}\\Ollama\\ollama.exe`
+      : '/usr/bin/ollama';
+  }
+
+  async isInstalled(): Promise&lt;boolean&gt; {
+    try {
+      const { stdout } = await execFileAsync(this.binaryPath, ['--version']);
+      return stdout.includes('ollama');
+    } catch {
+      return false;
+    }
+  }
+
+  async getVersion(): Promise&lt;string&gt; {
+    const { stdout } = await execFileAsync(this.binaryPath, ['--version']);
+    return stdout.trim();
+  }
+
+  async isRunning(): Promise&lt;boolean&gt; {
+    return this.client.ping();
+  }
+
+  async start(): Promise&lt;void&gt; {
+    if (await this.isRunning()) return;
+    logger.info('Iniciando Ollama server...');
+    const { spawn } = await import('node:child_process');
+    const child = spawn(this.binaryPath, ['serve'], {
+      detached: true,
+      stdio: 'ignore',
+    });
+    child.unref();
+    await this.waitForReady(30_000);
+  }
+
+  async importModel(modelInfo: { name: string; path: string }): Promise&lt;void&gt; {
+    logger.info(`Importando modelo ${modelInfo.name}...`);
+    const { stdout } = await execFileAsync(this.binaryPath, [
+      'create', modelInfo.name,
+      '-f', modelInfo.path,
+    ]);
+    logger.debug(stdout);
+  }
+
+  async verifyModel(name: string): Promise&lt;boolean&gt; {
+    try {
+      const models = await this.client.listModels();
+      return models.some(m =&gt; m.name === name);
+    } catch {
+      return false;
+    }
+  }
+
+  private async waitForReady(timeout: number): Promise&lt;void&gt; {
+    const start = Date.now();
+    while (Date.now() - start &lt; timeout) {
+      if (await this.isRunning()) return;
+      await new Promise(r =&gt; setTimeout(r, 500));
+    }
+    throw new Error('Timeout aguardando Ollama server iniciar');
+  }
+}
+</code></pre>
+<h3 id="48-config-generatorts-service">4.8 config-generator.ts (Service)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/services/config-generator.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Gerar templates de configuração para OpenCode, Continue.dev e config.yaml</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>modelName</code>, <code>templateType</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Arquivos de configuração escritos em <code>~/.codemin/</code></td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>ModelManager</code>, <code>js-yaml</code>, FS</td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Leitura de templates embutidos, escrita no FS do usuário</td>
+</tr>
+</tbody>
+</table>
+<h3 id="49-chat-enginets-service">4.9 chat-engine.ts (Service)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/services/chat-engine.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Sessão interativa de chat com streaming de tokens</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>modelName</code>, <code>systemPrompt</code>, <code>stream: boolean</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Texto gerado pelo LLM, token a token via SSE</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>OllamaClient</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td><code>POST /api/chat</code> do Ollama com SSE streaming</td>
+</tr>
+</tbody>
+</table>
+<h3 id="410-health-checkerts-service">4.10 health-checker.ts (Service)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/services/health-checker.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Diagnóstico completo de 12 verificações</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td>Nenhuma</td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td><code>CheckResult[]</code> com status, mensagem e sugestão</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>OllamaManager</code>, <code>ModelManager</code>, <code>Platform</code>, <code>FS</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Leitura de sistema, execução de binários, chamadas HTTP</td>
+</tr>
+</tbody>
+</table>
+<h3 id="411-benchmark-enginets-service">4.11 benchmark-engine.ts (Service)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/cli/services/benchmark-engine.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Executar benchmarks de performance (latência, throughput, P50/P95/P99)</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>modelName</code>, <code>prompts: string[]</code>, <code>warmupRounds</code>, <code>testRounds</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td><code>BenchmarkReport</code> com estatísticas</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>OllamaClient</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Chamadas repetidas ao Ollama, medição com <code>performance.now()</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="412-ollama-clientts-util">4.12 ollama-client.ts (Util)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/utils/ollama-client.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>HTTP client tipado para API REST do Ollama</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td>Métodos: <code>ping()</code>, <code>listModels()</code>, <code>generate()</code>, <code>chat()</code>, <code>pullModel()</code>, <code>deleteModel()</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td>Respostas tipadas (TypeScript interfaces)</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>undici</code> (fetch + SSE streaming)</td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td><code>http://localhost:11434/api/*</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="413-openai-compatts-util">4.13 openai-compat.ts (Util)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/utils/openai-compat.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Mapeamento de parâmetros OpenAI → Ollama (e vice-versa)</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>OpenAIRequest</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td><code>OllamaRequest</code></td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td>Nenhuma (função pura)</td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Chamada síncrona de transformação</td>
+</tr>
+</tbody>
+</table>
+<h3 id="414-downloaderts-util">4.14 downloader.ts (Util)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/utils/downloader.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Download de arquivos com retry, progresso e resume</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>url: string</code>, <code>destination?: string</code>, <code>options: { sha256?, retry?, timeout? }</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td><code>downloadedPath: string</code></td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>undici</code> (fetch), FS</td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>HTTP(S) para HuggingFace Hub ou URLs arbitrárias</td>
+</tr>
+</tbody>
+</table>
+<h3 id="415-checksumts-util">4.15 checksum.ts (Util)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/utils/checksum.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Verificação de integridade via SHA256</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td><code>filePath: string</code>, <code>expectedHash: string</code></td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td><code>boolean</code> (válido/inválido)</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>node:crypto</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td>Stream de leitura do arquivo + hash</td>
+</tr>
+</tbody>
+</table>
+<h3 id="416-platformts-util">4.16 platform.ts (Util)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Arquivo</strong></td>
+<td><code>src/utils/platform.ts</code></td>
+</tr>
+<tr>
+<td><strong>Responsabilidade</strong></td>
+<td>Detecção de plataforma: SO, arquitetura, CPU features, RAM</td>
+</tr>
+<tr>
+<td><strong>Entrada</strong></td>
+<td>Nenhuma (lê do sistema)</td>
+</tr>
+<tr>
+<td><strong>Saída</strong></td>
+<td><code>PlatformInfo</code> com todas as informações</td>
+</tr>
+<tr>
+<td><strong>Dependências</strong></td>
+<td><code>node:os</code>, <code>node:process</code>, <code>node:child_process</code></td>
+</tr>
+<tr>
+<td><strong>Comunicação</strong></td>
+<td><code>os.cpus()</code>, <code>os.totalmem()</code>, <code>process.arch</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="5-fluxos-detalhados">5. Fluxos Detalhados</h2>
+<h3 id="51-fluxo-codemin-install">5.1 Fluxo: <code>codemin install</code></h3>
+<pre><code>Usuário                    CodeMin CLI                  Sistema                    Ollama                   HuggingFace
+  │                           │                           │                         │                          │
+  │ codemin install           │                           │                         │                          │
+  │ qwen2.5-coder:7b          │                           │                         │                          │
+  │──────────────────────────►│                           │                         │                          │
+  │                           │                           │                         │                          │
+  │                           │  1. Verificar pré-req     │                         │                          │
+  │                           │──────────────────────────►│                         │                          │
+  │                           │                           │  ollama --version        │                          │
+  │                           │                           │─────────────────────────►│                          │
+  │                           │                           │◄─────────────────────────│                          │
+  │                           │                           │ ollama 0.3.0             │                          │
+  │                           │◄──────────────────────────│                         │                          │
+  │                           │                           │                         │                          │
+  │                           │  2. Resolver modelo       │                         │                          │
+  │                           │  ┌───────────────────┐    │                         │                          │
+  │                           │  │ models-catalog    │    │                         │                          │
+  │                           │  │ qwen.2.5-coder:7b │    │                         │                          │
+  │                           │  │ url: hf.co/...    │    │                         │                          │
+  │                           │  │ sha256: a1b2...   │    │                         │                          │
+  │                           │  └───────────────────┘    │                         │                          │
+  │                           │                           │                         │                          │
+  │                           │  3. Baixar modelo         │                         │                          │
+  │                           │──────────────────────────►│                         │                          │
+  │                           │                           │  GET /qwen/7b-Q4_K_M.gguf│                          │
+  │                           │                           │──────────────────────────────────────────────────────►│
+  │                           │                           │                         │                          │
+  │   ████████░░ 72%          │                           │◄───── Stream ──────────│◄───── Stream ─────────────│
+  │◄──────────────────────────│                           │  128 MB/s               │                          │
+  │                           │                           │                         │                          │
+  │                           │  4. Verificar SHA256      │                         │                          │
+  │                           │──────────────────────────►│                         │                          │
+  │                           │                           │ crypto:createHash()     │                          │
+  │                           │                           │  a1b2c3... === match    │                          │
+  │                           │◄──────────────────────────│ OK                      │                          │
+  │                           │                           │                         │                          │
+  │                           │  5. Importar Ollama       │                         │                          │
+  │                           │──────────────────────────►│                         │                          │
+  │                           │                           │ ollama create qwen2.5:  │                         │
+  │                           │                           │────────────────────────►│                          │
+  │                           │                           │                         │                          │
+  │                           │  6. Verificar modelo      │                         │                          │
+  │                           │──────────────────────────►│                         │                          │
+  │                           │                           │ ollama list             │                          │
+  │                           │                           │────────────────────────►│                          │
+  │                           │                           │◄────────────────────────│                          │
+  │                           │                           │ qwen2.5-coder:7b exists │                          │
+  │                           │◄──────────────────────────│                         │                          │
+  │                           │                           │                         │                          │
+  │                           │  7. Gerar configurações   │                         │                          │
+  │                           │  ┌───────────────────┐    │                         │                          │
+  │                           │  │ config.yaml       │    │                         │                          │
+  │                           │  │ opencode.json     │    │                         │                          │
+  │                           │  │ continue.config   │    │                         │                          │
+  │                           │  └───────────────────┘    │                         │                          │
+  │                           │                           │                         │                          │
+  │  ✓ Modelo instalado!      │                           │                         │                          │
+  │◄──────────────────────────│                           │                         │                          │
+  │                           │                           │                         │                          │
+</code></pre>
+<h3 id="52-fluxo-opencode--codemin--ollama--llamacpp-chat">5.2 Fluxo: OpenCode → CodeMin → Ollama → llama.cpp (Chat)</h3>
+<pre><code>┌──────────┐    ┌──────────────┐    ┌────────────┐    ┌────────────┐    ┌─────────────┐
+│ OpenCode  │    │ CodeMin      │    │ Ollama     │    │ llama.cpp  │    │ Prompt      │
+│ (Agent)   │    │ Bridge       │    │ Server     │    │ (backend)  │    | (CPU)      │
+└─────┬─────┘    └──────┬───────┘    └─────┬──────┘    └─────┬──────┘    └──────┬──────┘
+      │                  │                  │                │                  │
+      │ POST /v1/chat/   │                  │                │                  │
+      │ completions      │                  │                │                  │
+      │ {model: &quot;qwen&quot;,  │                  │                │                  │
+      │  messages: [...],│                  │                │                  │
+      │  stream: true}   │                  │                │                  │
+      │─────────────────►│                  │                │                  │
+      │                  │                  │                │                  │
+      │    1. OpenAI → Ollama mapping      │                │                  │
+      │    ┌─────────────────────────┐     │                │                  │
+      │    │ max_tokens → num_predict│     │                │                  │
+      │    │ temperature → temp      │     │                │                  │
+      │    │ top_p → top_p           │     │                │                  │
+      │    │ stream → stream         │     │                │                  │
+      │    │ messages → messages     │     │                │                  │
+      │    │ (system→role:system)    │     │                │                  │
+      │    └─────────────────────────┘     │                │                  │
+      │                  │                  │                │                  │
+      │                  │ POST /api/chat  │                │                  │
+      │                  │ {model:&quot;qwen2.5:│                │                  │
+      │                  │  7b&quot;, messages: │                │                  │
+      │                  │  [...], stream: │                │                  │
+      │                  │  true, options: │                │                  │
+      │                  │  {num_predict:  │                │                  │
+      │                  │   2048, temp:   │                │                  │
+      │                  │   0.7}}         │                │                  │
+      │                  │────────────────►│                │                  │
+      │                  │                  │                │                  │
+      │                  │                  │ ── llama_eval()─────►          │
+      │                  │                  │◄── token 1 ────────│◄────────────│
+      │                  │                  │◄── token 2 ────────│◄────────────│
+      │                  │                  │◄── token 3 ────────│◄────────────│
+      │                  │                  │     ...            │              │
+      │                  │                  │                │                  │
+      │                  │◄── SSE stream ──│◄── tokens ─────│                  │
+      │                  │ data: {&quot;choices&quot;│                │                  │
+      │◄── SSE stream ───│ [{&quot;delta&quot;:      │                │                  │
+      │ data: {&quot;choices&quot; │ {&quot;content&quot;:&quot;A&quot;}}│                │                  │
+      │ [{...}]}         │ ]}              │                │                  │
+      │                  │ data: [DONE]    │                │                  │
+      │                  │                 │                │                  │
+</code></pre>
+<h3 id="53-fluxo-vs-code--continuedev--codemin--ollama--llamacpp-fim">5.3 Fluxo: VS Code → Continue.dev → CodeMin → Ollama → llama.cpp (FIM)</h3>
+<pre><code>┌──────────┐    ┌──────────────┐    ┌────────────┐    ┌────────────┐    ┌──────────────┐
+│ VS Code   │    │ Continue.dev │    │ CodeMin    │    │ Ollama     │    │ llama.cpp    │
+│ (Editor)  │    │ (Extension)  │    │ Bridge     │    │ Server     │    │ (FIM mode)   │
+└─────┬─────┘    └──────┬───────┘    └─────┬──────┘    └─────┬──────┘    └──────┬───────┘
+      │                  │                  │                │                  │
+      │[user digita]      │                  │                │                  │
+      │ function calc() { │                  │                │                  │
+      │   return          │                  │                │                  │
+      │                   │                  │                │                  │
+      │ Continue.dev      │                  │                │                  │
+      │ detecta trigger   │                  │                │                  │
+      │ (300ms idle)      │                  │                │                  │
+      │                  │                  │                │                  │
+      │ POST /v1/         │                  │                │                  │
+      │ completions       │                  │                │                  │
+      │ {model: &quot;qwen2.5&quot; │                  │                │                  │
+      │  coder:7b&quot;,       │                  │                │                  │
+      │  prompt: &quot;function│                  │                │                  │
+      │  calc() {\\n  &quot;,   │                  │                │                  │
+      │  suffix: &quot;(a,b)&quot;, │                  │                │                  │
+      │  max_tokens: 64,  │                  │                │                  │
+      │  temperature: 0.2,│                  │                │                  │
+      │  stream: false}   │                  │                │                  │
+      │─────────────────►│                  │                │                  │
+      │                  │                  │                │                  │
+      │    1. Detectar FIM (Fill-in-Middle)                 │                  │
+      │    prompt + suffix → template FIM                   │                  │
+      │    ┌────────────────────────────────────┐           │                  │
+      │    │ &lt;fim_prefix&gt;function calc() {       │           │                  │
+      │    │ return&lt;fim_suffix&gt;(a,b)&lt;fim_middle&gt; │           │                  │
+      │    └────────────────────────────────────┘           │                  │
+      │                  │                  │                │                  │
+      │                  │ POST /api/       │                │                  │
+      │                  │ generate         │                │                  │
+      │                  │ {model:&quot;qwen2.5  │                │                  │
+      │                  │  coder:7b&quot;,      │                │                  │
+      │                  │  prompt:&quot;&lt;fim_   │                │                  │
+      │                  │  prefix&gt;...&lt;fim_ │                │                  │
+      │                  │  suffix&gt;...&lt;fim_ │                │                  │
+      │                  │  middle&gt;&quot;,       │                │                  │
+      │                  │  options:{       │                │                  │
+      │                  │   num_predict:64,│                │                  │
+      │                  │   temperature:0.2│                │                  │
+      │                  │  }, stream:false}│                │                  │
+      │                  │────────────────►│                │                  │
+      │                  │                  │                │                  │
+      │                  │                  │ FIM special    │                  │
+      │                  │                  │ tokens detect  │                  │
+      │                  │                  │ ── llama_eval()───►              │
+      │                  │                  │◄── &quot;return&quot;────│◄────────────────│
+      │                  │                  │◄── &quot; a + b&quot;────│◄────────────────│
+      │                  │                  │◄── &quot;;&quot;─────────│◄────────────────│
+      │                  │                  │                │                  │
+      │                  │◄── {&quot;response&quot;:  │                │                  │
+      │                  │     &quot;return a +  │                │                  │
+      │                  │     b;&quot;}         │                │                  │
+      │◄── &quot;return a + b&quot;│                  │                │                  │
+      │   ;&quot;             │                  │                │                  │
+      │                  │                  │                │                  │
+      │ [código inserido] │                  │                │                  │
+      │ function calc() { │                  │                │                  │
+      │   return a + b;   │                  │                │                  │
+      │ }                 │                  │                │                  │
+</code></pre>
+<h3 id="54-fluxo-codemin-doctor">5.4 Fluxo: <code>codemin doctor</code></h3>
+<pre><code>Usuário                    CodeMin CLI                  Sistema                    Ollama
+  │                           │                           │                         │
+  │ codemin doctor            │                           │                         │
+  │──────────────────────────►│                           │                         │
+  │                           │                           │                         │
+  │                           │ ┌─ Running 12 checks ──┐  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 1. Node.js version    │  │                         │
+  │                           │ │─────────────────────► │  │                         │
+  │                           │ │◄──────────────────────│  │ node --version = 18     │
+  │                           │ │ ✓ Node.js 20.11.0     │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 2. Ollama installed   │  │                         │
+  │                           │ │───────────────────────►│  │                         │
+  │                           │ │◄────────────────────── │  │                         │
+  │                           │ │ ✓ Ollama 0.3.0        │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 3. Ollama server      │  │                         │
+  │                           │ │───────────────────────►│  │                         │
+  │                           │ │◄────────────────────── │  │                         │
+  │                           │ │ ✓ Server running      │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 4. Ollama API         │  │                         │
+  │                           │ │───────────────────────►│  │ GET /api/tags           │
+  │                           │ │◄────────────────────── │  │                         │
+  │                           │ │ ✓ API respondendo      │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 5. Modelo padrão      │  │                         │
+  │                           │ │───────────────────────►│  │                         │
+  │                           │ │◄────────────────────── │  │                         │
+  │                           │ │ ✓ qwen2.5-coder:7b    │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 6. Config files       │  │                         │
+  │                           │ │  ~/.codemin/config    │  │                         │
+  │                           │ │  ~/.codemin/opencode  │  │                         │
+  │                           │ │  ~/.codemin/continue  │  │                         │
+  │                           │ │ ✓ Todos presentes     │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 7. Disco disponível   │  │                         │
+  │                           │ │─────────────────────► │  │                         │
+  │                           │ │◄──────────────────────│  │ 45GB free               │
+  │                           │ │ ✓ 45GB = 20GB mínimo  │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 8. RAM disponível     │  │                         │
+  │                           │ │─────────────────────► │  │                         │
+  │                           │ │◄──────────────────────│  │ 32GB total              │
+  │                           │ │ ✓ 32GB = 16GB mínimo  │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │ 9. CPU features       │  │                         │
+  │                           │ │─────────────────────► │  │                         │
+  │                           │ │◄──────────────────────│  │ AVX2 ✓, SSSE3 ✓         │
+  │                           │ │ ✓ AVX2 suportado      │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │10. Permissões         │  │                         │
+  │                           │ │─────────────────────► │  │                         │
+  │                           │ │◄──────────────────────│  │ ~/.codemin writable ✓   │
+  │                           │ │ ✓ Tudo ok             │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │11. Porta 11434        │  │                         │
+  │                           │ │───────────────────────►│  │                         │
+  │                           │ │◄────────────────────── │  │                         │
+  │                           │ │ ✓ Porta disponível     │  │                         │
+  │                           │ │                       │  │                         │
+  │                           │ │12. Network (Hugging   │  │                         │
+  │                           │ │     Face)             │  │                         │
+  │                           │ │─────────────────────► │  │                         │
+  │                           │ │◄──────────────────────│  │ ✓ Acessível             │
+  │                           │ └───────────────────────┘  │                         │
+  │                           │                           │                         │
+  │  ┌─────────────────────────────────────┐               │                         │
+  │  │ CodeMin Doctor Report               │               │                         │
+  │  │─────────────────────────────────────│               │                         │
+  │  │ ✓ Node.js    v20.11.0               │               │                         │
+  │  │ ✓ Ollama     0.3.0                  │               │                         │
+  │  │ ✓ Server     Running :11434         │               │                         │
+  │  │ ✓ API        OK                     │               │                         │
+  │  │ ✓ Modelo     qwen2.5-coder:7b       │               │                         │
+  │  │ ✓ Configs    OK (3/3)               │               │                         │
+  │  │ ✓ Disco      45 GB livre            │               │                         │
+  │  │ ✓ RAM        32 GB                  │               │                         │
+  │  │ ✓ CPU        AVX2 sim              │               │                         │
+  │  │ ✓ Permissões OK                     │               │                         │
+  │  │ ✓ Porta      11434 livre            │               │                         │
+  │  │ ✓ Network    Conexão OK             │               │                         │
+  │  │─────────────────────────────────────│               │                         │
+  │  │ 12/12 checks passed                │               │                         │
+  │  └─────────────────────────────────────┘               │                         │
+  │◄──────────────────────────│                           │                         │
+</code></pre>
+<hr>
+<h2 id="6-api-bridge-openai-compatible">6. API Bridge (OpenAI-compatible)</h2>
+<h3 id="61-estratégia">6.1 Estratégia</h3>
+<p>O CodeMin <strong>não implementa um proxy separado</strong>. Em vez disso, ele expõe um endpoint HTTP que traduz chamadas no formato OpenAI API para chamadas nativas ao Ollama via REST. Isso elimina latência extra, consumo de porta e complexidade operacional.</p>
+<p><strong>Decisão arquitetural:</strong> Bridge → chamada direta ao Ollama (sem servidor intermediário)</p>
+<pre><code>OpenCode/Continue.dev                    CodeMin Bridge                    Ollama Server
+       │                                      │                                │
+       │  POST /v1/chat/completions           │                                │
+       │─────────────────────────────────────►│                                │
+       │                                      │                                │
+       │     Valida request OpenAI            │                                │
+       │     Mapeia parâmetros                │                                │
+       │     ┌─────────────────────┐          │                                │
+       │     │ OpenAI → Ollama     │          │                                │
+       │     └─────────────────────┘          │                                │
+       │                                      │  POST /api/chat               │
+       │                                      │───────────────────────────────►│
+       │                                      │                                │
+       │                                      │◄────── SSE stream ────────────│
+       │                                      │                                │
+       │     Mapeia resposta Ollama → OpenAI  │                                │
+       │     ┌─────────────────────┐          │                                │
+       │     │ Ollama → OpenAI     │          │                                │
+       │     └─────────────────────┘          │                                │
+       │                                      │                                │
+       │◄──── SSE stream (formato OpenAI) ────│                                │
+</code></pre>
+<h3 id="62-endpoints">6.2 Endpoints</h3>
+<table>
+<thead>
+<tr>
+<th>Endpoint</th>
+<th>Método</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/v1/chat/completions</code></td>
+<td>POST</td>
+<td>Chat completo com histórico de mensagens</td>
+</tr>
+<tr>
+<td><code>/v1/completions</code></td>
+<td>POST</td>
+<td>Geração de texto simples (usado para FIM/autocomplete)</td>
+</tr>
+<tr>
+<td><code>/v1/models</code></td>
+<td>GET</td>
+<td>Lista modelos disponíveis no Ollama</td>
+</tr>
+<tr>
+<td><code>/v1/embeddings</code></td>
+<td>POST</td>
+<td>Geração de embeddings</td>
+</tr>
+<tr>
+<td><code>/health</code></td>
+<td>GET</td>
+<td>Health check da bridge</td>
+</tr>
+</tbody>
+</table>
+<h3 id="63-requestresponse--chat-completions">6.3 Request/Response — Chat Completions</h3>
+<p><strong>Request (OpenAI format):</strong></p>
+<pre><code class="lang-json">{
+  &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+  &quot;messages&quot;: [
+    {
+      &quot;role&quot;: &quot;system&quot;,
+      &quot;content&quot;: &quot;Você é um assistente de código.&quot;
+    },
+    {
+      &quot;role&quot;: &quot;user&quot;,
+      &quot;content&quot;: &quot;Escreva uma função quickSort em TypeScript&quot;
+    }
+  ],
+  &quot;max_tokens&quot;: 1024,
+  &quot;temperature&quot;: 0.7,
+  &quot;top_p&quot;: 0.9,
+  &quot;stream&quot;: true
+}
+</code></pre>
+<p><strong>Response (streaming — SSE):</strong></p>
+<pre><code>data: {&quot;id&quot;:&quot;chatcmpl-abc123&quot;,&quot;object&quot;:&quot;chat.completion.chunk&quot;,&quot;created&quot;:1700000000,&quot;model&quot;:&quot;qwen2.5-coder:7b&quot;,&quot;choices&quot;:[{&quot;index&quot;:0,&quot;delta&quot;:{&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:&quot;&quot;},&quot;finish_reason&quot;:null}]}
+
+data: {&quot;id&quot;:&quot;chatcmpl-abc123&quot;,&quot;object&quot;:&quot;chat.completion.chunk&quot;,&quot;created&quot;:1700000000,&quot;model&quot;:&quot;qwen2.5-coder:7b&quot;,&quot;choices&quot;:[{&quot;index&quot;:0,&quot;delta&quot;:{&quot;content&quot;:&quot;function&quot;},&quot;finish_reason&quot;:null}]}
+
+data: {&quot;id&quot;:&quot;chatcmpl-abc123&quot;,&quot;object&quot;:&quot;chat.completion.chunk&quot;,&quot;created&quot;:1700000000,&quot;model&quot;:&quot;qwen2.5-coder:7b&quot;,&quot;choices&quot;:[{&quot;index&quot;:0,&quot;delta&quot;:{&quot;content&quot;:&quot; quickSort&quot;},&quot;finish_reason&quot;:null}]}
+
+data: {&quot;id&quot;:&quot;chatcmpl-abc123&quot;,&quot;object&quot;:&quot;chat.completion.chunk&quot;,&quot;created&quot;:1700000000,&quot;model&quot;:&quot;qwen2.5-coder:7b&quot;,&quot;choices&quot;:[{&quot;index&quot;:0,&quot;delta&quot;:{&quot;content&quot;:&quot;(arr&quot;},&quot;finish_reason&quot;:null}]}
+
+data: {&quot;id&quot;:&quot;chatcmpl-abc123&quot;,&quot;object&quot;:&quot;chat.completion.chunk&quot;,&quot;created&quot;:1700000000,&quot;model&quot;:&quot;qwen2.5-coder:7b&quot;,&quot;choices&quot;:[{&quot;index&quot;:0,&quot;delta&quot;:{&quot;content&quot;:&quot;)&quot;},&quot;finish_reason&quot;:null}]}
+
+data: {&quot;id&quot;:&quot;chatcmpl-abc123&quot;,&quot;object&quot;:&quot;chat.completion.chunk&quot;,&quot;created&quot;:1700000000,&quot;model&quot;:&quot;qwen2.5-coder:7b&quot;,&quot;choices&quot;:[{&quot;index&quot;:0,&quot;delta&quot;:{},&quot;finish_reason&quot;:&quot;stop&quot;}]}
+
+data: [DONE]
+</code></pre>
+<p><strong>Response (não-streaming):</strong></p>
+<pre><code class="lang-json">{
+  &quot;id&quot;: &quot;chatcmpl-abc123&quot;,
+  &quot;object&quot;: &quot;chat.completion&quot;,
+  &quot;created&quot;: 1700000000,
+  &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+  &quot;choices&quot;: [
+    {
+      &quot;index&quot;: 0,
+      &quot;message&quot;: {
+        &quot;role&quot;: &quot;assistant&quot;,
+        &quot;content&quot;: &quot;function quickSort(arr: number[]): number[] {\n  if (arr.length &lt;= 1) return arr;\n  const pivot = arr[0];\n  const left = arr.slice(1).filter(x =&gt; x &lt; pivot);\n  const right = arr.slice(1).filter(x =&gt; x &gt;= pivot);\n  return [...quickSort(left), pivot, ...quickSort(right)];\n}&quot;
+      },
+      &quot;finish_reason&quot;: &quot;stop&quot;
+    }
+  ],
+  &quot;usage&quot;: {
+    &quot;prompt_tokens&quot;: 42,
+    &quot;completion_tokens&quot;: 67,
+    &quot;total_tokens&quot;: 109
+  }
+}
+</code></pre>
+<h3 id="64-requestresponse--completions-fim--autocomplete">6.4 Request/Response — Completions (FIM / Autocomplete)</h3>
+<p><strong>Request (OpenAI format):</strong></p>
+<pre><code class="lang-json">{
+  &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+  &quot;prompt&quot;: &quot;def calculate_sum(a, b):\n    return &quot;,
+  &quot;suffix&quot;: &quot;\n\nresult = calculate_sum(3, 5)&quot;,
+  &quot;max_tokens&quot;: 64,
+  &quot;temperature&quot;: 0.2,
+  &quot;stop&quot;: [&quot;\n\n&quot;],
+  &quot;stream&quot;: false
+}
+</code></pre>
+<p><strong>Response:</strong></p>
+<pre><code class="lang-json">{
+  &quot;id&quot;: &quot;cmpl-abc456&quot;,
+  &quot;object&quot;: &quot;text_completion&quot;,
+  &quot;created&quot;: 1700000000,
+  &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+  &quot;choices&quot;: [
+    {
+      &quot;text&quot;: &quot;a + b&quot;,
+      &quot;index&quot;: 0,
+      &quot;finish_reason&quot;: &quot;stop&quot;
+    }
+  ],
+  &quot;usage&quot;: {
+    &quot;prompt_tokens&quot;: 18,
+    &quot;completion_tokens&quot;: 3,
+    &quot;total_tokens&quot;: 21
+  }
+}
+</code></pre>
+<h3 id="65-openai--ollama-parameter-mapping">6.5 OpenAI → Ollama Parameter Mapping</h3>
+<table>
+<thead>
+<tr>
+<th>Parâmetro OpenAI</th>
+<th>Parâmetro Ollama</th>
+<th>Descrição</th>
+<th>Exemplo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>model</code></td>
+<td><code>model</code></td>
+<td>Nome do modelo</td>
+<td><code>&quot;qwen2.5-coder:7b&quot;</code></td>
+</tr>
+<tr>
+<td><code>messages</code></td>
+<td><code>messages</code></td>
+<td>Array de mensagens (mesmo formato)</td>
+<td><code>[{role,content}]</code></td>
+</tr>
+<tr>
+<td><code>prompt</code></td>
+<td><code>prompt</code></td>
+<td>Prompt para completions/texto</td>
+<td><code>&quot;function calc()&quot;</code></td>
+</tr>
+<tr>
+<td><code>suffix</code></td>
+<td><code>suffix</code></td>
+<td>Sufixo para FIM</td>
+<td><code>&quot;(a,b)&quot;</code></td>
+</tr>
+<tr>
+<td><code>max_tokens</code></td>
+<td><code>options.num_predict</code></td>
+<td>Máximo de tokens a gerar</td>
+<td><code>2048</code></td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td><code>options.temperature</code></td>
+<td>Temperatura (0.0 — 2.0)</td>
+<td><code>0.7</code></td>
+</tr>
+<tr>
+<td><code>top_p</code></td>
+<td><code>options.top_p</code></td>
+<td>Nucleus sampling</td>
+<td><code>0.9</code></td>
+</tr>
+<tr>
+<td><code>top_k</code></td>
+<td><code>options.top_k</code></td>
+<td>Top-K sampling</td>
+<td><code>40</code></td>
+</tr>
+<tr>
+<td><code>frequency_penalty</code></td>
+<td><code>options.frequency_penalty</code></td>
+<td>Penalidade de frequência</td>
+<td><code>0.0</code></td>
+</tr>
+<tr>
+<td><code>presence_penalty</code></td>
+<td><code>options.presence_penalty</code></td>
+<td>Penalidade de presença</td>
+<td><code>0.0</code></td>
+</tr>
+<tr>
+<td><code>stop</code></td>
+<td><code>options.stop</code></td>
+<td>Sequências de parada</td>
+<td><code>[&quot;\n&quot;]</code></td>
+</tr>
+<tr>
+<td><code>stream</code></td>
+<td><code>stream</code></td>
+<td>Streaming ativado/desativado</td>
+<td><code>true</code></td>
+</tr>
+<tr>
+<td><code>seed</code></td>
+<td><code>options.seed</code></td>
+<td>Semente para reproducibilidade</td>
+<td><code>42</code></td>
+</tr>
+<tr>
+<td><code>n</code></td>
+<td>—</td>
+<td>Não suportado (sempre 1)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>logprobs</code></td>
+<td>—</td>
+<td>Não suportado</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>user</code></td>
+<td>—</td>
+<td>Ignorado</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="66-error-handling">6.6 Error Handling</h3>
+<table>
+<thead>
+<tr>
+<th>Código</th>
+<th>Significado</th>
+<th>Causa Provável</th>
+<th>Ação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>400</code></td>
+<td>Bad Request</td>
+<td>JSON malformado, campo obrigatório ausente</td>
+<td>Validar request antes de enviar</td>
+</tr>
+<tr>
+<td><code>404</code></td>
+<td>Model Not Found</td>
+<td>Modelo não existe no Ollama</td>
+<td>Executar <code>codemin install &lt;modelo&gt;</code></td>
+</tr>
+<tr>
+<td><code>413</code></td>
+<td>Payload Too Large</td>
+<td>Contexto excede limite do modelo</td>
+<td>Reduzir <code>max_tokens</code> ou mensagens</td>
+</tr>
+<tr>
+<td><code>429</code></td>
+<td>Too Many Requests</td>
+<td>Ollama sobrecarregado</td>
+<td>Aguardar e retentar com backoff</td>
+</tr>
+<tr>
+<td><code>500</code></td>
+<td>Internal Error</td>
+<td>Ollama server crashou</td>
+<td>Executar <code>codemin doctor</code></td>
+</tr>
+<tr>
+<td><code>502</code></td>
+<td>Bad Gateway</td>
+<td>Ollama não está rodando</td>
+<td>Executar <code>ollama serve</code></td>
+</tr>
+<tr>
+<td><code>503</code></td>
+<td>Service Unavailable</td>
+<td>Modelo ainda carregando</td>
+<td>Aguardar alguns segundos</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exemplo de resposta de erro:</strong></p>
+<pre><code class="lang-json">{
+  &quot;error&quot;: {
+    &quot;message&quot;: &quot;Model 'qwen2.5-coder:7b' not found. Please pull the model first.&quot;,
+    &quot;type&quot;: &quot;not_found&quot;,
+    &quot;param&quot;: &quot;model&quot;,
+    &quot;code&quot;: &quot;model_not_found&quot;
+  }
+}
+</code></pre>
+<hr>
+<h2 id="7-gerenciamento-de-modelos">7. Gerenciamento de Modelos</h2>
+<h3 id="71-estrutura-de-diretórios">7.1 Estrutura de Diretórios</h3>
+<p><strong>Modelos gerenciados via Ollama:</strong></p>
+<pre><code>~/.ollama/
+├── models/
+│   ├── blobs/                  # Armazenamento de blobs (sharded)
+│   │   ├── sha256-a1b2c3...
+│   │   ├── sha256-d4e5f6...
+│   │   └── ...
+│   └── manifests/
+│       └── registry.ollama.ai/
+│           └── library/
+│               ├── qwen2.5-coder/
+│               │   ├── 7b/     # Manifest do modelo 7B
+│               │   └── 1.5b/   # Manifest do modelo 1.5B
+│               └── deepseek-coder/
+│                   └── 6.7b/
+</code></pre>
+<p><strong>Modelos em armazenamento direto (alternativa):</strong></p>
+<pre><code>~/.codemin/
+└── models/
+    ├── direct/                 # Modelos GGUF sem Ollama
+    │   ├── qwen2.5-coder-7b-q4_k_m.gguf
+    │   └── codegemma-2b.gguf
+    └── catalog.json            # Catálogo local unificado
+</code></pre>
+<h3 id="72-catálogo-de-modelos-models-catalogjson">7.2 Catálogo de Modelos (<code>models-catalog.json</code>)</h3>
+<pre><code class="lang-json">{
+  &quot;$schema&quot;: &quot;https://codemin.dev/schemas/models-catalog.json&quot;,
+  &quot;version&quot;: &quot;1.0.0&quot;,
+  &quot;updated&quot;: &quot;2026-07-09&quot;,
+  &quot;models&quot;: [
+    {
+      &quot;id&quot;: &quot;qwen2.5-coder:7b&quot;,
+      &quot;name&quot;: &quot;Qwen2.5-Coder 7B Instruct&quot;,
+      &quot;provider&quot;: &quot;Alibaba Cloud&quot;,
+      &quot;description&quot;: &quot;Modelo padrão para autocomplete e chat de código. Melhor custo-benefício em CPU.&quot;,
+      &quot;languages&quot;: [&quot;typescript&quot;, &quot;javascript&quot;, &quot;python&quot;, &quot;java&quot;, &quot;go&quot;, &quot;rust&quot;, &quot;c++&quot;, &quot;c#&quot;],
+      &quot;contextLength&quot;: 32768,
+      &quot;size&quot;: &quot;4.7 GB&quot;,
+      &quot;sizeBytes&quot;: 4700000000,
+      &quot;quantization&quot;: &quot;Q4_K_M&quot;,
+      &quot;urls&quot;: {
+        &quot;ollama&quot;: &quot;qwen2.5-coder:7b&quot;,
+        &quot;gguf&quot;: &quot;https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/main/qwen2.5-coder-7b-instruct-q4_k_m.gguf&quot;
+      },
+      &quot;sha256&quot;: &quot;a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1&quot;,
+      &quot;requirements&quot;: {
+        &quot;minRam&quot;: &quot;8 GB&quot;,
+        &quot;recommendedRam&quot;: &quot;16 GB&quot;,
+        &quot;cpuFeatures&quot;: [&quot;avx2&quot;],
+        &quot;minDisk&quot;: &quot;5 GB&quot;
+      },
+      &quot;performance&quot;: {
+        &quot;tokensPerSecond&quot;: &quot;15-25 t/s (CPU AVX2, 8 threads)&quot;,
+        &quot;timeToFirstToken&quot;: &quot;300-800ms&quot;
+      },
+      &quot;recommended&quot;: true
+    },
+    {
+      &quot;id&quot;: &quot;qwen2.5-coder:1.5b&quot;,
+      &quot;name&quot;: &quot;Qwen2.5-Coder 1.5B Instruct&quot;,
+      &quot;provider&quot;: &quot;Alibaba Cloud&quot;,
+      &quot;description&quot;: &quot;Modelo leve para máquinas com pouca RAM ou CPU fraca.&quot;,
+      &quot;languages&quot;: [&quot;typescript&quot;, &quot;javascript&quot;, &quot;python&quot;, &quot;java&quot;],
+      &quot;contextLength&quot;: 32768,
+      &quot;size&quot;: &quot;1.0 GB&quot;,
+      &quot;sizeBytes&quot;: 1000000000,
+      &quot;quantization&quot;: &quot;Q4_K_M&quot;,
+      &quot;urls&quot;: {
+        &quot;ollama&quot;: &quot;qwen2.5-coder:1.5b&quot;,
+        &quot;gguf&quot;: &quot;https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf&quot;
+      },
+      &quot;sha256&quot;: &quot;b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c&quot;,
+      &quot;requirements&quot;: {
+        &quot;minRam&quot;: &quot;2 GB&quot;,
+        &quot;recommendedRam&quot;: &quot;4 GB&quot;,
+        &quot;cpuFeatures&quot;: [],
+        &quot;minDisk&quot;: &quot;1.5 GB&quot;
+      },
+      &quot;performance&quot;: {
+        &quot;tokensPerSecond&quot;: &quot;40-60 t/s (CPU AVX2)&quot;,
+        &quot;timeToFirstToken&quot;: &quot;100-300ms&quot;
+      },
+      &quot;recommended&quot;: false
+    },
+    {
+      &quot;id&quot;: &quot;codellama:7b-code&quot;,
+      &quot;name&quot;: &quot;CodeLlama 7B Code&quot;,
+      &quot;provider&quot;: &quot;Meta&quot;,
+      &quot;description&quot;: &quot;Modelo especializado em geração de código com suporte a FIM nativo.&quot;,
+      &quot;languages&quot;: [&quot;typescript&quot;, &quot;javascript&quot;, &quot;python&quot;, &quot;java&quot;, &quot;c++&quot;, &quot;php&quot;],
+      &quot;contextLength&quot;: 16384,
+      &quot;size&quot;: &quot;3.8 GB&quot;,
+      &quot;sizeBytes&quot;: 3800000000,
+      &quot;quantization&quot;: &quot;Q4_K_M&quot;,
+      &quot;urls&quot;: {
+        &quot;ollama&quot;: &quot;codellama:7b-code&quot;,
+        &quot;gguf&quot;: &quot;https://huggingface.co/TheBloke/CodeLlama-7B-GGUF/resolve/main/codellama-7b.Q4_K_M.gguf&quot;
+      },
+      &quot;sha256&quot;: &quot;c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d&quot;,
+      &quot;requirements&quot;: {
+        &quot;minRam&quot;: &quot;8 GB&quot;,
+        &quot;recommendedRam&quot;: &quot;16 GB&quot;,
+        &quot;cpuFeatures&quot;: [&quot;avx2&quot;],
+        &quot;minDisk&quot;: &quot;4 GB&quot;
+      },
+      &quot;performance&quot;: {
+        &quot;tokensPerSecond&quot;: &quot;12-20 t/s (CPU AVX2, 8 threads)&quot;,
+        &quot;timeToFirstToken&quot;: &quot;400-1000ms&quot;
+      },
+      &quot;recommended&quot;: false,
+      &quot;tags&quot;: [&quot;fim-native&quot;]
+    },
+    {
+      &quot;id&quot;: &quot;deepseek-coder:6.7b&quot;,
+      &quot;name&quot;: &quot;DeepSeek Coder 6.7B Instruct&quot;,
+      &quot;provider&quot;: &quot;DeepSeek&quot;,
+      &quot;description&quot;: &quot;Modelo competitivo em benchmarks HumanEval, ótimo para geração de código.&quot;,
+      &quot;languages&quot;: [&quot;python&quot;, &quot;typescript&quot;, &quot;javascript&quot;, &quot;java&quot;, &quot;go&quot;, &quot;rust&quot;],
+      &quot;contextLength&quot;: 16384,
+      &quot;size&quot;: &quot;4.1 GB&quot;,
+      &quot;sizeBytes&quot;: 4100000000,
+      &quot;quantization&quot;: &quot;Q4_K_M&quot;,
+      &quot;urls&quot;: {
+        &quot;ollama&quot;: &quot;deepseek-coder:6.7b&quot;,
+        &quot;gguf&quot;: &quot;https://huggingface.co/TheBloke/deepseek-coder-6.7B-instruct-GGUF/resolve/main/deepseek-coder-6.7b-instruct.Q4_K_M.gguf&quot;
+      },
+      &quot;sha256&quot;: &quot;d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e&quot;,
+      &quot;requirements&quot;: {
+        &quot;minRam&quot;: &quot;8 GB&quot;,
+        &quot;recommendedRam&quot;: &quot;16 GB&quot;,
+        &quot;cpuFeatures&quot;: [&quot;avx2&quot;],
+        &quot;minDisk&quot;: &quot;5 GB&quot;
+      },
+      &quot;performance&quot;: {
+        &quot;tokensPerSecond&quot;: &quot;14-22 t/s (CPU AVX2, 8 threads)&quot;,
+        &quot;timeToFirstToken&quot;: &quot;350-900ms&quot;
+      },
+      &quot;recommended&quot;: false
+    }
+  ]
+}
+</code></pre>
+<h3 id="73-algoritmo-de-download">7.3 Algoritmo de Download</h3>
+<pre><code>                        ALGORITMO DE DOWNLOAD
+
+  1. RESOLVER URL
+     ├── Verificar se modelo existe no catálogo local (catalog.json)
+     ├── Se existir: obter URL + SHA256 do catálogo
+     └── Se não existir:
+          ├── Se --from &lt;url&gt;: usar URL fornecida
+          └── Se --from &lt;path&gt;: copiar arquivo local
+
+  2. VERIFICAR CACHE
+     ├── Procurar em ~/.codemin/cache/downloads/
+     ├── Se parcial existir: HEAD request para verificar suporte a Range
+     │   ├── Se suportado: resume com header Range
+     │   └── Se não: reiniciar download
+     └── Se completo: verificar SHA256
+
+  3. DOWNLOAD (com retry)
+     ├── fetch(url) com streaming para arquivo temporário
+     ├── Atualizar barra de progresso a cada 1MB
+     ├── Tentativas: 3 com backoff exponencial (1s → 2s → 4s)
+     ├── Timeout total: 30 minutos
+     └── Em caso de falha: salvar progresso parcial
+
+  4. VERIFICAR SHA256
+     ├── Criar hash stream do arquivo baixado
+     ├── Comparar com hash esperado
+     ├── Se match: mover para destino final
+     └── Se mismatch: deletar arquivo, logar erro, retentar download
+
+  5. REGISTRAR
+     ├── Atualizar cache de checksums
+     ├── Registrar no catalog.json local (com data de instalação)
+     └── Remover arquivo temporário
+
+  6. IMPORTAR (se gerenciado via Ollama)
+     ├── ollama create &lt;nome&gt; -f &lt;Modelfile&gt;
+     └── Verificar com ollama list
+</code></pre>
+<h3 id="74-verificação-sha256-typescript">7.4 Verificação SHA256 (TypeScript)</h3>
+<pre><code class="lang-typescript">// src/utils/checksum.ts
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { logger } from './logger.js';
+
+export class Checksum {
+  /**
+   * Verifica integridade de arquivo via SHA256.
+   * Usa streaming para não carregar o arquivo inteiro em memória.
+   */
+  async verify(filePath: string, expectedHash: string): Promise&lt;boolean&gt; {
+    const computed = await this.computeHash(filePath);
+    const isValid = computed.toLowerCase() === expectedHash.toLowerCase();
+
+    if (isValid) {
+      logger.info(`? SHA256 verificado: ${filePath}`);
+    } else {
+      logger.error(`? SHA256 mismatch em: ${filePath}`);
+      logger.debug(`Esperado: ${expectedHash}`);
+      logger.debug(`Obtido:   ${computed}`);
+    }
+
+    return isValid;
+  }
+
+  /**
+   * Computa hash SHA256 de um arquivo via stream.
+   */
+  async computeHash(filePath: string): Promise&lt;string&gt; {
+    return new Promise&lt;string&gt;((resolve, reject) =&gt; {
+      const hash = createHash('sha256');
+      const stream = createReadStream(filePath);
+
+      stream.on('data', (chunk: Buffer) =&gt; {
+        hash.update(chunk);
+      });
+
+      stream.on('end', () =&gt; {
+        resolve(hash.digest('hex'));
+      });
+
+      stream.on('error', (err) =&gt; {
+        reject(new Error(`Erro ao ler arquivo para hash: ${err.message}`));
+      });
+    });
+  }
+
+  /**
+   * Verificação segura com deleção automática em caso de falha.
+   */
+  async verifyOrDelete(filePath: string, expectedHash: string): Promise&lt;boolean&gt; {
+    const isValid = await this.verify(filePath, expectedHash);
+
+    if (!isValid) {
+      const { unlink } = await import('node:fs/promises');
+      await unlink(filePath);
+      logger.warn(`Arquivo deletado por falha de checksum: ${filePath}`);
+    }
+
+    return isValid;
+  }
+}
+</code></pre>
+<h3 id="75-estratégia-de-fallback-árvore-de-decisão">7.5 Estratégia de Fallback (Árvore de Decisão)</h3>
+<pre><code>                        +----------------------------------------------+
+                        |  usuario executa                             |
+                        |  codemin install &lt;modelo&gt;                    |
+                        +-----------------------+----------------------+
+                                                |
+                                                v
+                   +------------------------------------------------------+
+                   | Modelo existe no catalogo local?                     |
+                   +------------------+------------------+----------------+
+                                      | Sim              | Nao
+                                      v                  v
+                   +----------------------+  +-----------------------------+
+                   | Usar URL do          |  | Modelo e um alias           |
+                   | catalogo             |  | conhecido?                  |
+                   +----------+-----------+  +---------+--------+---------+
+                              |                   Sim    |        |  Nao
+                              |                         v        v
+                              |              +--------------------+  +--------------------+
+                              |              | Resolver alias     |  | Tentar pull do     |
+                              |              | -&gt; modelo real     |  | Ollama Registry    |
+                              |              +--------+-----------+  +---------+----------+
+                              |                       |                        |
+                              |                       v                        v
+                              |              +--------------------+  +--------------------+
+                              |              | Usar URL do        |  | Pull falhou?       |
+                              |              | catalogo           |  |                    |
+                              |              +--------+-----------+  +--+--------+--------+
+                              |                       |              Sim |        | Nao
+                              |                       |                 |        |
+                              |                       |                 v        v
+                              |                       |        +--------------------+ +----------+
+                              |                       |        | Tentar URL         | | Modelo   |
+                              |                       |        | alternativa        | | baixado  |
+                              |                       |        | do HuggingFace     | | com      |
+                              |                       |        | (diferente quant)  | | sucesso  |
+                              |                       |        +--------+-----------+ +----------+
+                              |                       |                 |
+                              |                       |                 v
+                              |                       |        +--------------------+
+                              |                       |        | Falhou?            |
+                              |                       |        +--+--------------+-+
+                              |                       |       Sim |              | Nao
+                              |                       |         |              |
+                              |                       |         v              v
+                              |                       |  +--------------------+ +----------+
+                              |                       |  | ERRO: Nao foi      | | Modelo   |
+                              |                       |  | possivel baixar    | | baixado  |
+                              |                       |  | modelo. Sugerir:   | +----------+
+                              |                       |  | 1. Verificar net   |
+                              |                       |  | 2. Modelo alt      |
+                              |                       |  | 3. Download manual |
+                              |                       |  +--------------------+
+                              v                       v
+                   +--------------------------------------------------------+
+                   |                Download bem-sucedido                   |
+                   +----------------------------+---------------------------+
+                                                |
+                                                v
+                   +--------------------------------------------------------+
+                   |            Verificar SHA256                            |
+                   +------------------+------------------+------------------+
+                                      | Match             | Mismatch
+                                      v                  v
+                              +----------------+  +---------------------------+
+                              | Importar       |  | Deletar arquivo           |
+                              | modelo         |  | Tentar novamente (max 3)  |
+                              +-------+--------+  +-------------+-------------+
+                                      |                          |
+                                      v                          v
+                              +----------------+         +----------------+
+                              | Modelo         |         | Se 3 falhas:   |
+                              | instalado!     |         | ERRO critico   |
+                              +----------------+         +----------------+
+</code></pre>
+<h3 id="76-cache-e-versionamento">7.6 Cache e Versionamento</h3>
+<p>O CodeMin mantém um cache local para evitar downloads redundantes:</p>
+<pre><code class="lang-typescript">interface VersionCache {
+  [modelId: string]: {
+    version: string;           // Hash SHA256 do modelo
+    installedAt: string;       // ISO date
+    source: 'ollama' | 'direct';
+    sizeBytes: number;
+    quant: string;             // ex: &quot;Q4_K_M&quot;
+  };
+}
+</code></pre>
+<p><strong>Política de cache:</strong></p>
+<ul>
+<li>Modelos baixados via GGUF direto são cacheados em <code>~/.codemin/cache/downloads/</code></li>
+<li>O checksum SHA256 é salvo em <code>~/.codemin/cache/checksums/</code></li>
+<li>Se o mesmo modelo for solicitado novamente e o checksum bater, o download é pulado</li>
+<li>A flag <code>--force</code> ignora o cache e força novo download</li>
+<li>Modelos do Ollama são gerenciados pelo próprio Ollama (<code>ollama pull</code> detecta updates)</li>
+</ul>
+<hr>
+<h2 id="8-configuração-e-templates">8. Configuração e Templates</h2>
+<h3 id="81-codeminconfigyaml-completo">8.1 <code>~/.codemin/config.yaml</code> (Completo)</h3>
+<pre><code class="lang-yaml"># CodeMin Configuration
+# v1.0.0
+# Gerado automaticamente em: 2026-07-09
+
+# --- Modelo Padrao ------------------------------------------------
+default_model: qwen2.5-coder:7b
+
+# --- Modelos ------------------------------------------------------
+models:
+  catalog: ~/.codemin/models/catalog.json
+  aliases: ~/.codemin/models/aliases.json
+  download:
+    cache_dir: ~/.codemin/cache/downloads
+    retry:
+      attempts: 3
+      backoff: exponential
+      initial_delay_ms: 1000
+    timeout_ms: 1800000        # 30 minutos
+    verify_checksum: true
+    resume: true
+
+# --- Ollama --------------------------------------------------------
+ollama:
+  binary: auto                  # auto | caminho explicito
+  host: localhost
+  port: 11434
+  timeout_ms: 30000
+  max_retries: 3
+  health_check:
+    interval_ms: 5000
+    timeout_ms: 30000
+
+# --- Bridge API ----------------------------------------------------
+bridge:
+  enabled: true
+  host: localhost
+  port: 11435                  # Porta da bridge (diferente da Ollama :11434)
+  cors:
+    enabled: true
+    origins:
+      - &quot;*&quot;                    # Em producao, restrinja a origens especificas
+  endpoints:
+    chat: /v1/chat/completions
+    completions: /v1/completions
+    models: /v1/models
+    embeddings: /v1/embeddings
+
+# --- Chat ----------------------------------------------------------
+chat:
+  default_system_prompt: |
+    Voce e um assistente especializado em programacao.
+    Responda com clareza, fornecendo exemplos de codigo quando relevante.
+    Use TypeScript como linguagem padrao a menos que especificado.
+  history_file: ~/.codemin/logs/chat-history.json
+  max_history: 50
+
+# --- Performance ---------------------------------------------------
+performance:
+  cpu:
+    threads: auto               # auto = numero de cores fisicos
+    batch_size: 512
+    flash_attention: true
+    mmap: true
+    mlock: false                # Habilite apenas se tiver RAM suficiente
+  context:
+    default: 4096
+    max: 32768                  # Limitado pelo modelo
+    autocomplete: 2048          # Contexto menor para autocomplete (mais rapido)
+    chat: 8192
+  generation:
+    default_temperature: 0.7
+    autocomplete_temperature: 0.2
+    chat_temperature: 0.7
+    top_p: 0.9
+    top_k: 40
+    frequency_penalty: 0.0
+    presence_penalty: 0.0
+
+# --- OpenCode Integration ------------------------------------------
+opencode:
+  auto_configure: true
+  config_path: ~/.codemin/opencode.json
+
+# --- Continue.dev Integration --------------------------------------
+continue:
+  auto_configure: true
+  config_path: ~/.codemin/continue.config.json
+  autocomplete:
+    enabled: true
+    trigger_mode: after_stop    # after_stop | always | manual
+    debounce_ms: 300
+
+# --- Logging -------------------------------------------------------
+logging:
+  level: info                   # debug | info | warn | error
+  file: ~/.codemin/logs/codemin.log
+  max_size_mb: 10
+  max_files: 3
+  console: true
+
+# --- Telemetry -----------------------------------------------------
+telemetry:
+  enabled: false                # Zero telemetry por padrao
+  # Nenhum dado e coletado ou enviado
+</code></pre>
+<h3 id="82-template-opencodejson">8.2 Template <code>opencode.json</code></h3>
+<pre><code class="lang-json">{
+  &quot;model&quot;: {
+    &quot;provider&quot;: &quot;openai&quot;,
+    &quot;apiBase&quot;: &quot;http://localhost:11435/v1&quot;,
+    &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+    &quot;apiKey&quot;: &quot;not-needed&quot;
+  },
+  &quot;completions&quot;: {
+    &quot;enabled&quot;: true,
+    &quot;model&quot;: {
+      &quot;provider&quot;: &quot;openai&quot;,
+      &quot;apiBase&quot;: &quot;http://localhost:11435/v1&quot;,
+      &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+      &quot;apiKey&quot;: &quot;not-needed&quot;
+    },
+    &quot;parameters&quot;: {
+      &quot;maxTokens&quot;: 2048,
+      &quot;temperature&quot;: 0.2,
+      &quot;topP&quot;: 0.9,
+      &quot;stop&quot;: []
+    }
+  },
+  &quot;chat&quot;: {
+    &quot;enabled&quot;: true,
+    &quot;parameters&quot;: {
+      &quot;maxTokens&quot;: 4096,
+      &quot;temperature&quot;: 0.7,
+      &quot;topP&quot;: 0.9
+    }
+  },
+  &quot;embeddings&quot;: {
+    &quot;enabled&quot;: false
+  }
+}
+</code></pre>
+<h3 id="83-template-continueconfigjson">8.3 Template <code>continue.config.json</code></h3>
+<pre><code class="lang-json">{
+  &quot;models&quot;: [
+    {
+      &quot;title&quot;: &quot;CodeMin Qwen 7B&quot;,
+      &quot;provider&quot;: &quot;openai&quot;,
+      &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+      &quot;apiKey&quot;: &quot;not-needed&quot;,
+      &quot;apiBase&quot;: &quot;http://localhost:11435/v1&quot;,
+      &quot;contextLength&quot;: 32768,
+      &quot;completionOptions&quot;: {
+        &quot;maxTokens&quot;: 4096,
+        &quot;temperature&quot;: 0.7,
+        &quot;topP&quot;: 0.9
+      }
+    },
+    {
+      &quot;title&quot;: &quot;CodeMin Qwen 1.5B (Rapido)&quot;,
+      &quot;provider&quot;: &quot;openai&quot;,
+      &quot;model&quot;: &quot;qwen2.5-coder:1.5b&quot;,
+      &quot;apiKey&quot;: &quot;not-needed&quot;,
+      &quot;apiBase&quot;: &quot;http://localhost:11435/v1&quot;,
+      &quot;contextLength&quot;: 32768,
+      &quot;completionOptions&quot;: {
+        &quot;maxTokens&quot;: 2048,
+        &quot;temperature&quot;: 0.7,
+        &quot;topP&quot;: 0.9
+      }
+    }
+  ],
+  &quot;tabAutocompleteModel&quot;: {
+    &quot;title&quot;: &quot;CodeMin Autocomplete&quot;,
+    &quot;provider&quot;: &quot;openai&quot;,
+    &quot;model&quot;: &quot;qwen2.5-coder:7b&quot;,
+    &quot;apiKey&quot;: &quot;not-needed&quot;,
+    &quot;apiBase&quot;: &quot;http://localhost:11435/v1&quot;,
+    &quot;completionOptions&quot;: {
+      &quot;maxTokens&quot;: 64,
+      &quot;temperature&quot;: 0.2,
+      &quot;topP&quot;: 0.9
+    }
+  },
+  &quot;experimental&quot;: {
+    &quot;local&quot;: {
+      &quot;promptTemplates&quot;: {
+        &quot;qwen2.5-coder&quot;: {
+          &quot;options&quot;: {
+            &quot;stop&quot;: [&quot;&lt;|im_end|&gt;&quot;, &quot;&lt;|im_start|&gt;&quot;]
+          }
+        }
+      }
+    }
+  }
+}
+</code></pre>
+<h3 id="84-parâmetros-otimizados-para-cpu">8.4 Parâmetros Otimizados para CPU</h3>
+<p><strong>Parâmetros de Chat:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parâmetro</th>
+<th>Chat (Padrão)</th>
+<th>Chat (CPU Fraca)</th>
+<th>Chat (CPU Forte)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Modelo</td>
+<td>Qwen 7B Q4_K_M</td>
+<td>Qwen 1.5B Q4_K_M</td>
+<td>Qwen 7B Q4_K_M</td>
+</tr>
+<tr>
+<td><code>num_thread</code></td>
+<td>auto (cores físicos)</td>
+<td>2-4</td>
+<td>12-16</td>
+</tr>
+<tr>
+<td><code>batch_size</code></td>
+<td>512</td>
+<td>256</td>
+<td>1024</td>
+</tr>
+<tr>
+<td><code>num_predict</code></td>
+<td>4096</td>
+<td>2048</td>
+<td>8192</td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td>0.7</td>
+<td>0.7</td>
+<td>0.7</td>
+</tr>
+<tr>
+<td><code>top_k</code></td>
+<td>40</td>
+<td>40</td>
+<td>40</td>
+</tr>
+<tr>
+<td><code>top_p</code></td>
+<td>0.9</td>
+<td>0.9</td>
+<td>0.95</td>
+</tr>
+<tr>
+<td><code>repeat_penalty</code></td>
+<td>1.1</td>
+<td>1.1</td>
+<td>1.1</td>
+</tr>
+<tr>
+<td><code>mmap</code></td>
+<td>true</td>
+<td>true</td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>mlock</code></td>
+<td>false</td>
+<td>false</td>
+<td>true</td>
+</tr>
+<tr>
+<td>RAM necessária</td>
+<td>8-12 GB</td>
+<td>2-4 GB</td>
+<td>16+ GB</td>
+</tr>
+<tr>
+<td>Tokens/s esperado</td>
+<td>15-25</td>
+<td>40-60</td>
+<td>20-35</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Parâmetros de Autocomplete (FIM):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Parâmetro</th>
+<th>Valor</th>
+<th>Motivo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>num_predict</code></td>
+<td>64</td>
+<td>Autocomplete precisa de poucos tokens</td>
+</tr>
+<tr>
+<td><code>temperature</code></td>
+<td>0.2</td>
+<td>Baixa temperatura = previsibilidade</td>
+</tr>
+<tr>
+<td><code>top_p</code></td>
+<td>0.9</td>
+<td>Nucleus sampling padrão</td>
+</tr>
+<tr>
+<td><code>top_k</code></td>
+<td>20</td>
+<td>Mais restritivo que chat</td>
+</tr>
+<tr>
+<td><code>batch_size</code></td>
+<td>128</td>
+<td>Batch pequeno = latência menor</td>
+</tr>
+<tr>
+<td><code>num_thread</code></td>
+<td>auto</td>
+<td>Aproveitar todos os cores</td>
+</tr>
+<tr>
+<td><code>mmap</code></td>
+<td>true</td>
+<td>Mapear modelo em memória</td>
+</tr>
+<tr>
+<td><code>mlock</code></td>
+<td>false</td>
+<td>Não travar (mais seguro)</td>
+</tr>
+<tr>
+<td><code>fim_prefix</code></td>
+<td><code>&lt;fim_prefix&gt;</code></td>
+<td>Token especial FIM do Qwen</td>
+</tr>
+<tr>
+<td><code>fim_suffix</code></td>
+<td><code>&lt;fim_suffix&gt;</code></td>
+<td>Token especial FIM do Qwen</td>
+</tr>
+<tr>
+<td><code>fim_middle</code></td>
+<td><code>&lt;fim_middle&gt;</code></td>
+<td>Token especial FIM do Qwen</td>
+</tr>
+<tr>
+<td>Latência alvo</td>
+<td>&lt; 500ms</td>
+<td>Primeiro token em até 500ms</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="9-decisões-arquiteturais-adrs">9. Decisões Arquiteturais (ADRs)</h2>
+<h3 id="adr-001-ollama-vs-llamacpp-puro">ADR-001: Ollama vs llama.cpp Puro</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>ADR-001</td>
+</tr>
+<tr>
+<td><strong>Título</strong></td>
+<td>Usar Ollama como runtime em vez de chamar llama.cpp diretamente</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Aceito</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>2026-07-09</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contexto:</strong>
+O CodeMin precisa executar modelos de linguagem localmente. Duas opções principais: integrar diretamente com llama.cpp (subprocesso + API nativa) ou usar o Ollama como intermediário que gerencia o llama.cpp.</p>
+<p><strong>Decisão:</strong>
+Usar <strong>Ollama</strong> como runtime padrão, com fallback para llama.cpp direto em cenários avançados.</p>
+<p><strong>Opções Consideradas:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Prós</th>
+<th>Contras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Ollama</strong></td>
+<td>Instalação simplificada, CLI madura, API REST nativa, gerenciamento de modelos, GPU/CPU automático</td>
+<td>Camada extra, dependência externa, menos controle fino</td>
+</tr>
+<tr>
+<td><strong>llama.cpp puro</strong></td>
+<td>Controle total, sem dependências, menor overhead, atualizações imediatas</td>
+<td>Build complexo (C++), sem gerenciamento de modelos, sem API pronta, requer compilação nativa</td>
+</tr>
+<tr>
+<td><strong>llama.cpp via node-llama.cpp</strong></td>
+<td>Integração direta Node.js, sem HTTP overhead</td>
+<td>Bindings nativos frágeis, manutenção pesada, falha em Windows</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequências:</strong></p>
+<ul>
+<li>Positivas: Setup simplificado para o usuário final; API padronizada (REST); gerenciamento de modelos delegado</li>
+<li>Negativas: Dependência do Ollama estar instalado; versão do Ollama pode atrasar features do llama.cpp; consumo extra de ~50MB RAM do processo Ollama server</li>
+</ul>
+<hr>
+<h3 id="adr-002-nodejs-vs-rustpython">ADR-002: Node.js vs Rust/Python</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>ADR-002</td>
+</tr>
+<tr>
+<td><strong>Título</strong></td>
+<td>Node.js (TypeScript) como linguagem de implementação</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Aceito</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>2026-07-09</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contexto:</strong>
+Escolha da linguagem de implementação para o CodeMin CLI.</p>
+<p><strong>Decisão:</strong>
+<strong>Node.js 18+ com TypeScript 5.3+</strong> como plataforma principal.</p>
+<p><strong>Opções Consideradas:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Prós</th>
+<th>Contras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Node.js + TypeScript</strong></td>
+<td>Mesmo ecossistema das ferramentas alvo (VS Code, OpenCode), async nativo, NPM, tipagem</td>
+<td>Performance inferior para CPU-bound, garbage collector, depende de runtime externo</td>
+</tr>
+<tr>
+<td><strong>Rust</strong></td>
+<td>Performance máxima, binário único, zero runtime, segurança de memória</td>
+<td>Curva de aprendizado alta, ecossistema menor para CLI, build cross-compilation complexo</td>
+</tr>
+<tr>
+<td><strong>Python</strong></td>
+<td>Ecossistema ML maduro, simplicidade, vastas bibliotecas</td>
+<td>GIL limita paralelismo, distribuição complexa (pip vs Docker), performance inferior</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequências:</strong></p>
+<ul>
+<li>Positivas: Integração trivial com OpenCode e Continue.dev (ambos TS/JS); acesso ao ecossistema NPM; async/await para chamadas HTTP; TypeScript fornece segurança sem sacrificar produtividade</li>
+<li>Negativas: Necessidade de Node.js 18+ instalado; performance 5-10x inferior a Rust em parsing pesado (não crítico para CLI); distribuição via npm requer Node.js</li>
+</ul>
+<hr>
+<h3 id="adr-003-bridge-api-vs-chamada-direta">ADR-003: Bridge API vs Chamada Direta</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>ADR-003</td>
+</tr>
+<tr>
+<td><strong>Título</strong></td>
+<td>Bridge API direta ao Ollama sem servidor proxy</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Aceito</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>2026-07-09</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contexto:</strong>
+OpenCode e Continue.dev esperam uma API compatível com OpenAI. O Ollama tem sua própria API (diferente da OpenAI). Como expor interface OpenAI-compatível sem adicionar complexidade?</p>
+<p><strong>Decisão:</strong>
+Uma <strong>bridge in-process</strong> que traduz chamadas OpenAI para chamadas Ollama no mesmo processo Node.js, sem servidor HTTP separado. A bridge usa o endpoint HTTP nativo do CodeMin.</p>
+<p><strong>Opções Consideradas:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Prós</th>
+<th>Contras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Bridge in-process (escolhida)</strong></td>
+<td>Zero latência extra, sem processo adicional, deploy simples</td>
+<td>Acopla runtime ao CLI, porta extra consumida</td>
+</tr>
+<tr>
+<td><strong>Proxy HTTP separado</strong></td>
+<td>Desacoplado, pode ser escalado, reutilizável</td>
+<td>Complexidade operacional, latência extra, gerenciamento de processo</td>
+</tr>
+<tr>
+<td><strong>Plugin Ollama no OpenCode</strong></td>
+<td>Mais integrado, sem bridge</td>
+<td>Não resolve para Continue.dev + VS Code, limitado a uma ferramenta</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequências:</strong></p>
+<ul>
+<li>Positivas: Latência mínima (apenas transformação JSON); deploy simples (mesmo processo); funciona com qualquer ferramenta que suporte OpenAI API</li>
+<li>Negativas: CLI precisa manter o servidor bridge rodando; consumo extra de ~20-30MB RAM para o servidor HTTP</li>
+</ul>
+<hr>
+<h3 id="adr-004-npm-vs-curlbash-distribuição">ADR-004: npm vs curl|bash Distribuição</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>ADR-004</td>
+</tr>
+<tr>
+<td><strong>Título</strong></td>
+<td>Distribuição via npm (npmjs.com)</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Aceito</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>2026-07-09</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contexto:</strong>
+Como distribuir o CodeMin para os usuários finais?</p>
+<p><strong>Decisão:</strong>
+<strong>Distribuição primária via npm</strong> (<code>npx @codemin/cli</code>), com fallback para GitHub Releases (tarball/zip).</p>
+<p><strong>Opções Consideradas:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Prós</th>
+<th>Contras</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>npm (escolhida)</strong></td>
+<td><code>npx</code> sem instalação, versionamento semântico, familiar para devs, CI/CD integrado</td>
+<td>Requer Node.js, não funciona sem npm</td>
+<td></td>
+</tr>
+<tr>
+<td>**curl</td>
+<td>bash**</td>
+<td>Oneliner universal, sem dependências</td>
+<td>Risco de segurança, sem versionamento, difícil debugar</td>
+</tr>
+<tr>
+<td><strong>Homebrew</strong></td>
+<td>Simples em macOS, fórmula declarativa</td>
+<td>Apenas macOS/Linux, manutenção extra</td>
+<td></td>
+</tr>
+<tr>
+<td><strong>GitHub Releases</strong></td>
+<td>Universal, sem dependências</td>
+<td>Download manual, sem auto-update</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequências:</strong></p>
+<ul>
+<li>Positivas: <code>npx @codemin/cli install</code> funciona sem instalação prévia; atualizações via <code>npm update -g @codemin/cli</code>; CI/CD com semantic-release</li>
+<li>Negativas: Requer Node.js 18+ (pré-requisito explícito); Windows pode ter caminho longo; latência do <code>npx</code> (download na primeira execução)</li>
+</ul>
+<hr>
+<h3 id="adr-005-json-vs-yaml-vs-toml">ADR-005: JSON vs YAML vs TOML</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>ADR-005</td>
+</tr>
+<tr>
+<td><strong>Título</strong></td>
+<td>YAML para configuração principal do usuário</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Aceito</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>2026-07-09</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contexto:</strong>
+O CodeMin precisa de um formato de configuração para <code>~/.codemin/config.yaml</code>. Também gera <code>opencode.json</code> e <code>continue.config.json</code> nos formatos esperados por essas ferramentas.</p>
+<p><strong>Decisão:</strong>
+<strong>YAML</strong> para configuração principal do CodeMin. <strong>JSON</strong> para os templates gerados (compatibilidade com ferramentas externas).</p>
+<p><strong>Opções Consideradas:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Prós</th>
+<th>Contras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>YAML (escolhido para config)</strong></td>
+<td>Legível, comentários suportados, hierarquia natural, menos verboso que JSON</td>
+<td>Sensível a indentação, parsing mais complexo, sem schema oficial</td>
+</tr>
+<tr>
+<td><strong>JSON</strong></td>
+<td>Universal, schemas (JSON Schema), parsing nativo JS</td>
+<td>Sem comentários, mais verboso, chaves com aspas</td>
+</tr>
+<tr>
+<td><strong>TOML</strong></td>
+<td>Legível, tabelas, comentários, sem ambiguidade</td>
+<td>Menos conhecido, ecossistema menor, parsing sem suporte nativo</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequências:</strong></p>
+<ul>
+<li>Positivas: Configuração legível com comentários explicativos; usuários podem editar manualmente; js-yaml é maduro e estável</li>
+<li>Negativas: YAML pode ser ambíguo em casos complexos; validação mais difícil que JSON Schema; templates externos em JSON (dois formatos)</li>
+</ul>
+<hr>
+<h3 id="adr-006-gerenciamento-de-múltiplos-modelos">ADR-006: Gerenciamento de Múltiplos Modelos</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>ADR-006</td>
+</tr>
+<tr>
+<td><strong>Título</strong></td>
+<td>Catálogo centralizado com extensibilidade local</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Aceito</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>2026-07-09</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contexto:</strong>
+O CodeMin precisa gerenciar múltiplos modelos (diferentes fornecedores, tamanhos, quantizações).</p>
+<p><strong>Decisão:</strong>
+<strong>Catálogo centralizado</strong> (<code>models-catalog.json</code> no pacote) + <strong>catálogo local</strong> (<code>~/.codemin/models/catalog.json</code>) com merge hierárquico. Catálogo local sobrescreve o central.</p>
+<p><strong>Opções Consideradas:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Prós</th>
+<th>Contras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Catálogo + local (escolhida)</strong></td>
+<td>Flexível, atualizável, usuário pode customizar</td>
+<td>Complexidade de merge, dois arquivos</td>
+</tr>
+<tr>
+<td><strong>Apenas catálogo remoto</strong></td>
+<td>Sempre atualizado, sem arquivos locais</td>
+<td>Depende de internet, sem customização</td>
+</tr>
+<tr>
+<td><strong>Apenas local</strong></td>
+<td>Simples, offline</td>
+<td>Usuário precisa manter, sem atualizações</td>
+</tr>
+<tr>
+<td><strong>Banco de dados (SQLite)</strong></td>
+<td>Consultas complexas, relacionamentos</td>
+<td>Overkill para catálogo de modelos</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequências:</strong></p>
+<ul>
+<li>Positivas: Catálogo atualizado via npm; usuário pode adicionar modelos privados; aliases permitem atalhos</li>
+<li>Negativas: Lógica de merge necessária; conflitos entre catálogos requerem resolução</li>
+</ul>
+<hr>
+<h3 id="adr-007-fallback-automático-vs-manual">ADR-007: Fallback Automático vs Manual</h3>
+<table>
+<thead>
+<tr>
+<th>Campo</th>
+<th>Detalhe</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>ID</strong></td>
+<td>ADR-007</td>
+</tr>
+<tr>
+<td><strong>Título</strong></td>
+<td>Fallback automático com confirmação do usuário</td>
+</tr>
+<tr>
+<td><strong>Status</strong></td>
+<td>Aceito</td>
+</tr>
+<tr>
+<td><strong>Data</strong></td>
+<td>2026-07-09</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Contexto:</strong>
+Quando um download de modelo falha, ou um modelo não está disponível, o CodeMin precisa decidir se faz fallback automaticamente para um modelo alternativo ou se pergunta ao usuário.</p>
+<p><strong>Decisão:</strong>
+<strong>Fallback automático com confirmação.</strong> Quando o modelo primário falha, o CodeMin tenta alternativas automaticamente e pergunta ao usuário antes de prosseguir.</p>
+<p><strong>Opções Consideradas:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Opção</th>
+<th>Prós</th>
+<th>Contras</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Automático com confirmação (escolhida)</strong></td>
+<td>Experiência fluida, usuário tem controle</td>
+<td>Interrupção para confirmação</td>
+</tr>
+<tr>
+<td><strong>Automático silencioso</strong></td>
+<td>Experiência mais fluida, sem atrito</td>
+<td>Usuário pode não saber o que foi instalado</td>
+</tr>
+<tr>
+<td><strong>Manual sempre</strong></td>
+<td>Controle total</td>
+<td>Frustrante, especialmente para non-tech users</td>
+</tr>
+<tr>
+<td><strong>Apenas erro</strong></td>
+<td>Simples, sem surpresas</td>
+<td>Usuário precisa resolver sozinho</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consequências:</strong></p>
+<ul>
+<li>Positivas: Resiliência a falhas de download; usuário sempre sabe o que está sendo instalado; reduz suporte</li>
+<li>Negativas: Requer implementação de árvore de fallback; usuário precisa estar presente para confirmar</li>
+</ul>
+<hr>
+<h2 id="10-considerações-de-performance">10. Considerações de Performance</h2>
+<h3 id="101-otimizações-para-cpu">10.1 Otimizações para CPU</h3>
+<table>
+<thead>
+<tr>
+<th>Otimização</th>
+<th>Recomendação</th>
+<th>Impacto</th>
+<th>Observação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AVX2</strong></td>
+<td>Obrigatório para Q4_K_M</td>
+<td>2-3x mais rápido que sem AVX</td>
+<td>Detectado via <code>platform.ts</code> (CPUID)</td>
+</tr>
+<tr>
+<td><strong>AVX512</strong></td>
+<td>Opcional</td>
+<td>+20-40% sobre AVX2</td>
+<td>Apenas em CPUs Intel recentes (Xeon, Core 12th+)</td>
+</tr>
+<tr>
+<td><strong>SSSE3</strong></td>
+<td>Mínimo necessário</td>
+<td>1.5x sobre SSE2</td>
+<td>Presente em CPUs de 2008+</td>
+</tr>
+<tr>
+<td><strong>num_thread</strong></td>
+<td><code>auto</code> = cores físicos</td>
+<td>70-90% eficiência com 8 threads</td>
+<td>Não usar hyperthreading (pode reduzir performance)</td>
+</tr>
+<tr>
+<td><strong>batch_size</strong></td>
+<td>512 (chat), 128 (autocomplete)</td>
+<td>+15-25% throughput</td>
+<td>Batch muito grande aumenta latência</td>
+</tr>
+<tr>
+<td><strong>mmap</strong></td>
+<td><code>true</code> sempre</td>
+<td>-30% RAM, suporta swap</td>
+<td>Carrega modelo sob demanda</td>
+</tr>
+<tr>
+<td><strong>mlock</strong></td>
+<td><code>false</code> (padrão)</td>
+<td>Previne swapping do modelo</td>
+<td>Habilite se tiver RAM &gt;= 16GB livre</td>
+</tr>
+<tr>
+<td><strong>flash_attention</strong></td>
+<td><code>true</code> se suportado</td>
+<td>-50% RAM para contexto longo</td>
+<td>Disponível no llama.cpp b41+</td>
+</tr>
+<tr>
+<td><strong>GPU offloading</strong></td>
+<td><code>false</code> (CPU-only)</td>
+<td>N/A</td>
+<td>CodeMin é focado em CPU</td>
+</tr>
+</tbody>
+</table>
+<h3 id="102-parâmetros-do-llamacpp">10.2 Parâmetros do llama.cpp</h3>
+<table>
+<thead>
+<tr>
+<th>Parâmetro</th>
+<th>Valor Padrão</th>
+<th>Chat</th>
+<th>Autocomplete</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--threads</code></td>
+<td>auto</td>
+<td>8-16</td>
+<td>8-16</td>
+<td>Número de threads CPU</td>
+</tr>
+<tr>
+<td><code>--batch-size</code></td>
+<td>512</td>
+<td>512</td>
+<td>128</td>
+<td>Tamanho do batch para prompt processing</td>
+</tr>
+<tr>
+<td><code>--n-predict</code></td>
+<td>-1 (unlimited)</td>
+<td>4096</td>
+<td>64</td>
+<td>Máximo de tokens a gerar</td>
+</tr>
+<tr>
+<td><code>--ctx-size</code></td>
+<td>4096</td>
+<td>8192</td>
+<td>2048</td>
+<td>Tamanho do contexto</td>
+</tr>
+<tr>
+<td><code>--temp</code></td>
+<td>0.8</td>
+<td>0.7</td>
+<td>0.2</td>
+<td>Temperatura de sampling</td>
+</tr>
+<tr>
+<td><code>--top-k</code></td>
+<td>40</td>
+<td>40</td>
+<td>20</td>
+<td>Top-K sampling</td>
+</tr>
+<tr>
+<td><code>--top-p</code></td>
+<td>0.95</td>
+<td>0.9</td>
+<td>0.9</td>
+<td>Nucleus sampling</td>
+</tr>
+<tr>
+<td><code>--repeat-penalty</code></td>
+<td>1.1</td>
+<td>1.1</td>
+<td>1.0</td>
+<td>Penalidade de repetição</td>
+</tr>
+<tr>
+<td><code>--mlock</code></td>
+<td>false</td>
+<td>false</td>
+<td>false</td>
+<td>Lock do modelo em RAM</td>
+</tr>
+<tr>
+<td><code>--no-mmap</code></td>
+<td>false</td>
+<td>false</td>
+<td>false</td>
+<td>Usar mmap (não desabilitar)</td>
+</tr>
+<tr>
+<td><code>--no-kv-offload</code></td>
+<td>true (CPU)</td>
+<td>true</td>
+<td>true</td>
+<td>Manter KV cache na CPU</td>
+</tr>
+</tbody>
+</table>
+<h3 id="103-gerenciamento-de-ram">10.3 Gerenciamento de RAM</h3>
+<table>
+<thead>
+<tr>
+<th>Cenário</th>
+<th>RAM Total</th>
+<th>RAM Disponível para LLM</th>
+<th>Config Recomendada</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Mínimo (Qwen 1.5B)</strong></td>
+<td>4 GB</td>
+<td>2 GB</td>
+<td><code>ctx-size: 2048</code>, <code>batch-size: 256</code>, Q4_K_M</td>
+</tr>
+<tr>
+<td><strong>Recomendado (Qwen 7B)</strong></td>
+<td>8-16 GB</td>
+<td>6-12 GB</td>
+<td><code>ctx-size: 4096</code>, <code>batch-size: 512</code>, Q4_K_M</td>
+</tr>
+<tr>
+<td><strong>Confortável (Qwen 7B + chat)</strong></td>
+<td>16-32 GB</td>
+<td>12-24 GB</td>
+<td><code>ctx-size: 8192</code>, <code>batch-size: 512</code>, Q4_K_M</td>
+</tr>
+<tr>
+<td><strong>Máximo (Qwen 7B + contexto longo)</strong></td>
+<td>32+ GB</td>
+<td>24+ GB</td>
+<td><code>ctx-size: 32768</code>, <code>batch-size: 1024</code>, Q4_K_M, <code>mlock: true</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="104-context-window-sizing">10.4 Context Window Sizing</h3>
+<pre><code>                    CONTEXT WINDOW SIZING
+
+Para Qwen2.5-Coder 7B Q4_K_M (max suportado: 32768 tokens)
+
+            +--------------------------------------------------------------+
+            |                                                              |
+  32768     |░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░|
+            |                                                              |
+            |  Contexto Maximo (32768)                                     |
+            |  Uso: analise de codigo completo, refatoracao                |
+            |  RAM: ~4.8 GB (modelo) + ~50 MB (KV cache)                  |
+            |                                                              |
+  16384     |████████████████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░|
+            |                                                              |
+            |  Contexto Grande (16384)                                     |
+            |  Uso: chat com historico extenso, revisao de PR              |
+            |  RAM: ~4.8 GB (modelo) + ~25 MB (KV cache)                  |
+            |                                                              |
+   8192     |████████████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░|
+            |                                                              |
+            |  Contexto Chat Padrao (8192)                                |
+            |  Uso: sessoes de chat interativo                            |
+            |  RAM: ~4.8 GB (modelo) + ~12 MB (KV cache)                  |
+            |                                                              |
+   4096     |████████████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░|
+            |                                                              |
+            |  Contexto Padrao (4096)                                     |
+            |  Uso: tarefas gerais, perguntas rapidas                      |
+            |  RAM: ~4.8 GB (modelo) + ~6 MB (KV cache)                   |
+            |                                                              |
+   2048     |████░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░|
+            |                                                              |
+            |  Contexto Autocomplete (2048)                                |
+            |  Uso: FIM, autocomplete de codigo                           |
+            |  RAM: ~4.8 GB (modelo) + ~3 MB (KV cache)                   |
+            |  Latencia alvo: &lt; 500ms primeiro token                      |
+            |                                                              |
+      0     +--------------------------------------------------------------+
+</code></pre>
+<h3 id="105-streaming-vs-batch">10.5 Streaming vs Batch</h3>
+<table>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Streaming</th>
+<th>Batch</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>TTFT (Time to First Token)</strong></td>
+<td>300-800ms (Qwen 7B)</td>
+<td>2-10s (processa tudo antes)</td>
+</tr>
+<tr>
+<td><strong>Experiência do usuário</strong></td>
+<td>Melhor (percepção de velocidade)</td>
+<td>Pior (espera total)</td>
+</tr>
+<tr>
+<td><strong>Uso de RAM</strong></td>
+<td>Menor (tokens descartados)</td>
+<td>Maior (mantém logits)</td>
+</tr>
+<tr>
+<td><strong>Throughput</strong></td>
+<td>Menor (overhead por token)</td>
+<td>Maior (paralelização)</td>
+</tr>
+<tr>
+<td><strong>Caso de uso</strong></td>
+<td>Chat interativo</td>
+<td>Autocomplete (FIM)</td>
+</tr>
+<tr>
+<td><strong>Implementação</strong></td>
+<td>SSE (Server-Sent Events)</td>
+<td>HTTP response única</td>
+</tr>
+<tr>
+<td><strong>Consumo CPU</strong></td>
+<td>Distribuído no tempo</td>
+<td>Pico no final</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="11-considerações-de-segurança">11. Considerações de Segurança</h2>
+<h3 id="111-sandboxing-execfile-vs-exec">11.1 Sandboxing (execFile vs exec)</h3>
+<p>O CodeMin <strong>sempre</strong> usa <code>execFile</code> em vez de <code>exec</code> para executar binários externos. Isso previne injeção de comandos via shell:</p>
+<pre><code class="lang-typescript">// SEGURO: execFile nao passa por shell
+import { execFile } from 'node:child_process';
+
+// Correto: argumentos como array, sem shell intermediario
+execFile('/usr/bin/ollama', ['pull', 'qwen2.5-coder:7b'], (err, stdout) =&gt; {
+  // processa saida
+});
+
+// ERRADO: exec passa por shell, vulneravel a injecao
+// exec('ollama pull ' + modelName, ...) // NUNCA FAZER
+</code></pre>
+<h3 id="112-sanitização-de-prompts">11.2 Sanitização de Prompts</h3>
+<p>Toda entrada do usuário em prompts é sanitizada antes de enviar ao modelo:</p>
+<pre><code class="lang-typescript">export function sanitizePrompt(input: string): string {
+  return input
+    .replace(/[\0\n\r]/g, ' ')   // Remove null bytes e quebras de linha
+    .trim();
+}
+</code></pre>
+<h3 id="113-zero-telemetry-policy">11.3 Zero Telemetry Policy</h3>
+<p>O CodeMin <strong>nunca</strong> coleta ou envia dados de telemetria:</p>
+<ul>
+<li><code>telemetry.enabled</code> é <code>false</code> por padrão e imutável sem consentimento explícito</li>
+<li>Nenhum tracking pixel, analytics, crash reporter ou fingerprinting</li>
+<li>Nenhuma requisição externa além de:
+<ul>
+<li>Downloads de modelos (autorizados pelo usuário)</li>
+<li>API do Ollama (localhost apenas)</li>
+</ul>
+</li>
+<li>Política verificável em <code>src/config/defaults.yaml</code></li>
+</ul>
+<h3 id="114-checksum-validation">11.4 Checksum Validation</h3>
+<p>Todo download de modelo é verificado com SHA256 antes do uso. Arquivos com checksum inválido são deletados automaticamente.</p>
+<h3 id="115-security-checklist">11.5 Security Checklist</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Status</th>
+<th>Implementação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Injeção de comando</td>
+<td>Mitigado</td>
+<td><code>execFile</code> sempre, nunca <code>exec</code></td>
+</tr>
+<tr>
+<td>Path traversal</td>
+<td>Mitigado</td>
+<td>Validação de caminhos com <code>path.resolve</code> + <code>path.normalize</code></td>
+</tr>
+<tr>
+<td>SSRF</td>
+<td>Mitigado</td>
+<td>URLs de download validadas contra allowlist</td>
+</tr>
+<tr>
+<td>DOS (contexto infinito)</td>
+<td>Mitigado</td>
+<td><code>max_tokens</code> e <code>ctx-size</code> com limites máximos</td>
+</tr>
+<tr>
+<td>Vazamento de dados</td>
+<td>Mitigado</td>
+<td>Zero telemetry, apenas localhost</td>
+</tr>
+<tr>
+<td>Dependency supply chain</td>
+<td>Mitigado</td>
+<td>Dependências mínimas, lockfile, CI/CD audit</td>
+</tr>
+<tr>
+<td>Prompt injection</td>
+<td>Parcial</td>
+<td>Sanitização de entrada, limite de tokens</td>
+</tr>
+<tr>
+<td>Binário não confiável</td>
+<td>Mitigado</td>
+<td>SHA256 checksum obrigatório</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="12-testes-e-qualidade">12. Testes e Qualidade</h2>
+<h3 id="121-pirâmide-de-testes">12.1 Pirâmide de Testes</h3>
+<pre><code>                    /\
+                   /  \
+                  /    \
+                 / E2E  \           &lt;- 5% (tests end-to-end reais)
+                /--------\
+               /          \
+              / Integração \        &lt;- 15% (nock + mocks HTTP)
+             /--------------\
+            /                \
+           /   Unit Tests     \    &lt;- 80% (testes isolados)
+          /--------------------\
+</code></pre>
+<h3 id="122-testes-unitários">12.2 Testes Unitários</h3>
+<table>
+<thead>
+<tr>
+<th>Componente</th>
+<th>Arquivo</th>
+<th>O que testar</th>
+<th>Casos</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Checksum</code></td>
+<td><code>checksum.spec.ts</code></td>
+<td>SHA256 verify, computeHash, verifyOrDelete</td>
+<td>match, mismatch, arquivo inexistente</td>
+</tr>
+<tr>
+<td><code>Downloader</code></td>
+<td><code>downloader.spec.ts</code></td>
+<td>Download completo, parcial, retry, timeout</td>
+<td>sucesso, resume, falha 3x, timeout</td>
+</tr>
+<tr>
+<td><code>OllamaClient</code></td>
+<td><code>ollama-client.spec.ts</code></td>
+<td>Ping, listModels, generate, chat, error handling</td>
+<td>200, 404, 500, connection refused</td>
+</tr>
+<tr>
+<td><code>OpenAICompat</code></td>
+<td><code>openai-compat.spec.ts</code></td>
+<td>Mapeamento de parâmetros, FIM detection</td>
+<td>chat, completions, FIM, edge cases</td>
+</tr>
+<tr>
+<td><code>Platform</code></td>
+<td><code>platform.spec.ts</code></td>
+<td>SO detection, CPU features, RAM parsing</td>
+<td>Windows, Linux, macOS, ARM, x64</td>
+</tr>
+<tr>
+<td><code>InstallEngine</code></td>
+<td><code>install-engine.spec.ts</code></td>
+<td>Fluxo completo, fases individuais</td>
+<td>install, verify fail, prerequisites fail</td>
+</tr>
+<tr>
+<td><code>ModelManager</code></td>
+<td><code>model-manager.spec.ts</code></td>
+<td>Resolve, list, cache, catalog merge</td>
+<td>catalogo vazio, modelo não encontrado, alias</td>
+</tr>
+<tr>
+<td><code>OllamaManager</code></td>
+<td><code>ollama-manager.spec.ts</code></td>
+<td>isInstalled, isRunning, start, stop</td>
+<td>installed, not installed, timeout</td>
+</tr>
+<tr>
+<td><code>ChatEngine</code></td>
+<td><code>chat-engine.spec.ts</code></td>
+<td>Start session, streaming, error recovery</td>
+<td>normal flow, stream error, abort</td>
+</tr>
+<tr>
+<td><code>Bridge</code></td>
+<td><code>bridge/index.spec.ts</code></td>
+<td>Endpoints, parameter mapping, SSE format</td>
+<td>chat, completions, models, errors</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Exemplo de teste unitário (Checksum):</strong></p>
+<pre><code class="lang-typescript">// tests/unit/utils/checksum.spec.ts
+import { describe, it, expect } from 'vitest';
+import { Checksum } from '../../../src/utils/checksum.js';
+
+describe('Checksum', () =&gt; {
+  const checksum = new Checksum();
+
+  it('deve verificar SHA256 corretamente', async () =&gt; {
+    const filePath = './tests/fixtures/test-model.bin';
+    const expectedHash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const result = await checksum.verify(filePath, expectedHash);
+    expect(result).toBe(true);
+  });
+
+  it('deve rejeitar SHA256 incorreto', async () =&gt; {
+    const filePath = './tests/fixtures/test-model.bin';
+    const wrongHash = '0000000000000000000000000000000000000000000000000000000000000000';
+    const result = await checksum.verify(filePath, wrongHash);
+    expect(result).toBe(false);
+  });
+
+  it('deve lançar erro para arquivo inexistente', async () =&gt; {
+    await expect(
+      checksum.computeHash('./nonexistent.bin')
+    ).rejects.toThrow();
+  });
+});
+</code></pre>
+<h3 id="123-testes-de-integração-com-nock">12.3 Testes de Integração (com nock)</h3>
+<pre><code class="lang-typescript">// tests/integration/bridge-api.spec.ts
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import nock from 'nock';
+
+describe('Bridge API Integration', () =&gt; {
+  beforeAll(() =&gt; {
+    nock('http://localhost:11434')
+      .post('/api/chat')
+      .reply(200, (_, body) =&gt; {
+        const parsed = JSON.parse(body as string);
+        return {
+          model: parsed.model,
+          message: { role: 'assistant', content: 'Hello!' },
+          done: true,
+        };
+      });
+  });
+
+  afterAll(() =&gt; {
+    nock.cleanAll();
+  });
+
+  it('deve traduzir OpenAI chat para Ollama chat', async () =&gt; {
+    const response = await fetch('http://localhost:11435/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'qwen2.5-coder:7b',
+        messages: [{ role: 'user', content: 'Hi' }],
+        max_tokens: 100,
+      }),
+    });
+
+    const data = await response.json();
+    expect(data.choices[0].message.content).toBe('Hello!');
+    expect(data.choices[0].finish_reason).toBe('stop');
+  });
+});
+</code></pre>
+<h3 id="124-mock-do-ollama-para-testes">12.4 Mock do Ollama para Testes</h3>
+<pre><code class="lang-typescript">// tests/helpers/ollama-mock.ts
+import nock from 'nock';
+
+export class OllamaMock {
+  private baseUrl = 'http://localhost:11434';
+
+  start(): void {
+    nock(this.baseUrl)
+      .get('/api/tags')
+      .reply(200, {
+        models: [
+          { name: 'qwen2.5-coder:7b', modified_at: '2026-07-09T00:00:00Z', size: 4700000000 }
+        ]
+      });
+
+    nock(this.baseUrl)
+      .post('/api/chat')
+      .reply(200, (_, body) =&gt; {
+        const parsed = JSON.parse(body as string);
+        return {
+          model: parsed.model,
+          created_at: new Date().toISOString(),
+          message: { role: 'assistant', content: 'Token simulado' },
+          done: true,
+          total_duration: 1000000000,
+          load_duration: 50000000,
+          prompt_eval_count: 42,
+          eval_count: 10,
+        };
+      });
+
+    nock(this.baseUrl)
+      .post('/api/generate')
+      .reply(200, (_, body) =&gt; {
+        const parsed = JSON.parse(body as string);
+        return {
+          model: parsed.model,
+          response: 'return a + b;',
+          done: true,
+        };
+      });
+  }
+
+  stop(): void {
+    nock.cleanAll();
+  }
+}
+</code></pre>
+<h3 id="125-testes-de-benchmark">12.5 Testes de Benchmark</h3>
+<pre><code class="lang-typescript">// tests/benchmarks/chat-benchmark.ts
+import { OllamaClient } from '../../src/utils/ollama-client.js';
+
+interface BenchmarkResult {
+  p50: number;
+  p95: number;
+  p99: number;
+  avgLatency: number;
+  tokensPerSecond: number;
+}
+
+export async function runBenchmark(
+  model: string,
+  prompts: string[],
+  warmupRounds = 3,
+  testRounds = 20
+): Promise&lt;BenchmarkResult&gt; {
+  const client = new OllamaClient();
+  const latencies: number[] = [];
+
+  // Warmup
+  for (let i = 0; i &lt; warmupRounds; i++) {
+    await client.generate({ model, prompt: 'warmup' });
+  }
+
+  // Test
+  for (let i = 0; i &lt; testRounds; i++) {
+    const prompt = prompts[i % prompts.length];
+    const start = performance.now();
+    const response = await client.generate({ model, prompt });
+    const elapsed = performance.now() - start;
+    latencies.push(elapsed);
+  }
+
+  // Stats
+  const sorted = [...latencies].sort((a, b) =&gt; a - b);
+  return {
+    p50: sorted[Math.floor(testRounds * 0.5)],
+    p95: sorted[Math.floor(testRounds * 0.95)],
+    p99: sorted[Math.floor(testRounds * 0.99)],
+    avgLatency: latencies.reduce((a, b) =&gt; a + b, 0) / testRounds,
+    tokensPerSecond: 1000 / (latencies.reduce((a, b) =&gt; a + b, 0) / testRounds),
+  };
+}
+</code></pre>
+<h3 id="126-cobertura-mínima">12.6 Cobertura Mínima</h3>
+<table>
+<thead>
+<tr>
+<th>Tipo</th>
+<th>Cobertura Mínima</th>
+<th>Meta</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linhas</td>
+<td>80%</td>
+<td>90%</td>
+</tr>
+<tr>
+<td>Branches</td>
+<td>75%</td>
+<td>85%</td>
+</tr>
+<tr>
+<td>Funções</td>
+<td>85%</td>
+<td>95%</td>
+</tr>
+<tr>
+<td>Statements</td>
+<td>80%</td>
+<td>90%</td>
+</tr>
+</tbody>
+</table>
+<p>Cobertura é verificada no CI via <code>vitest run --coverage</code>. Falha abaixo dos mínimos bloqueia o merge.</p>
+<hr>
+<h2 id="13-roadmap-técnico">13. Roadmap Técnico</h2>
+<h3 id="131-mvp-sprint-1-2">13.1 MVP (Sprint 1-2)</h3>
+<p><strong>Objetivo:</strong> <code>codemin install</code> funcional + bridge compatível com OpenAI</p>
+<ul>
+<li>[ ] Setup do projeto TypeScript + Commander.js + Vitest</li>
+<li>[ ] Comando <code>install</code> com download de modelo do HuggingFace</li>
+<li>[ ] SHA256 checksum validation</li>
+<li>[ ] OllamaManager: detectar Ollama, iniciar/parar server</li>
+<li>[ ] Bridge API: endpoint <code>/v1/chat/completions</code> (stream + non-stream)</li>
+<li>[ ] Bridge API: endpoint <code>/v1/completions</code> (com FIM support)</li>
+<li>[ ] Bridge API: endpoint <code>/v1/models</code></li>
+<li>[ ] OpenAI → Ollama parameter mapping</li>
+<li>[ ] Comando <code>status</code>: exibir estado do sistema</li>
+<li>[ ] Comando <code>doctor</code>: 12 verificações de diagnóstico</li>
+<li>[ ] <code>config-generator</code>: gerar <code>opencode.json</code> e <code>continue.config.json</code></li>
+<li>[ ] Catálogo com Qwen 7B, Qwen 1.5B, CodeLlama 7B, DeepSeek 6.7B</li>
+<li>[ ] Zero telemetry config</li>
+<li>[ ] CI com lint, typecheck, test, coverage</li>
+</ul>
+<h3 id="132-v2-sprint-3-6">13.2 V2 (Sprint 3-6)</h3>
+<p><strong>Objetivo:</strong> Performance, estabilidade, experiência do usuário</p>
+<ul>
+<li>[ ] Download paralelo com retry e resume</li>
+<li>[ ] Download progress bar com ETA</li>
+<li>[ ] Benchmark engine: P50/P95/P99 latência, tokens/s</li>
+<li>[ ] Comando <code>benchmark</code>: executar e salvar resultados</li>
+<li>[ ] CPU feature detection (AVX2, SSSE3, etc.)</li>
+<li>[ ] Auto tune: parâmetros otimizados baseados no hardware detectado</li>
+<li>[ ] Comando <code>config</code>: get/set/edit configurações</li>
+<li>[ ] Comando <code>list</code>: listar modelos instalados</li>
+<li>[ ] Comando <code>remove</code>: remover modelo</li>
+<li>[ ] Chat interativo com histórico (sessões)</li>
+<li>[ ] Fallback automático com confirmação</li>
+<li>[ ] Cache de checksums</li>
+<li>[ ] Aliases de modelos</li>
+<li>[ ] Catálogo local extensível</li>
+<li>[ ] Testes de integração com nock</li>
+<li>[ ] Testes E2E (com Ollama real, opcional)</li>
+</ul>
+<h3 id="133-v3-sprint-7-12">13.3 V3 (Sprint 7-12)</h3>
+<p><strong>Objetivo:</strong> Maturação, comunidade, ecossistema</p>
+<ul>
+<li>[ ] Suporte a embeddings (<code>/v1/embeddings</code>)</li>
+<li>[ ] Modo servidor dedicado (<code>codemin bridge --daemon</code>)</li>
+<li>[ ] Plugin para Continue.dev (instalação automatizada)</li>
+<li>[ ] Plugin para OpenCode (instalação automatizada)</li>
+<li>[ ] VS Code extension manager integration</li>
+<li>[ ] Ollama auto-install (download do binário)</li>
+<li>[ ] Modo offline completo</li>
+<li>[ ] Catálogo remoto com auto-update</li>
+<li>[ ] Modelos customizados (Modelfile)</li>
+<li>[ ] LoRA adapters</li>
+<li>[ ] Multi-session chat</li>
+<li>[ ] Export/import de configurações</li>
+<li>[ ] GitHub Actions para release automatizado</li>
+<li>[ ] Documentação completa em português e inglês</li>
+<li>[ ] Site/documentation (GitHub Pages)</li>
+</ul>
+<hr>
+<h2 id="apêndice-a--glossário-técnico">Apêndice A — Glossário Técnico</h2>
+<table>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Definição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>AIOX</strong></td>
+<td>Artificial Intelligence Orchestration eXperience — framework multi-agente</td>
+</tr>
+<tr>
+<td><strong>Bridge</strong></td>
+<td>Camada de tradução entre API OpenAI e API Ollama</td>
+</tr>
+<tr>
+<td><strong>CLI</strong></td>
+<td>Command-Line Interface — interface de linha de comando</td>
+</tr>
+<tr>
+<td><strong>Continue.dev</strong></td>
+<td>Extensão VS Code para autocomplete e chat com LLMs</td>
+</tr>
+<tr>
+<td><strong>FIM</strong></td>
+<td>Fill-In-Middle — técnica de preenchimento de código entre prefixo e sufixo</td>
+</tr>
+<tr>
+<td><strong>GGUF</strong></td>
+<td>GPT-Generated Unified Format — formato de modelo do llama.cpp</td>
+</tr>
+<tr>
+<td><strong>HuggingFace Hub</strong></td>
+<td>Repositório central de modelos de ML</td>
+</tr>
+<tr>
+<td><strong>KV Cache</strong></td>
+<td>Key-Value cache — cache de atenção para eficiência em geração sequencial</td>
+</tr>
+<tr>
+<td><strong>llama.cpp</strong></td>
+<td>Implementação em C++ de inferência de LLMs otimizada para CPU</td>
+</tr>
+<tr>
+<td><strong>LLM</strong></td>
+<td>Large Language Model — modelo de linguagem de grande escala</td>
+</tr>
+<tr>
+<td><strong>mmap</strong></td>
+<td>Memory-mapped file — técnica de carregamento parcial de arquivos</td>
+</tr>
+<tr>
+<td><strong>mlock</strong></td>
+<td>Memory lock — impede que páginas de memória sejam swapadas</td>
+</tr>
+<tr>
+<td><strong>nock</strong></td>
+<td>Biblioteca Node.js para mocking HTTP em testes</td>
+</tr>
+<tr>
+<td><strong>Ollama</strong></td>
+<td>Runtime e gerenciador de LLMs locais</td>
+</tr>
+<tr>
+<td><strong>OpenCode</strong></td>
+<td>Ferramenta CLI para engenharia de software assistida por IA</td>
+</tr>
+<tr>
+<td><strong>OpenAI API</strong></td>
+<td>Interface REST padronizada para LLMs (chat, completions, embeddings)</td>
+</tr>
+<tr>
+<td><strong>Q4_K_M</strong></td>
+<td>Quantização de 4 bits com K-quants mistos (balance quality/size)</td>
+</tr>
+<tr>
+<td><strong>SHA256</strong></td>
+<td>Algoritmo de hash criptográfico de 256 bits</td>
+</tr>
+<tr>
+<td><strong>SSE</strong></td>
+<td>Server-Sent Events — protocolo de streaming HTTP</td>
+</tr>
+<tr>
+<td><strong>TTFT</strong></td>
+<td>Time to First Token — latência até o primeiro token gerado</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="apêndice-b--diagrama-de-dependências">Apêndice B — Diagrama de Dependências</h2>
+<pre><code>                        +-----------------------+
+                        |     Commander.js      |
+                        |  (CLI framework)      |
+                        +----------+------------+
+                                   |
+              +--------------------+-------------------+
+              |                    |                   |
+              v                    v                   v
+    +-------------------+  +------------------+  +------------------+
+    |  InstallEngine    |  |  ChatEngine      |  |  HealthChecker   |
+    |  (install-flow)   |  |  (chat-session)  |  |  (diagnostics)   |
+    +--------+----------+  +--------+---------+  +--------+---------+
+             |                      |                    |
+             v                      v                    v
+    +-------------------+  +------------------+  +------------------+
+    |  OllamaManager    |  |  ModelManager    |  |  ConfigGenerator |
+    |  (runtime mgmt)   |  |  (catalog)       |  |  (templates)     |
+    +--------+----------+  +--------+---------+  +--------+---------+
+             |                      |                    |
+             v                      v                    v
+    +-------------------+  +------------------+  +------------------+
+    |  OllamaClient     |  |  Downloader      |  |  Checksum        |
+    |  (HTTP + SSE)     |  |  (fetch + retry) |  |  (SHA256)        |
+    +--------+----------+  +--------+---------+  +--------+---------+
+             |                      |                    |
+             v                      v                    v
+    +-------------------+  +------------------+  +------------------+
+    |  undici (fetch)   |  |  HuggingFace Hub |  |  node:crypto     |
+    |  (HTTP client)    |  |  (download src)  |  |  (hash stream)   |
+    +-------------------+  +------------------+  +------------------+
+
+Dependencias externas:
+  +---------------------------+
+  |  Dependencia              |  Usado por
+  +---------------------------+
+  |  commander                |  cli/index.ts
+  |  undici                   |  ollama-client, downloader
+  |  @inquirer/prompts        |  chat, install prompts
+  |  chalk                    |  logger, doctor output
+  |  js-yaml                  |  config-generator
+  |  node:child_process       |  ollama-manager
+  |  node:crypto              |  checksum
+  |  node:fs/promises         |  model-manager, downloader
+  |  node:os                  |  platform
+  |  node:http                |  bridge server
+  +---------------------------+
+
+Dependencias de desenvolvimento:
+  +---------------------------+
+  |  typescript               |  Compilacao
+  |  vitest                   |  Test runner
+  |  nock                     |  HTTP mocking
+  |  @biomejs/biome           |  Lint + format
+  |  tsx                      |  Dev server (watch)
+  |  @types/node              |  Tipos Node.js
+  +---------------------------+
+</code></pre>
+<hr>
+<h2 id="apêndice-c--máquina-de-estados-da-instalação">Apêndice C — Máquina de Estados da Instalação</h2>
+<pre><code>                         +---------------------------+
+                         |     INITIAL               |
+                         | Estado: Usuario executa   |
+                         | codemin install &lt;modelo&gt;  |
+                         +------------+--------------+
+                                      |
+                                      v
+                         +---------------------------+
+                         |     CHECK_PREREQUISITES   |
+                         | Verificar:                |
+                         | • Node.js &gt;= 18           |
+                         | • Ollama instalado        |&lt;----+
+                         | • Ollama server rodando   |     |
+                         | • Disco disponivel        |     |
+                         +------------+--------------+     |
+                                      |                    |
+                    +-----------------+-----------------+  |
+                    | Todas ok        | Falha           |  |
+                    v                 v                 |  |
+          +-------------------+  +-------------------+  |  |
+          | RESOLVE_MODEL     |  | ERROR             |  |  |
+          | Buscar no         |  | &quot;Pre-requisitos   |  |  |
+          | catalogo:         |  |  nao atendidos&quot;   |  |  |
+          | • Catalog.json    |  | Mostrar:          |  |  |
+          | • Alias?          |  | • codemin doctor  |  |  |
+          | • URL direta?     |  +-------------------+  |  |
+          +--------+----------+                         |  |
+                   |                                    |  |
+      +------------+------------+                       |  |
+      | OK                      | NOT FOUND             |  |
+      v                         v                       |  |
++-------------------+  +--------------------+           |  |
+| CHECK_CACHE       |  | ASK_SOURCE         |           |  |
+| Verificar cache   |  | &quot;Modelo nao        |           |  |
+| local:            |  | encontrado.        |           |  |
+| • Checksum bate?  |  | Tentar pull do     |           |  |
+| • Arquivo existe? |  | Ollama ou URL?&quot;    |           |  |
++--------+----------+  +---------+----------+           |  |
+         |                       |                      |  |
+    +----+----+             +----+----+                 |  |
+    | Cache   | No Cache    | Ollama  | URL            |  |
+    | OK      |             | Pull    |                |  |
+    v        v             v        v                  |  |
++--------+ +--------+  +--------+ +----------------+   |  |
+| VERIFY | |DOWNLOAD|  |PULL    | |DOWNLOAD_FROM   |   |  |
+| CHECK- | |        |  |OLLAMA  | |URL             |   |  |
+| SUM    | |        |  |        | |                |   |  |
++----+---+ +---+----+  +---+----+ +--------+-------+   |  |
+     |         |            |               |           |  |
+     |    +----+            |               |           |  |
+     |    | Retry (max 3)   |               |           |  |
+     |    v                 |               |           |  |
+     | +------+ NO         |               |           |  |
+     +-+VERIFY+------------+---------------+-----------+  |
+       | SHA  | YES                                      |
+       +--+---+                                          |
+          |                                              |
+    +-----+-----+                                        |
+    | Match      | Mismatch                              |
+    v           v                                        |
++--------+ +----------+                                  |
+|IMPORT   | | DELETE   |                                  |
+|MODEL    | | + RETRY  |                                  |
++----+----+ +----+-----+                                  |
+     |           |                                        |
+     |      +----+----+                                   |
+     |      | Retry   |                                   |
+     |      | &gt; 3?    |                                   |
+     |      +----+----+                                   |
+     |           |                                        |
+     |      +----+----+                                   |
+     |      | YES     | NO (retry)------------------------+
+     |      v         v
+     | +--------+ +--------+
+     | | CRITICAL| | DOWNLOAD|
+     | | ERROR   | | AGAIN   |
+     | | &quot;Falha  | +--------+
+     | |  SHA256&quot;|
+     | +--------+
+     |
+     v
++-------------------+
+| VERIFY_INSTALL    |
+| • ollama list     |
+| • Modelo aparece? |
++--------+----------+
+         |
+    +----+----+
+    | OK      | FALHA
+    v         v
++--------+ +--------+
+| GEN    | | LOG    |
+| CONFIG | | ERRO   |
+| • open- | | &quot;Modelo|
+|   code  | |  nao   |
+| • conti-| |  encon-|
+|   nue   | |  trado&quot;|
+| • yaml  | +--------+
++----+----+
+     |
+     v
++--------+
+| DONE   |
+| &quot;Modelo|
+|  insta-|
+|  lado   |
+|  com    |
+|  su-    |
+|  cesso!&quot;|
++--------+
+
+Estados de erro possiveis:
+  ERROR_PREREQUISITES -&gt; INITIAL (apos correcao)
+  ERROR_DOWNLOAD -&gt; DOWNLOAD (retry ate 3x)
+  ERROR_CHECKSUM -&gt; DOWNLOAD (retry ate 3x)
+  ERROR_IMPORT -&gt; IMPORT (retry)
+  ERROR_VERIFY -&gt; RESOLVE_MODEL (alternativa)
+</code></pre>
+<hr>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/codemin-arch.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

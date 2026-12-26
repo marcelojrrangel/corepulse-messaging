@@ -1,0 +1,1172 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Product Requirements Document — CorePulse | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Product Requirements Document — CorePulse | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/prd.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="product-requirements-document--corepulse">Product Requirements Document — CorePulse</h1>
+
+<p><strong>Produto:</strong> CorePulse — Framework .NET 10 de Mensageria, Observável e Open-Source
+<strong>Versão do Documento:</strong> 1.0.0
+<strong>Autor:</strong> Morgan (AIOX Product Manager)
+<strong>Data:</strong> 2026-07-14
+<strong>Status:</strong> Draft
+<strong>Template:</strong> AIOX PRD v2.0</p>
+<hr>
+<h2 id="sumário-executivo">Sumário Executivo</h2>
+<p>O CorePulse é um framework .NET 10 de mensageria distribuída, open-source (Apache 2.0), que substitui o MassTransit em sistemas que exigem abstração de transporte, Outbox/Inbox maduros e OpenTelemetry nativo. Com Clean Architecture, SOLID, testes BDD-first (Reqnroll) e uma app Hello World via Docker, o CorePulse entrega aos times .NET uma alternativa livre e .NET 10-first que cobre publish/subpub, request/reply, retry, DLQ, Outbox/Inbox e observabilidade semconv desde a linha 1. O MVP foca RabbitMQ + InMemory, storages EF Core (SqlServer/Postgres) e Marten, CLI Spectre.Console e Dashboard Blazor Server embarcado.</p>
+<hr>
+<h2 id="1-visão-geral-do-produto">1. Visão Geral do Produto</h2>
+<h3 id="11-problem-statement--dores-do-mercado">1.1 Problem Statement — Dores do Mercado</h3>
+<p>O ecossistema .NET de mensageria sofreu uma consolidação comercial que prejudica times OSS e empresas que valorizam soberania de código:</p>
+<table>
+<thead>
+<tr>
+<th>Dor</th>
+<th>Impacto</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>MassTransit virou comercial</strong></td>
+<td>A partir da v8/v9, modelos de licenciamento e features restringiram uso livre; times buscam alternativa OSS</td>
+</tr>
+<tr>
+<td><strong>NServiceBus é pago</strong></td>
+<td>Licença cara por endpoint; inviável para startups e projetos OSS</td>
+</tr>
+<tr>
+<td><strong>Rebus/Wolverine/Brighter cobrem nichos</strong></td>
+<td>Cada um tem gaps: observabilidade nativa, Outbox maduro, suporte .NET 10-first, UI</td>
+</tr>
+<tr>
+<td><strong>Observabilidade tratada como add-on</strong></td>
+<td>Times precisam instrumentar manualmente; tracing sem semconv; fica caro e inconsistente</td>
+</tr>
+<tr>
+<td><strong>Outbox frequentemente caseiro</strong></td>
+<td>Implementações ad-hoc sem SKIP LOCKED/READPAST, sem retention, sem dispatcher robusto</td>
+</tr>
+<tr>
+<td><strong>Documentação ruim / sem Hello World</strong></td>
+<td>Onboarding lento; equipetes reimplantam boilerplate</td>
+</tr>
+<tr>
+<td><strong>Fricção no AOT</strong></td>
+<td>Frameworks baseados em reflection pesada quebram com <code>PublishAot</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="12-visão">1.2 Visão</h3>
+<blockquote>
+<p><strong>&quot;CorePulse: Mensageria .NET 10-first, observável desde a linha 1, livre para sempre.&quot;</strong></p>
+</blockquote>
+<h3 id="13-proposta-de-valor">1.3 Proposta de Valor</h3>
+<ul>
+<li><strong>OSS Apache 2.0</strong> — sem cláusulas comerciais ocultas; CLA + DCO transparentes</li>
+<li><strong>.NET 10-first</strong> — alinhado a AOT, source generators e performance atual</li>
+<li><strong>OpenTelemetry semconv-native desde a linha 1</strong> — <code>ActivitySource</code> (<code>CorePulse.Messaging</code>, <code>CorePulse.Outbox</code>), métricas, tracepropagação traceparent/baggage</li>
+<li><strong>Outbox/Inbox maduro</strong> — <code>IOutboxStorage</code> agnóstico; EF Core (SqlServer/Postgres) + Marten; polling <code>SKIP LOCKED</code>/<code>READPAST</code>; dispatcher <code>IHostedService</code>; cleanup por retention (7 dias)</li>
+<li><strong>Dashboard Blazor Server + CLI</strong> — observabilidade e operação sem sair do .NET</li>
+<li><strong>BDD-first</strong> — Reqnroll; 4 camadas de testes (unit, in-memory, container Testcontainers, E2E docker-compose)</li>
+<li><strong>Abstrações em <code>netstandard2.0</code></strong> — máxima compatibilidade; consumo por libs legadas</li>
+</ul>
+<h3 id="14-público-alvo">1.4 Público-Alvo</h3>
+<table>
+<thead>
+<tr>
+<th>Público</th>
+<th>Descrição</th>
+<th>Necessidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Dev Senior .NET</strong> (arquiteto de mensageria)</td>
+<td>Decide o stack de mensageria do time</td>
+<td>Alternativa OSS sustentável com Outbox/OTel maduro</td>
+</tr>
+<tr>
+<td><strong>Dev Pleno .NET</strong> (consumidor do framework)</td>
+<td>Implementa producers/consumers no dia a dia</td>
+<td>DX simples, documentação rica, samples copia-e-cola</td>
+</tr>
+<tr>
+<td><strong>DevOps/Ops</strong></td>
+<td>Opera brokers e observabilidade em produção</td>
+<td>Dashboard, métricas semconv, Jaeger/Tempo-ready</td>
+</tr>
+<tr>
+<td><strong>QA Engineer</strong> (testes BDD)</td>
+<td>Cria specs de behavior</td>
+<td>Suporte Reqnroll, container-friendly, Hello World docker</td>
+</tr>
+<tr>
+<td><strong>Migrantes do MassTransit</strong></td>
+<td>Times que saem do MassTransit comercial</td>
+<td>API familiar, migração incremental, mapping de conceitos</td>
+</tr>
+</tbody>
+</table>
+<h3 id="15-diferenciação-vs-concorrentes">1.5 Diferenciação vs Concorrentes</h3>
+<table>
+<thead>
+<tr>
+<th>Característica</th>
+<th>CorePulse</th>
+<th>MassTransit v9</th>
+<th>NServiceBus</th>
+<th>Rebus</th>
+<th>Wolverine</th>
+<th>Brighter</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Licença</strong></td>
+<td>Apache 2.0 (OSS puro)</td>
+<td>Comercial</td>
+<td>Comercial (paga)</td>
+<td>MIT</td>
+<td>MIT</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><strong>.NET 10-first</strong></td>
+<td>✅</td>
+<td>❌ (lag)</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>OTel semconv nativo</strong></td>
+<td>✅ linha 1</td>
+<td>Parcial</td>
+<td>Add-on</td>
+<td>Add-on</td>
+<td>Parcial</td>
+<td>Add-on</td>
+</tr>
+<tr>
+<td><strong>Outbox maduro</strong></td>
+<td>✅ SKIP LOCKED + dispatcher + retention</td>
+<td>✅</td>
+<td>✅</td>
+<td>Parcial</td>
+<td>✅</td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>Inbox/Idempotência</strong></td>
+<td>✅</td>
+<td>✅</td>
+<td>✅</td>
+<td>Parcial</td>
+<td>Parcial</td>
+<td>✅</td>
+</tr>
+<tr>
+<td><strong>Kafka 1ª classe (futuro)</strong></td>
+<td>Roadmap v1.1</td>
+<td>✅</td>
+<td>✅</td>
+<td>❌</td>
+<td>✅</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>UI (Blazor+CLI)</strong></td>
+<td>✅</td>
+<td>❌</td>
+<td>✅ (pago)</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>BDD-first (Reqnroll)</strong></td>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td><strong>AOT-friendly</strong></td>
+<td>✅ objetivo</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+<td>Parcial</td>
+<td>❌</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="2-objetivos-e-métricas-de-sucesso">2. Objetivos e Métricas de Sucesso</h2>
+<h3 id="21-objetivos-do-mvp-smart">2.1 Objetivos do MVP (SMART)</h3>
+<table>
+<thead>
+<tr>
+<th>Objetivo</th>
+<th>Descrição (SPECífico, Mensurável, Atingível, Relevante, Temporal)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>O1 — Release MVP v1.0</strong></td>
+<td>Entregar 10 épics (E1-E10) em até 12 semanas, com cobertura de testes ≥ 80%</td>
+</tr>
+<tr>
+<td><strong>O2 — Hello World funcional</strong></td>
+<td>App Hello World via <code>docker-compose up</code> em &lt; 5 min, com RabbitMQ + Postgres + Jaeger + app .NET 10</td>
+</tr>
+<tr>
+<td><strong>O3 — Outbox/Inbox em produção-grade</strong></td>
+<td>Dispatcher com <code>SKIP LOCKED</code>/<code>READPAST</code>, retention configurável, zero mensagem perdida em testes de caos</td>
+</tr>
+<tr>
+<td><strong>O4 — Observabilidade completa</strong></td>
+<td>100% das operações críticas com spans semconv OTel; métricas e logs estruturados</td>
+</tr>
+<tr>
+<td><strong>O5 — Publicação NuGet</strong></td>
+<td>Pacotes publicados em nuget.org com versionamento SemVer; símbolos + source link</td>
+</tr>
+</tbody>
+</table>
+<h3 id="22-kpis">2.2 KPIs</h3>
+<table>
+<thead>
+<tr>
+<th>KPI</th>
+<th>Meta MVP (90 dias pós-release)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Downloads NuGet (acumulados)</td>
+<td>≥ 10.000</td>
+</tr>
+<tr>
+<td>Stars GitHub</td>
+<td>≥ 500</td>
+</tr>
+<tr>
+<td>Issues/PRs da comunidade</td>
+<td>≥ 30</td>
+</tr>
+<tr>
+<td>Cobertura de testes</td>
+<td>≥ 80%</td>
+</tr>
+<tr>
+<td>NPS de DX (survey de adopters)</td>
+<td>≥ 40</td>
+</tr>
+<tr>
+<td>Latência publish→consume (P95, in-memory)</td>
+<td>&lt; 5 ms</td>
+</tr>
+<tr>
+<td>Latência publish→consume (P95, RabbitMQ localhost)</td>
+<td>&lt; 20 ms</td>
+</tr>
+<tr>
+<td>Issues críticas abertas</td>
+<td>&lt; 5</td>
+</tr>
+</tbody>
+</table>
+<h3 id="23-não-objetivos-do-mvp">2.3 Não-Objetivos do MVP</h3>
+<p>O que <strong>NÃO</strong> entra no MVP:</p>
+<ul>
+<li>❌ <strong>Sagas / State Machines</strong> — Fase 2 (v1.2)</li>
+<li>❌ <strong>Kafka transport</strong> — v1.1</li>
+<li>❌ <strong>Azure Service Bus transport</strong> — v1.1</li>
+<li>❌ <strong>Routing Slips / Process Managers</strong> — v2.0</li>
+<li>❌ <strong>Job Consumers</strong> — v2.0</li>
+<li>❌ <strong>CDC Outbox (debezium-style)</strong> — v2.0</li>
+<li>❌ <strong>Suporte a .NET Framework legado</strong> (apenas netstandard2.0 p/ abstrações)</li>
+<li>❌ <strong>Tela completa de admin do broker</strong> (usar RabbitMQ Management UI; CorePulse foca em observabilidade própria)</li>
+</ul>
+<hr>
+<h2 id="3-personas">3. Personas</h2>
+<h3 id="31-persona-1-ricardo--arquiteto-de-mensageria">3.1 Persona 1: Ricardo — Arquiteto de Mensageria</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Idade</strong></td>
+<td>38 anos</td>
+</tr>
+<tr>
+<td><strong>Ocupação</strong></td>
+<td>Arquiteto de Software sênior em fintech/midsize</td>
+</tr>
+<tr>
+<td><strong>Setup</strong></td>
+<td>.NET 10, RabbitMQ em cluster, Postgres, Jaeger/Tempo</td>
+</tr>
+<tr>
+<td><strong>Dor</strong></td>
+<td>MassTransit ficou comercial; precisa de Outbox + OTel maduros sem licença paga</td>
+</tr>
+<tr>
+<td><strong>Comportamento</strong></td>
+<td>Decide stack; escreve ADRs; cobra observabilidade semconv</td>
+</tr>
+<tr>
+<td><strong>Frustração</strong></td>
+<td>&quot;Não vou pagar por mensageria nem migrar pra Java só por isso.&quot;</td>
+</tr>
+<tr>
+<td><strong>Valor do CorePulse</strong></td>
+<td>Stack oficial OSS, Outbox robusto, OTel nativo, dashboard</td>
+</tr>
+</tbody>
+</table>
+<h3 id="32-persona-2-marina--dev-plena-consumidora">3.2 Persona 2: Marina — Dev Plena Consumidora</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Idade</strong></td>
+<td>28 anos</td>
+</tr>
+<tr>
+<td><strong>Ocupação</strong></td>
+<td>Dev Full Stack .NET plena</td>
+</tr>
+<tr>
+<td><strong>Setup</strong></td>
+<td>VS Code / Rider, .NET 10, Docker Desktop</td>
+</tr>
+<tr>
+<td><strong>Dor</strong></td>
+<td>Quer publicar/consumir sem decorar config; precisa de samples e docs</td>
+</tr>
+<tr>
+<td><strong>Comportamento</strong></td>
+<td>Implementa producers/consumers; copia samples; pede ajuda no Discord</td>
+</tr>
+<tr>
+<td><strong>Frustração</strong></td>
+<td>&quot;Cadê um Hello World que só funciona de primeira?&quot;</td>
+</tr>
+<tr>
+<td><strong>Valor do CorePulse</strong></td>
+<td>DX simples, Hello World via docker-compose, docs em PT/EN</td>
+</tr>
+</tbody>
+</table>
+<h3 id="33-persona-3-felipe--devopsops">3.3 Persona 3: Felipe — DevOps/Ops</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Idade</strong></td>
+<td>33 anos</td>
+</tr>
+<tr>
+<td><strong>Ocupação</strong></td>
+<td>SRE / DevOps</td>
+</tr>
+<tr>
+<td><strong>Setup</strong></td>
+<td>Kubernetes, Prometheus, Jaeger, dashboards Grafana</td>
+</tr>
+<tr>
+<td><strong>Dor</strong></td>
+<td>Observabilidade inconsistente; cada time instrumenta diferente</td>
+</tr>
+<tr>
+<td><strong>Comportamento</strong></td>
+<td>Cobra spans semconv;-mails de alerta; revisa retenção</td>
+</tr>
+<tr>
+<td><strong>Frustração</strong></td>
+<td>&quot;Onde tem o dashboard de DLQ? Como ver mensagens identadas?&quot;</td>
+</tr>
+<tr>
+<td><strong>Valor do CorePulse</strong></td>
+<td>Semconv OTel, metricas expostas, Dashboard Blazor objetando em produção</td>
+</tr>
+</tbody>
+</table>
+<h3 id="34-persona-4-beatriz--qa-engineer-bdd">3.4 Persona 4: Beatriz — QA Engineer (BDD)</h3>
+<table>
+<thead>
+<tr>
+<th>Atributo</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Idade</strong></td>
+<td>30 anos</td>
+</tr>
+<tr>
+<td><strong>Ocupação</strong></td>
+<td>QA Engineer focada em automação de comportamentos</td>
+</tr>
+<tr>
+<td><strong>Setup</strong></td>
+<td>Reqnroll, Testcontainers, xUnit</td>
+</tr>
+<tr>
+<td><strong>Dor</strong></td>
+<td>Spec de comportamento não fecha com implementação</td>
+</tr>
+<tr>
+<td><strong>Comportamento</strong></td>
+<td>Escreve <code>.feature</code>; roda pipeline; insiste em &quot;red-green-refactor&quot;</td>
+</tr>
+<tr>
+<td><strong>Frustração</strong></td>
+<td>&quot;Os devs disseram que retry funciona, mas não tem BDD.&quot;</td>
+</tr>
+<tr>
+<td><strong>Valor do CorePulse</strong></td>
+<td>Framework BDD-first: features de DDQ/retry/DLQ são specs primeiro</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="4-requisitos-funcionais-epic-level">4. Requisitos Funcionais (Epic-level)</h2>
+<h3 id="e1-abstrações-core">E1: Abstrações Core</h3>
+<p><strong>Descrição:</strong> Definição de <code>IMessageBus</code>, <code>Message</code>/<code>IEvent</code>/<code>ICommand</code>/<code>IRequest</code>/<code>IReply</code>, <code>ConsumeContext</code>, <code>PublishContext</code>, <code>SendContext</code>, <code>IConsumer&lt;T&gt;</code>, <code>IRequestClient&lt;T&gt;</code>, contratos de transport e de pipeline. Pacote <code>CorePulse.Abstractions</code> (<code>netstandard2.0</code>).</p>
+<p><strong>Valor:</strong> Compatibilidade máxima; base estável p/ todo o framework; facilita migrantes.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>Abstrações compilam em <code>netstandard2.0</code>, <code>net8.0</code> e <code>net10.0</code></li>
+<li><code>IMessageBus</code> suporta <code>Publish</code>, <code>Send</code>, <code>CreateRequestClient</code>, com tipagem genérica</li>
+<li>Não há dependência de nenhuma lib específica de transporte/Banco/Telemetria</li>
+<li>Cobertura de testes unitários ≥ 90% nos contratos</li>
+</ul>
+<hr>
+<h3 id="e2-transporte-rabbitmq">E2: Transporte RabbitMQ</h3>
+<p><strong>Descrição:</strong> Implementação <code>CorePulse.Transport.RabbitMQ</code> sobre <code>RabbitMQ.Client</code>, com topology por convenção (exchanges tipo topic/fanout/direct), consumer pools, prefetch configurável, confirm publisher, DLX/DLQ em dead-letter-exchange.</p>
+<p><strong>Valor:</strong> Broker mais usado no ecossistema OSS .NET; cobre 80% dos casos.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li><code>Publish</code>/<code>Send</code>/<code>Request</code> funcionais com confirmação de broker</li>
+<li>Consumer pool com <code>PrefetchCount</code> configurável e concorrência segura</li>
+<li>Dead-letter-exchange + DLQ por fila; respeita <code>x-death</code> header</li>
+<li>Testes de integração com Testcontainers (RabbitMQ) verdes</li>
+<li>Reconexão automática e failover de nó testados</li>
+</ul>
+<hr>
+<h3 id="e3-transporte-inmemory-testesdesenv">E3: Transporte InMemory (testes/desenv)</h3>
+<p><strong>Descrição:</strong> <code>CorePulse.Transport.InMemory</code> puro gerenciado, ideal para testes unitários e desenvolvimento local. Sem broker externo.</p>
+<p><strong>Valor:</strong> Loop de feedback rápido; testes determinísticos; sem Docker obrigatório.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>Semântica de fila preserve order e concorrência</li>
+<li>Suporta pub/sub, send/command, request/reply</li>
+<li>Latência programável para testes de retry/timeout</li>
+<li>100% determinístico (clock virtual injetável)</li>
+</ul>
+<hr>
+<h3 id="e4-pipeline-de-middleware-e-filtros-retry-redelivery-dlq-circuit-breaker">E4: Pipeline de Middleware e Filtros (retry, redelivery, DLQ, circuit breaker)</h3>
+<p><strong>Descrição:</strong> Pipeline unificado de middleware com <code>IPublishFilter</code>/<code>IConsumeFilter</code>/<code>ISendFilter</code>; retry exponencial, redelivery (delayed), DLQ, circuit breaker, rate limiting, ordem de filtros declarativa.</p>
+<p><strong>Valor:</strong> Cross-cutting testável e composável; mesma forma para InMemory e RabbitMQ.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>Retry exponencial com jitter; políticas custom (Polly-like)</li>
+<li>Redelivery adia nova entrega sem perder idempotência</li>
+<li>DLQ: rota automática para fila/queue de mensagens venenos após N tentativas</li>
+<li>Circuit breaker com estado half-open/test/count</li>
+<li>Filtros registráveis por DI; ordem documentada e mensurável</li>
+</ul>
+<hr>
+<h3 id="e5-outbox-pattern-storage-ef-core--marten-dispatcher">E5: Outbox Pattern (storage EF Core + Marten, dispatcher)</h3>
+<p><strong>Descrição:</strong> <code>IOutboxStorage</code> agnóstico; provedores <code>CorePulse.Outbox.EFCore</code> (SqlServer/Postgres) e <code>CorePulse.Outbox.Marten</code>. Dispatcher como <code>IHostedService</code> faz polling com <code>SKIP LOCKED</code> (Postgres) / <code>READPAST</code> (SqlServer). Cleanup por retention (default 7 dias) via job também <code>IHostedService</code>.</p>
+<p><strong>Valor:</strong> At-least-once com entrega em transactional outbox; zero mensagem perdida em crash.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>Persistência de mensagem no DbContext/Session ao mesmo commit do negócio</li>
+<li>Dispatcher recupera em paralelo múltiplas mensagens sem duplicar (locking)</li>
+<li>Suporta múltiplas instâncias do dispatcher (concorno seguro)</li>
+<li>Retention cleanup remove registros expirados sem impactar throughput</li>
+<li>Testes de caos: kill do processo entre commit e dispatch -&gt; recovery verde</li>
+</ul>
+<hr>
+<h3 id="e6-inbox--idempotência">E6: Inbox / Idempotência</h3>
+<p><strong>Descrição:</strong> <code>IInboxStorage</code> para registrar mensagens já processadas com chave = <code>MessageId</code> (+ opcional <code>ConsumerId</code>); idempotência de consumo efetiva. Inbox via EF Core + Marten.</p>
+<p><strong>Valor:</strong> Exactly-once-effect sem dependência de broker transacional.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>Consumer verifica inbox antes de processar; grava ao final</li>
+<li>Funciona com Outbox dispatcher e pipeline normal</li>
+<li>Inbox evouresce com mesma retention (default 7 dias)</li>
+<li>Testes BDD:: consumidor chamado 3x → handler executado 1x</li>
+<li>Tolerante a crash durante <code>Processar → Gravar Inbox</code> (idempotência/documentada)</li>
+</ul>
+<hr>
+<h3 id="e7-opentelemetry-nativo">E7: OpenTelemetry nativo</h3>
+<p><strong>Descrição:</strong> <code>ActivitySource</code> <code>CorePulse.Messaging</code> e <code>CorePulse.Outbox</code>. Spans: <code>messaging.create</code>, <code>messaging.send</code>, <code>messaging.receive</code>, <code>messaging.process</code>, <code>messaging.settle</code>. Métricas: <code>messaging.duration</code>, <code>messaging.produced.count</code>, <code>messaging.consumed.count</code>, <code>messaging.dlq.count</code>. Logs estruturados com traceparent/baggage. Semconv OTel mensageria (W3C tracecontext + baggage).</p>
+<p><strong>Valor:</strong> Observabilidade pronta para Jaeger/Tempo/Grafana; sem patch manual.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>100% das operações críticas usam semconv (naming convention OTel mensageria)</li>
+<li>Exemplos Hello World exportam traces para Jaeger via OTLP</li>
+<li>Adicionar CorePulse não remove nada de OTel SDK existente</li>
+<li>Métricas expostas via <code>System.Diagnostics.Metrics</code> e <code>prometheus</code> compat</li>
+<li>Spans propagam traceparent/baggage entre produtores e consumidores (W3C)</li>
+</ul>
+<hr>
+<h3 id="e8-cli-dotnet-corepulse-spectreconsole">E8: CLI dotnet-corepulse (Spectre.Console)</h3>
+<p><strong>Descrição:</strong> Ferramenta global <code>dotnet-corepulse</code> (Spectre.Console) com comandos: <code>new consumer</code>, <code>new producer</code>, <code>diagnose</code>, <code>doctor</code>, <code>outbox inspect</code>, <code>outbox replay</code>, <code>metrics</code>, <code>info</code>. Template generator enxuto.</p>
+<p><strong>Valor:</strong> Onboarding e operação rápidos; scripting CI-friendly.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>Instalação via <code>dotnet tool install -g dotnet-corepulse</code></li>
+<li><code>dotnet corepulse new consumer OrderCreated</code> gera handler + registro DI</li>
+<li><code>doctor</code> valida: conexão broker, schema outbox, OTel OTLP endpoint</li>
+<li><code>outbox inspect</code> lista não entregues; <code>outbox replay &lt;id&gt;</code> reinscreve</li>
+<li>Saída colorida; modo <code>--json</code> para scripting</li>
+</ul>
+<hr>
+<h3 id="e9-dashboard-blazor-server-embarcado">E9: Dashboard Blazor Server embarcado</h3>
+<p><strong>Descrição:</strong> Componente <code>MapCorePulseDashboard</code> que embarca um dashboard Blazor Server no host ASP.NET Core. Páginas: histórico de messaging, DLQ/filas, outbox backlog, métricas live, search por <code>MessageId</code>/CorrelationId.</p>
+<p><strong>Valor:</strong> Observabilidade visual sem ferramenta externa; contexto da aplicação.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li>Ativado por <code>builder.Services.AddCorePulseDashboard()</code> + <code>app.MapCorePulseDashboard(&quot;/corepulse&quot;)</code></li>
+<li>Leitura de métricas via <code>IMetricsCollector</code> e status via <code>IOutboxInspector</code></li>
+<li>Search por MessageId/CorrelationId mostra timeline completo</li>
+<li>Acessível sem autenticação por padrão (override configurável)</li>
+<li>UI responsiva; tema claro/escuro auto-detect</li>
+</ul>
+<hr>
+<h3 id="e10-documentação--samples--hello-world-docker">E10: Documentação + Samples + Hello World Docker</h3>
+<p><strong>Descrição:</strong> Docs (PT/EN) usando DocFX; samplesQuick start; <code>samples/HelloWorld</code> com <code>docker-compose</code> RabbitMQ + Postgres + Jaeger + app .NET 10. Guia de migração MassTransit → CorePulse.</p>
+<p><strong>Valor:</strong> Onboarding &lt; 30 min; adote sem chamar especialista.</p>
+<p><strong>Critérios de aceite (alto nível):</strong></p>
+<ul>
+<li><code>docker compose up</code> sobe stack completa em &lt; 5 min</li>
+<li>Docs publicadas em GitHub Pages ou similar; cobertura PT/EN</li>
+<li>Sample de publish, consume, request/reply, outbox, retry, DLQ</li>
+<li>Guia de migração mapeia MassTransit → CorePulse feature-by-feature</li>
+<li>README com quickstart testado em CI (não docs que quebram)</li>
+</ul>
+<hr>
+<h2 id="5-requisitos-não-funcionais">5. Requisitos Não Funcionais</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Categoria</th>
+<th>Requisito</th>
+<th>Métrica / Especificação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>NFR-01</td>
+<td><strong>Performance</strong></td>
+<td>Throughput alvo pub/sub InMemory</td>
+<td>≥ 50.000 msg/s (single producer/consumer), 16-core host</td>
+</tr>
+<tr>
+<td>NFR-02</td>
+<td><strong>Performance</strong></td>
+<td>Throughput alvo RabbitMQ localhost</td>
+<td>≥ 5.000 msg/s com prefetch=64, confirms habilitados</td>
+</tr>
+<tr>
+<td>NFR-03</td>
+<td><strong>Performance</strong></td>
+<td>Latência P95 publish→consume (InMemory)</td>
+<td>&lt; 5 ms</td>
+</tr>
+<tr>
+<td>NFR-04</td>
+<td><strong>Performance</strong></td>
+<td>Latência P95 publish→consume (RabbitMQ localhost)</td>
+<td>&lt; 20 ms</td>
+</tr>
+<tr>
+<td>NFR-05</td>
+<td><strong>Performance</strong></td>
+<td>Overhead de OTel habilitado</td>
+<td>&lt; 15% de throughput vs desabilitado</td>
+</tr>
+<tr>
+<td>NFR-06</td>
+<td><strong>Confiabilidade</strong></td>
+<td>Entrega</td>
+<td>At-least-once; exactly-once-effect via Inbox</td>
+</tr>
+<tr>
+<td>NFR-07</td>
+<td><strong>Confiabilidade</strong></td>
+<td>Recuperação de crash</td>
+<td>Outbox dispatcher recupera sem perder/duplicar (com Inbox)</td>
+</tr>
+<tr>
+<td>NFR-08</td>
+<td><strong>Observabilidade</strong></td>
+<td>Spans semconv</td>
+<td>100% das operações críticas em semconv OTel mensageria</td>
+</tr>
+<tr>
+<td>NFR-09</td>
+<td><strong>Observabilidade</strong></td>
+<td>Métricas</td>
+<td>Expostas via <code>System.Diagnostics.Metrics</code> (contador/histograma)</td>
+</tr>
+<tr>
+<td>NFR-10</td>
+<td><strong>Observabilidade</strong></td>
+<td>Logs</td>
+<td>Estruturados (serilog/ILogger); traceparent/baggage propagados</td>
+</tr>
+<tr>
+<td>NFR-11</td>
+<td><strong>Segurança</strong></td>
+<td>Secrets</td>
+<td>Connection strings via <code>IConfiguration</code>; nunca logadas; suporte user-secrets</td>
+</tr>
+<tr>
+<td>NFR-12</td>
+<td><strong>Segurança</strong></td>
+<td>TLS/SASL</td>
+<td>RabbitMQ com TLS + SASL PLAIN/EXTERNAL suportados; documentados</td>
+</tr>
+<tr>
+<td>NFR-13</td>
+<td><strong>Compatibilidade</strong></td>
+<td>Target frameworks</td>
+<td><code>netstandard2.0</code> (abstrações); <code>net8.0</code> + <code>net10.0</code> (implementações)</td>
+</tr>
+<tr>
+<td>NFR-14</td>
+<td><strong>Manutenibilidade</strong></td>
+<td>Cobertura de testes</td>
+<td>≥ 80% (linha); 70% branch mínimo</td>
+</tr>
+<tr>
+<td>NFR-15</td>
+<td><strong>Manutenibilidade</strong></td>
+<td>Padrões arquitetônicos</td>
+<td>Clean Architecture + SOLID; sem dependências circulares; análise via ArchUnitNET em CI</td>
+</tr>
+<tr>
+<td>NFR-16</td>
+<td><strong>AOT-friendly</strong></td>
+<td>Reflection</td>
+<td>Minimizar reflection; preferir source generators; testar <code>PublishAot</code> em sample</td>
+</tr>
+<tr>
+<td>NFR-17</td>
+<td><strong>Internacionalização</strong></td>
+<td>Documentação</td>
+<td>Docs PT/EN; mensagens de erro/log em EN (consistência)</td>
+</tr>
+<tr>
+<td>NFR-18</td>
+<td><strong>Licenciamento</strong></td>
+<td>Apache 2.0 + CLA + DCO</td>
+<td>Todas as contribuições cobertas; LICENSE + NOTICE + THIRDPARTY</td>
+</tr>
+<tr>
+<td>NFR-19</td>
+<td><strong>Versionamento</strong></td>
+<td>SemVer 2.0 + changelog</td>
+<td><code>Keep a Changelog</code>; release notes por release</td>
+</tr>
+<tr>
+<td>NFR-20</td>
+<td><strong>Empacotamento</strong></td>
+<td>NuGet</td>
+<td>Símbolos + source link + deterministic builds + ReproducibleBuild</td>
+</tr>
+<tr>
+<td>NFR-21</td>
+<td><strong>Testes</strong></td>
+<td>4 camadas</td>
+<td>Unit, in-memory integration, container Testcontainers, E2E docker-compose</td>
+</tr>
+<tr>
+<td>NFR-22</td>
+<td><strong>Testes</strong></td>
+<td>BDD-first</td>
+<td>Features Reqnroll cobrem retry, DLQ, outbox, inbox, request/reply</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="6-roadmap-de-releases">6. Roadmap de Releases</h2>
+<h3 id="61-v10--mvp-12-semanas">6.1 v1.0 — MVP (12 semanas)</h3>
+<pre><code>Sprint 1-3                Sprint 4-6                Sprint 7-9                 Sprint 10-12
+┌───────────────────┐    ┌───────────────────┐    ┌────────────────────┐    ┌────────────────────┐
+│ E1 Abstrações    │    │ E4 Pipeline       │    │ E7 OpenTelemetry   │    │ E10 Docs/Samples   │
+│ E2 RabbitMQ      │───►│ E5 Outbox         │───►│ E8 CLI             │───►│ Hello World Docker │
+│ E3 InMemory      │    │ E6 Inbox          │    │ E9 Dashboard       │    │ Beta → RC → v1.0    │
+│ Testes unitários │    │ Testes integrados │    │ OTel E2E           │    │ Publicação NuGet   │
+└───────────────────┘    └───────────────────┘    └────────────────────┘    └────────────────────┘
+                                                                                       │
+                                                                                       ▼
+                                                                          🚀 CorePulse v1.0 (MVP)
+</code></pre>
+<h3 id="62-v11--kafka--asb-após-v10-8-semanas">6.2 v1.1 — Kafka + ASB (após v1.0, ~8 semanas)</h3>
+<ul>
+<li><code>CorePulse.Transport.Kafka</code> (Confluent.Kafka), consumer groups, exactly-once com transactions</li>
+<li><code>CorePulse.Transport.AzureServiceBus</code></li>
+<li>Scheduler transport (<code>CorePulse.Scheduler</code>) para mensagens agendadas</li>
+<li>Polishing de performance e AOT</li>
+</ul>
+<h3 id="63-v12--sagas--state-machines-10-semanas">6.3 v1.2 — Sagas / State Machines (~10 semanas)</h3>
+<ul>
+<li><code>CorePulse.Sagas</code> — saga state machine fluent, persistência (EF Core, Marten)</li>
+<li>Saga correlation, timeout, compensação</li>
+<li>Saga Dashboard (extensão do Blazor Dashboard)</li>
+</ul>
+<h3 id="64-v20--routing-slips-process-managers-job-consumers-cdc-outbox-16-semanas">6.4 v2.0 — Routing Slips, Process Managers, Job Consumers, CDC Outbox (~16 semanas)</h3>
+<ul>
+<li><code>CorePulse.RoutingSlips</code> — itinerários multi-step</li>
+<li><code>CorePulse.ProcessManagers</code> — orquestração long-running</li>
+<li><code>CorePulse.Jobs</code> — consumidores de lote com checkpoints</li>
+<li>CDC Outbox (debezium-style via SqlServer CDC / Postgres logical replication)</li>
+</ul>
+<hr>
+<h2 id="7-critérios-de-aceite-do-mvp-definition-of-done">7. Critérios de Aceite do MVP (Definition of Done)</h2>
+<p>Checklist concreto para declarar v1.0 &quot;Done&quot;:</p>
+<h3 id="funcional">Funcional</h3>
+<ul>
+<li>[ ] E1: Abstrações publicadas (<code>CorePulse.Abstractions</code>, netstandard2.0)</li>
+<li>[ ] E2: RabbitMQ transport funcional com confirms + dead-letter + reconexão</li>
+<li>[ ] E3: InMemory transport determinístico com clock virtual</li>
+<li>[ ] E4: Pipeline com retry/redelivery/DLQ/circuit breaker coverage em BDD</li>
+<li>[ ] E5: Outbox com EF Core (SqlServer + Postgres) + Marten; dispatcher <code>IHostedService</code> com <code>SKIP LOCKED</code>/<code>READPAST</code></li>
+<li>[ ] E5: Retention cleanup (default 7 dias) configurável</li>
+<li>[ ] E6: Inbox idempotência efetiva; BDD &quot;3 chamadas → 1 execução&quot; verde</li>
+<li>[ ] E7: 100% operações críticas com span semconv OTel; métricas expostas</li>
+<li>[ ] E8: CLI <code>dotnet-corepulse</code> com <code>new consumer</code>, <code>doctor</code>, <code>outbox inspect/replay</code></li>
+<li>[ ] E9: Dashboard Blazor via <code>MapCorePulseDashboard</code> funcional e responsivo</li>
+<li>[ ] E10: <code>docker compose up</code> sobe Hello World em &lt; 5 min</li>
+</ul>
+<h3 id="não-funcional">Não funcional</h3>
+<ul>
+<li>[ ] Cobertura de testes ≥ 80% (linha) em todos os projetos CorePulse.*</li>
+<li>[ ] Latência P95 InMemory &lt; 5 ms; RabbitMQ &lt; 20 ms demonstrados em benchmark CI</li>
+<li>[ ] Overhead OTel &lt; 15% vs OTel desabilitado demonstrado</li>
+<li>[ ] <code>PublishAot</code> publica sample Hello World sem erros de trimming/AOT</li>
+<li>[ ] Pacotes NuGet publicados com source link + deterministic builds</li>
+<li>[ ] LICENSE (Apache 2.0), NOTICE, THIRDPARTY, CLA, DCO presentes</li>
+<li>[ ] Docs PT/EN publicadas; quickstart testado em CI</li>
+</ul>
+<h3 id="processo">Processo</h3>
+<ul>
+<li>[ ] CHANGELOG.md atualizado (Keep a Changelog)</li>
+<li>[ ] Migration guide MassTransit → CorePulse publicado</li>
+<li>[ ] Release notes v1.0 com links para docs/samples</li>
+<li>[ ] Pipeline CI/CD verde em main; check de blank <code>dotnet test</code> reproducível</li>
+</ul>
+<hr>
+<h2 id="8-riscos-e-mitigações">8. Riscos e Mitigações</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Risco</th>
+<th>Probabilidade</th>
+<th>Impacto</th>
+<th>Mitigação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R01</td>
+<td><strong>MassTransit lança contra-oferta OSS</strong> que reduz diferenciação</td>
+<td>Média</td>
+<td>Alto</td>
+<td>Comunidade ativa, roadmap claro, dashboard/CLI exclusivos; contratos estáveis; release previsível</td>
+</tr>
+<tr>
+<td>R02</td>
+<td><strong>Performance do Outbox com retention 7 dias</strong> degrada em alto volume</td>
+<td>Alta</td>
+<td>Alto</td>
+<td>Indexação por <code>DispatchedAt</code>/<code>CreatedAt</code>; particionamento; benchmark de retenção em CI; tuning de polling</td>
+</tr>
+<tr>
+<td>R03</td>
+<td><strong>Múltiplas instâncias do dispatcher</strong> causam duplicação</td>
+<td>Média</td>
+<td>Alto</td>
+<td><code>SKIP LOCKED</code>/<code>READPAST</code> rigoroso; testes Testcontainers multi-container; Inbox como rede de segurança</td>
+</tr>
+<tr>
+<td>R04</td>
+<td><strong>OpenTelemetry semconv quebra com evolução</strong> da spec</td>
+<td>Média</td>
+<td>Médio</td>
+<td>Layer de extensão para versionamento; segue stable semconv mensageria; testes de compatibilidade</td>
+</tr>
+<tr>
+<td>R05</td>
+<td><strong>RabbitMQ.Client quebras em .NET 10/AOT</strong></td>
+<td>Média</td>
+<td>Alto</td>
+<td>Testes <code>PublishAot</code> em CI; abstração permite swap; feature-flag para desativar feature AOT-incompatível</td>
+</tr>
+<tr>
+<td>R06</td>
+<td><strong>Adoção baixa sem marketplace/distribuição ampla</strong></td>
+<td>Alta</td>
+<td>Alto</td>
+<td>Publicação NuGet車 cedo; talks/blog posts/Discord; samples de migração;世 Republicação como Template</td>
+</tr>
+<tr>
+<td>R07</td>
+<td><strong>Concorrência com Wolverine no público .NET OSS</strong></td>
+<td>Média</td>
+<td>Médio</td>
+<td>Diferenciar: OTel semconv + Outbox maduro + Dashboard/CLI + BDD-first; posicionamento .NET 10-first</td>
+</tr>
+<tr>
+<td>R08</td>
+<td><strong>Mudança de licença de dependências</strong> (RabbitMQ.Client, Marten, etc.)</td>
+<td>Baixa</td>
+<td>Alto</td>
+<td>Acompanar upstream; abstrações permitem swap; THIRDPARTY checksum regular</td>
+</tr>
+<tr>
+<td>R09</td>
+<td><strong>AOT incompatível com alguns filtros reflection-based</strong></td>
+<td>Média</td>
+<td>Médio</td>
+<td>Source generators p/ registro; tests AOT em CI; documentar limitações suportadas</td>
+</tr>
+<tr>
+<td>R10</td>
+<td><strong>Documentação PT/EN dessincronizada</strong></td>
+<td>Média</td>
+<td>Baixo</td>
+<td>Doc por arquivo único com frontmatter; CI verifica linkhovasão; tradutores designados</td>
+</tr>
+<tr>
+<td>R11</td>
+<td><strong>Requisnroll descontinuado</strong> ou compatibilidade com .NET 10</td>
+<td>Baixa</td>
+<td>Médio</td>
+<td>Acompanar upstream; specs em Given/When/Then portáveis para SpecFlow/speck</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="9-dependências-externas">9. Dependências Externas</h2>
+<table>
+<thead>
+<tr>
+<th>Dependência</th>
+<th>Versão mínima</th>
+<th>Propósito</th>
+<th>License</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RabbitMQ.Client</code></td>
+<td>7.x</td>
+<td>Transporte RabbitMQ</td>
+<td>Apache 2.0 / MPL</td>
+</tr>
+<tr>
+<td><code>Npgsql</code></td>
+<td>8.x +</td>
+<td>EF Core provider Postgres</td>
+<td>PostgreSQL License</td>
+</tr>
+<tr>
+<td><code>Microsoft.EntityFrameworkCore.SqlServer</code></td>
+<td>8.x / 10.x</td>
+<td>EF Core provider SqlServer</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><code>Marten</code></td>
+<td>7.x</td>
+<td>Outbox storage com Postgres</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><code>OpenTelemetry.*</code> (API/SDK/Exporter)</td>
+<td>1.10+</td>
+<td>Observabilidade</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td><code>Reqnroll</code></td>
+<td>2.x</td>
+<td>BDD testing</td>
+<td>Apache 2.0</td>
+</tr>
+<tr>
+<td><code>Testcontainers</code> (RabbitMQ, Postgres, SqlServer)</td>
+<td>3.x+</td>
+<td>Integração containerizada</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><code>Spectre.Console</code></td>
+<td>0.49+</td>
+<td>CLI</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><code>Blazor Server</code> (.NET)</td>
+<td>8.x / 10.x</td>
+<td>Dashboard embarcado</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><code>DocFX</code></td>
+<td>2.x</td>
+<td>Documentação</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><code>Polly</code> (opcional, integração)</td>
+<td>8.x</td>
+<td>Políticas de resilience (compat)</td>
+<td>BSD-3-Clause</td>
+</tr>
+<tr>
+<td><code>Bogus</code> (testes)</td>
+<td>35+</td>
+<td>Fixtures de teste</td>
+<td>MIT</td>
+</tr>
+<tr>
+<td><code>FluentAssertions</code> (testes)</td>
+<td>7+ (ou Shouldly)</td>
+<td>Asserts</td>
+<td>Apache 2.0</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<h2 id="10-glossário">10. Glossário</h2>
+<table>
+<thead>
+<tr>
+<th>Termo</th>
+<th>Definição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Outbox Pattern</strong></td>
+<td>Padrão onde mensagens a serem publicadas são persistidas no mesmo transactional commit do estado de negócio, garantindo at-least-once sem mensagem perdida.</td>
+</tr>
+<tr>
+<td><strong>Inbox Pattern</strong></td>
+<td>Padrão de idempotência onde mensagens processadas são registradas por <code>MessageId</code>, evitando reprocessamento (exactly-once-effect).</td>
+</tr>
+<tr>
+<td><strong>DLQ (Dead-Letter Queue)</strong></td>
+<td>Fila para onde mensagens que excedem tentativas de processamento são roteadas, permitindo diagnóstico e reprocessamento manual.</td>
+</tr>
+<tr>
+<td><strong>Dead-Letter Exchange (DLX)</strong></td>
+<td>Mecanismo do RabbitMQ que roteia mensagens rejeitadas/expiradas para uma exchange de DLQ.</td>
+</tr>
+<tr>
+<td><strong>Circuit Breaker</strong></td>
+<td>Padrão de resilience que abre circuito após N falhas consecutivas, parando tentativas em half-open para proteger downstream.</td>
+</tr>
+<tr>
+<td><strong>Retry exponencial com jitter</strong></td>
+<td>Política de re-tentativa com backoff exponencial mais variação aleatória (jitter) para evitar thundering herd.</td>
+</tr>
+<tr>
+<td><strong>Redelivery</strong></td>
+<td>Re-entrega agendada de uma mensagem (com delay) sem perdê-la / sem DLQ imediato.</td>
+</tr>
+<tr>
+<td><strong>SemConv (Semantic Conventions)</strong></td>
+<td>Convenções OTel que padronizam nomes de spans/atributos/métricas (ex: <code>messaging.destination.name</code>).</td>
+</tr>
+<tr>
+<td><strong>ActivitySource</strong></td>
+<td>API .NET (<code>System.Diagnostics</code>) que cria spans OpenTelemetry de forma distribuída.</td>
+</tr>
+<tr>
+<td><strong>Trace Context (W3C)</strong></td>
+<td>Especificação de propagação de traceparent/baggage entre serviços para tracing distribuído.</td>
+</tr>
+<tr>
+<td><strong>AOT (Ahead-of-Time)</strong></td>
+<td>Compilação nativa pré-execução (.NET <code>PublishAot</code>); requer minimização de reflection.</td>
+</tr>
+<tr>
+<td><strong>Source Generator</strong></td>
+<td>Recurso Roslyn que gera código em compile-time, reduzindo reflection e melhor compatibilidade AOT.</td>
+</tr>
+<tr>
+<td><strong>SKIP LOCKED / READPAST</strong></td>
+<td>Hints SQL que permitem a uma consulta pular linhas já travadas por outra transação, base do dispatcher Outbox concorrente.</td>
+</tr>
+<tr>
+<td><strong>Transactional Outbox</strong></td>
+<td>Sinônimo de Outbox Pattern, reforçando a natureza transacional (mesmo commit).</td>
+</tr>
+<tr>
+<td><strong>Consumer pool</strong></td>
+<td>Conjunto de consumers concorrentes que consomem da mesma fila com prefetch controlado.</td>
+</tr>
+<tr>
+<td><strong>Routing por convenção</strong></td>
+<td>Mapeamento automático entre tipos de mensagem e routing keys/exchanges baseado em tipo/nome.</td>
+</tr>
+<tr>
+<td><strong>Reqnroll</strong></td>
+<td>Fork OSS do SpecFlow para BDD em .NET usando Gherkin (Given/When/Then).</td>
+</tr>
+<tr>
+<td><strong>Testcontainers</strong></td>
+<td>Lib .NET para subir containers Docker em testes de integração.</td>
+</tr>
+<tr>
+<td><strong>Request/Reply</strong></td>
+<td>Padrão onde um produítor envia mensagem e aguarda resposta correlacionada (correlationId).</td>
+</tr>
+<tr>
+<td><strong>Idempotência efetiva</strong></td>
+<td>Garantia prática de &quot;executar uma vez&quot; via Inbox, mesmo com at-least-once no transporte.</td>
+</tr>
+<tr>
+<td><strong>CLA / DCO</strong></td>
+<td>Contributor License Agreement / Developer Certificate of Origin — controle de origem de contribuições OSS.</td>
+</tr>
+</tbody>
+</table>
+<hr>
+<p><strong>Gerado por:</strong> Morgan (AIOX Product Manager)
+<strong>Template:</strong> AIOX PRD v2.0
+<strong>Data de Criação:</strong> 2026-07-14
+<strong>Revisões:</strong> 1.0.0 — Versão inicial</p>
+<hr>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/prd.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,449 @@
+{
+  "docfx_version": "2.82.0+313077c44426d596596696a799f0d672bf347920",
+  "source_base_path": "/home/runner/work/corepulse-messaging/corepulse-messaging/docs",
+  "xrefmap": "xrefmap.yml",
+  "files": [
+    {
+      "type": "Resource",
+      "output": {
+        "resource": {
+          "relative_path": "index.json"
+        }
+      }
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "OPEN-SOURCE-ROADMAP.md",
+      "output": {
+        ".html": {
+          "relative_path": "OPEN-SOURCE-ROADMAP.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "architecture.md",
+      "output": {
+        ".html": {
+          "relative_path": "architecture.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "code-quality-report.md",
+      "output": {
+        ".html": {
+          "relative_path": "code-quality-report.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "codemin-arch.md",
+      "output": {
+        ".html": {
+          "relative_path": "codemin-arch.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "codemin-prd.md",
+      "output": {
+        ".html": {
+          "relative_path": "codemin-prd.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "codemin-qa-report.md",
+      "output": {
+        ".html": {
+          "relative_path": "codemin-qa-report.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "codemin-stories.md",
+      "output": {
+        ".html": {
+          "relative_path": "codemin-stories.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "design/phase-1-critical-fixes-tdd.md",
+      "output": {
+        ".html": {
+          "relative_path": "design/phase-1-critical-fixes-tdd.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/cli.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/cli.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/dashboard.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/dashboard.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/inbox.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/inbox.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/migration-masstransit.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/migration-masstransit.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/outbox.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/outbox.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/quickstart.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/quickstart.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/retry-dlq.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/retry-dlq.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/telemetry.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/telemetry.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "en/toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "en/toc.html"
+        },
+        ".json": {
+          "relative_path": "en/toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "en/transports.md",
+      "output": {
+        ".html": {
+          "relative_path": "en/transports.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "evolution-kafka.md",
+      "output": {
+        ".html": {
+          "relative_path": "evolution-kafka.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "evolution-plan-v2.md",
+      "output": {
+        ".html": {
+          "relative_path": "evolution-plan-v2.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "evolution-plan.md",
+      "output": {
+        ".html": {
+          "relative_path": "evolution-plan.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "faq-operacao-outbox-inbox.md",
+      "output": {
+        ".html": {
+          "relative_path": "faq-operacao-outbox-inbox.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "index.md",
+      "output": {
+        ".html": {
+          "relative_path": "index.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "opencode-usage-guide.md",
+      "output": {
+        ".html": {
+          "relative_path": "opencode-usage-guide.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "prd.md",
+      "output": {
+        ".html": {
+          "relative_path": "prd.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/cli.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/cli.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/dashboard.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/dashboard.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/inbox.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/inbox.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/migration-masstransit.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/migration-masstransit.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/outbox.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/outbox.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/quickstart.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/quickstart.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/retry-dlq.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/retry-dlq.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/telemetry.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/telemetry.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "pt/toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "pt/toc.html"
+        },
+        ".json": {
+          "relative_path": "pt/toc.json"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "pt/transports.md",
+      "output": {
+        ".html": {
+          "relative_path": "pt/transports.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "qa-report-di-builder.md",
+      "output": {
+        ".html": {
+          "relative_path": "qa-report-di-builder.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "qa-report-fases-1-5.md",
+      "output": {
+        ".html": {
+          "relative_path": "qa-report-fases-1-5.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "qa/architecture-review-report.md",
+      "output": {
+        ".html": {
+          "relative_path": "qa/architecture-review-report.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "review-issues.md",
+      "output": {
+        ".html": {
+          "relative_path": "review-issues.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "review-plan.md",
+      "output": {
+        ".html": {
+          "relative_path": "review-plan.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Conceptual",
+      "source_relative_path": "test-coverage-report.md",
+      "output": {
+        ".html": {
+          "relative_path": "test-coverage-report.html"
+        }
+      },
+      "version": ""
+    },
+    {
+      "type": "Toc",
+      "source_relative_path": "toc.yml",
+      "output": {
+        ".html": {
+          "relative_path": "toc.html"
+        },
+        ".json": {
+          "relative_path": "toc.json"
+        }
+      },
+      "version": ""
+    }
+  ],
+  "groups": [
+    {
+      "xrefmap": "xrefmap.yml"
+    }
+  ]
+}

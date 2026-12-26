@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+      <title>Guia de Uso: AIOX no OpenCode CLI | CorePulse Docs </title>
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <meta name="title" content="Guia de Uso: AIOX no OpenCode CLI | CorePulse Docs ">
+      
+      
+      <link rel="icon" href="favicon.ico">
+      <link rel="stylesheet" href="public/docfx.min.css">
+      <link rel="stylesheet" href="public/main.css">
+      <meta name="docfx:navrel" content="toc.html">
+      <meta name="docfx:tocrel" content="toc.html">
+      
+      <meta name="docfx:rel" content="">
+      
+      
+      <meta name="docfx:docurl" content="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/opencode-usage-guide.md/#L1">
+      <meta name="loc:inThisArticle" content="In this article">
+      <meta name="loc:searchResultsCount" content="{count} results for &quot;{query}&quot;">
+      <meta name="loc:searchNoResults" content="No results for &quot;{query}&quot;">
+      <meta name="loc:tocFilter" content="Filter by title">
+      <meta name="loc:nextArticle" content="Next">
+      <meta name="loc:prevArticle" content="Previous">
+      <meta name="loc:pagePrev" content="Previous">
+      <meta name="loc:pageNext" content="Next">
+      <meta name="loc:anchor" content="Anchor">
+      <meta name="loc:themeLight" content="Light">
+      <meta name="loc:themeDark" content="Dark">
+      <meta name="loc:themeAuto" content="Auto">
+      <meta name="loc:changeTheme" content="Change theme">
+      <meta name="loc:changeVersion" content="Change version">
+      <meta name="loc:changeLocale" content="Change locale">
+      <meta name="loc:changeMoniker" content="Change moniker">
+      <meta name="loc:copy" content="Copy">
+      <meta name="loc:downloadPdf" content="Download PDF">
+
+      <script type="module" src="./public/docfx.min.js"></script>
+
+      <script>
+        const theme = localStorage.getItem('theme') || 'auto'
+        document.documentElement.setAttribute('data-bs-theme', theme === 'auto' ? (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : theme)
+      </script>
+
+  </head>
+
+  <body class="tex2jax_ignore" data-layout="" data-yaml-mime="">
+    <header class="bg-body border-bottom">
+      <nav id="autocollapse" class="navbar navbar-expand-md" role="navigation">
+        <div class="container-xxl flex-nowrap">
+          <a class="navbar-brand" href="index.html">
+            <img id="logo" class="svg" src="logo.svg" alt="CorePulse">
+            CorePulse
+          </a>
+          <button class="btn btn-lg d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navpanel" aria-controls="navpanel" aria-expanded="false" aria-label="Toggle navigation">
+            <i class="bi bi-three-dots"></i>
+          </button>
+          <div class="collapse navbar-collapse" id="navpanel">
+            <div id="navbar">
+              <form class="search" role="search" id="search">
+                <i class="bi bi-search"></i>
+                <input class="form-control" id="search-query" type="search" disabled placeholder="Search" autocomplete="off" aria-label="Search">
+              </form>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main class="container-xxl">
+
+      <div class="content">
+        <div class="actionbar">
+
+          <nav id="breadcrumb"></nav>
+        </div>
+
+        <article data-uid="">
+<h1 id="guia-de-uso-aiox-no-opencode-cli">Guia de Uso: AIOX no OpenCode CLI</h1>
+
+<p>Guia completo para usar o framework AIOX nativamente dentro do OpenCode CLI com agentes especializados, comandos custom e workflows orquestrados.</p>
+<hr>
+<h2 id="índice">Índice</h2>
+<ol>
+<li><a href="#1-vis%C3%A3o-geral">Visão Geral</a></li>
+<li><a href="#2-pr%C3%A9-requisitos">Pré-requisitos</a></li>
+<li><a href="#3-quick-start">Quick Start</a></li>
+<li><a href="#4-agentes-aiox--mentions">Agentes AIOX (@-mentions)</a></li>
+<li><a href="#5-comandos-custom-aiox-">Comandos Custom (/aiox-*)</a></li>
+<li><a href="#6-fluxos-de-desenvolvimento-real">Fluxos de Desenvolvimento Real</a></li>
+<li><a href="#7-workflows-orchestrated">Workflows Orchestrated</a></li>
+<li><a href="#8-dicas-e-boas-pr%C3%A1ticas">Dicas e Boas Práticas</a></li>
+<li><a href="#9-refer%C3%AAncia-r%C3%A1pida">Referência Rápida</a></li>
+</ol>
+<hr>
+<h2 id="1-visão-geral">1. Visão Geral</h2>
+<p>O AIOX fornece 12 agentes especializados de IA que podem ser invocados diretamente no OpenCode via <code>@</code>-mention, mais <strong>5 comandos custom</strong> via <code>/</code> e <strong>11 skills especializadas</strong> do Tech Leads Club. Cada agente tem uma persona, tom e conjunto de comandos específicos — extraídos das definições em <code>.aiox-core/development/agents/</code>.</p>
+<h3 id="o-que-você-pode-fazer">O que você pode fazer</h3>
+<ul>
+<li><strong><code>@aiox-dev</code></strong> — implementar funcionalidades, debugar, refatorar, rodar builds autônomos</li>
+<li><strong><code>@aiox-qa</code></strong> — revisar código, executar portões de qualidade, desenhar testes</li>
+<li><strong><code>@aiox-architect</code></strong> — desenhar arquitetura, escolher pilha tecnológica, criar planos</li>
+<li><strong><code>@aiox-pm</code></strong> — criar PRDs, gerenciar épicos, priorizar funcionalidades</li>
+<li><strong><code>@aiox-sm</code></strong> — criar histórias de usuário, validar histórias, gerenciar sprints</li>
+<li><strong><code>@aiox-po</code></strong> — gerenciar backlog, validar rascunhos, priorizar</li>
+<li><strong><code>@aiox-analyst</code></strong> — pesquisar mercado, analisar concorrência, fazer brainstorming</li>
+<li><strong><code>@aiox-devops</code></strong> — CI/CD, push, GitHub, MCP, worktrees (único autorizado a dar push)</li>
+<li><strong><code>@aiox-data-engineer</code></strong> — banco de dados, esquemas, migrações, RLS</li>
+<li><strong><code>@aiox-ux</code></strong> — wireframes, design system, tokens, acessibilidade</li>
+<li><strong><code>@aiox-master</code></strong> — orquestração geral, criar componentes do framework</li>
+<li><strong><code>@aiox-orchestrator</code></strong> — executar workflows multi-agente</li>
+</ul>
+<hr>
+<h2 id="2-pré-requisitos">2. Pré-requisitos</h2>
+<ul>
+<li>OpenCode CLI instalado (<code>npm install -g opencode-ai</code> ou <code>curl -fsSL https://opencode.ai/install | bash</code>)</li>
+<li>Git instalado e configurado</li>
+<li>Acesso ao repositório do fork AIOX + OpenCode</li>
+</ul>
+<h3 id="obter-o-projeto">Obter o projeto</h3>
+<pre><code class="lang-bash"># Clone o fork com a integração OpenCode já incluída
+git clone https://github.com/marcelojrrangel/aiox-core.git meu-projeto
+cd meu-projeto
+
+# Instale as dependências do AIOX
+npm install
+</code></pre>
+<blockquote>
+<p><strong>Nota:</strong> Este fork já inclui toda a camada de integração (<code>.opencode/</code>, <code>opencode.json</code>, <code>bin/</code>). Diferente do <code>npx aiox-core init</code> que baixa o AIOX original sem as modificações.</p>
+</blockquote>
+<h3 id="verificar-instalação">Verificar instalação</h3>
+<pre><code class="lang-bash"># No diretório do projeto, rode opencode
+opencode
+
+# Dentro do opencode, verifique a integração
+/aiox-init
+</code></pre>
+<p>Se o <code>/aiox-init</code> mostrar todos os componentes verdes, a integração está pronta.</p>
+<hr>
+<h2 id="3-quick-start">3. Quick Start</h2>
+<h3 id="31-obter-o-projeto-e-iniciar-uma-sessão">3.1 Obter o projeto e iniciar uma sessão</h3>
+<pre><code class="lang-bash"># Clone o fork (com AIOX + integração OpenCode)
+git clone https://github.com/marcelojrrangel/aiox-core.git meu-projeto
+cd meu-projeto
+
+# Instale as dependências
+npm install
+
+# Inicie o OpenCode
+opencode
+</code></pre>
+<h3 id="32-verificar-o-ecossistema-aiox">3.2 Verificar o ecossistema AIOX</h3>
+<pre><code>/aiox-help
+</code></pre>
+<p>Isso lista todos os 12 agentes, comandos disponíveis e localização dos recursos.</p>
+<h3 id="33-chamar-seu-primeiro-agente">3.3 Chamar seu primeiro agente</h3>
+<pre><code>@aiox-dev qual é o status atual do projeto?
+</code></pre>
+<p>O agente Dex (Full Stack Developer) será ativado, fará a saudação e aguardará suas instruções.</p>
+<h3 id="34-executar-um-comando-do-agente">3.4 Executar um comando do agente</h3>
+<p>Após ativar o <code>@aiox-dev</code>:</p>
+<pre><code>*help
+</code></pre>
+<p>Mostra todos os comandos disponíveis para o agente dev (develop, run-tests, build, etc.).</p>
+<h3 id="35-sair-do-modo-agente">3.5 Sair do modo agente</h3>
+<pre><code>*exit
+</code></pre>
+<p>Retorna ao modo normal do OpenCode.</p>
+<hr>
+<h2 id="4-agentes-aiox--mentions">4. Agentes AIOX (@-mentions)</h2>
+<h3 id="41---dex-o-desenvolvedor-full-stack-">4.1 @aiox-dev — Dex, o Desenvolvedor Full Stack 💻</h3>
+<p><strong>Quando usar:</strong> Implementação de código, debugging, refatoração, desenvolvimento de histórias.</p>
+<pre><code>@aiox-dev implemente o fluxo de autenticação de usuário da HISTORIA-42
+
+@aiox-dev debugue a página de login — está retornando 500 ao enviar
+
+@aiox-dev refatore o serviço de pagamento para usar o padrão strategy
+
+@aiox-dev execute os testes
+
+@aiox-dev build HISTORIA-45 --mode yolo
+
+@aiox-dev *gotchas liste os padrões recentes
+</code></pre>
+<h3 id="42---quinn-o-arquiteto-de-testes-">4.2 @aiox-qa — Quinn, o Arquiteto de Testes ✅</h3>
+<p><strong>Quando usar:</strong> Revisão de código, portões de qualidade, design de testes.</p>
+<pre><code>@aiox-qa revise a implementação atual da HISTORIA-42
+
+@aiox-qa gate execute o portão de qualidade no módulo de pagamentos
+
+@aiox-qa crie uma estratégia de testes para o fluxo de checkout
+
+@aiox-qa crie-pedido-correcao --story HISTORIA-42
+
+@aiox-qa verificacao-seguranca audite o código de autenticação
+
+@aiox-qa rastreie mapeie os requisitos da HISTORIA-42 para os testes
+</code></pre>
+<h3 id="43---aria-a-arquiteta-">4.3 @aiox-architect — Aria, a Arquiteta 🏛️</h3>
+<p><strong>Quando usar:</strong> Design de arquitetura, pilha tecnológica, design de API, planos de implementação.</p>
+<pre><code>@aiox-architect crie-arquitetura-fullstack para um sistema de cobrança SaaS
+
+@aiox-architect avalie-complexidade para o épico de integração de pagamentos
+
+@aiox-architect crie-plano para implementação da HISTORIA-42
+
+@aiox-architect mapeie-codebase documente a estrutura atual do projeto
+
+@aiox-architect pesquise compare Next.js vs Remix para este projeto
+
+@aiox-architect valide-preset-tecnologico --stack typescript-react-node
+</code></pre>
+<h3 id="44---morgan-o-gerente-de-produto-">4.4 @aiox-pm — Morgan, o Gerente de Produto 📋</h3>
+<p><strong>Quando usar:</strong> Criação de PRD, épicos, estratégia de produto.</p>
+<pre><code>@aiox-pm crie-prd para uma plataforma SaaS multi-inquilino
+
+@aiox-pm crie-epico --name &quot;Integração de Gateway de Pagamento&quot;
+
+@aiox-pm levante-requisitos para o módulo de relatórios
+
+@aiox-pm escreva-spec para o serviço de notificações
+
+@aiox-pm crie-prd-brownfield para a migração do CRM legado
+</code></pre>
+<h3 id="45---river-o-scrum-master-">4.5 @aiox-sm — River, o Scrum Master 🌊</h3>
+<p><strong>Quando usar:</strong> Criação de histórias, validação, planejamento de sprint.</p>
+<pre><code>@aiox-sm crie história a partir do PRD para a funcionalidade de login
+
+@aiox-sm validacao-historia valide HISTORIA-42
+
+@aiox-sm crie a próxima história para o fluxo de redefinição de senha
+</code></pre>
+<h3 id="46---pax-o-dono-do-produto-">4.6 @aiox-po — Pax, o Dono do Produto 🎯</h3>
+<p><strong>Quando usar:</strong> Gerenciamento de backlog, priorização, validação de histórias.</p>
+<pre><code>@aiox-po backlog-adicionar implementar login social OAuth2 --prioridade alta
+
+@aiox-po backlog-priorizar --metodo rice
+
+@aiox-po validar-rascunho-historia HISTORIA-42
+
+@aiox-po fechar-historia HISTORIA-42
+
+@aiox-po indice-historias mostre todas as histórias agrupadas por status
+</code></pre>
+<h3 id="47---atlas-o-analista-">4.7 @aiox-analyst — Atlas, o Analista 🔍</h3>
+<p><strong>Quando usar:</strong> Pesquisa, análise, brainstorming, discovery.</p>
+<pre><code>@aiox-analyst realize-pesquisa-mercado para assistentes de codificação com IA
+
+@aiox-analyst crie-analise-concorrencia para nossa categoria de produto
+
+@aiox-analyst sessa brainstorming para funcionalidades do Q2
+
+@aiox-analyst pesquise-deps avalie auth0 vs clerk vs supabase auth
+
+@aiox-analyst extraia-padroes da base de código atual
+</code></pre>
+<h3 id="48---gage-o-devops-">4.8 @aiox-devops — Gage, o DevOps ⚡</h3>
+<p><strong>Quando usar:</strong> Operações git, CI/CD, push, MCP, worktrees. <strong>Único autorizado a dar push.</strong></p>
+<pre><code>@aiox-devops push --branch feature/HISTORIA-42
+
+@aiox-devops criar-pr --story HISTORIA-42
+
+@aiox-devops configurar-ci configure GitHub Actions
+
+@aiox-devops criar-worktree HISTORIA-45
+
+@aiox-devops verificacao-saude
+
+@aiox-devops adicionar-mcp --server playwright --url http://localhost:3000
+</code></pre>
+<h3 id="49---dara-a-engenheira-de-dados-">4.9 @aiox-data-engineer — Dara, a Engenheira de Dados 📊</h3>
+<p><strong>Quando usar:</strong> Banco de dados, esquemas, migrações, consultas.</p>
+<pre><code>@aiox-data-engineer crie-esquema para o sistema de cobrança multi-inquilino
+
+@aiox-data-engineer projete-indices para a tabela de pedidos
+
+@aiox-data-engineer aplique-migracao adicionar-coluna-metodo-pagamento
+
+@aiox-data-engineer auditoria-seguranca audite políticas RLS
+
+@aiox-data-engineer executar-sql SELECT * FROM usuarios WHERE ultimo_login &lt; NOW() - INTERVAL '90 days'
+
+@aiox-data-engineer semear --tabelas usuarios,pedidos,produtos
+</code></pre>
+<h3 id="410---uma-a-designer-uxui-">4.10 @aiox-ux — Uma, a Designer UX/UI 🎨</h3>
+<p><strong>Quando usar:</strong> Wireframes, design system, tokens, acessibilidade.</p>
+<pre><code>@aiox-ux wireframe --fidelidade alta para a página de checkout
+
+@aiox-ux pesquise necessidades dos usuários para o fluxo de onboarding
+
+@aiox-ux tokenize extraia tokens de design da exportação do Figma
+
+@aiox-ux verificacao-a11y audite a UI atual para acessibilidade
+
+@aiox-ux configure design system com Tailwind e shadcn/ui
+
+@aiox-ux construa componente Button com variantes
+</code></pre>
+<h3 id="411---orion-o-orquestrador-">4.11 @aiox-master — Orion, o Orquestrador 👑</h3>
+<p><strong>Quando usar:</strong> Tarefas que cruzam múltiplos domínios, criação de componentes do framework.</p>
+<pre><code>@aiox-master status mostre o status do sistema
+
+@aiox-master crie novo agente para auditoria de segurança
+
+@aiox-master valide-workflow .aiox-core/development/workflows/development-cycle.yaml
+
+@aiox-master execute-workflow development-cycle --story docs/stories/HISTORIA-42.md
+
+@aiox-master depreciar-componente --name auth-legado --reason &quot;Substituído por OAuth2&quot;
+</code></pre>
+<h3 id="412---orquestrador-de-workflows-">4.12 @aiox-orchestrator — Orquestrador de Workflows 🔄</h3>
+<p><strong>Quando usar:</strong> Execução de workflows multi-agente com handoffs automatizados.</p>
+<pre><code>@aiox-orchestrator orquestre --workflow development-cycle --story HISTORIA-42
+
+@aiox-orchestrator status-orquestracao
+
+@aiox-orchestrator retomar-orquestracao
+</code></pre>
+<hr>
+<h2 id="5-comandos-custom-aiox-">5. Comandos Custom (/aiox-*)</h2>
+<h3 id="51-aiox-help">5.1 /aiox-help</h3>
+<p>Mostra uma visão geral completa do ecossistema AIOX.</p>
+<pre><code>/aiox-help
+</code></pre>
+<p>Exibe:</p>
+<ul>
+<li>Lista de todos os 12 agentes com ícones e funções</li>
+<li>Como usar @-mentions</li>
+<li>Comandos custom disponíveis</li>
+<li>Onde encontrar tasks, workflows e config</li>
+</ul>
+<h3 id="52-aiox-init">5.2 /aiox-init</h3>
+<p>Inicializa ou verifica a instalação do AIOX no projeto.</p>
+<pre><code>/aiox-init
+</code></pre>
+<p>Exibe:</p>
+<ul>
+<li>Status da instalação (<code>core-config.yaml</code>)</li>
+<li>Versão do framework</li>
+<li>Diretórios necessários (.aiox-core, .agent, .aiox)</li>
+<li>Health check (Node.js, npm)</li>
+<li>Recomendações se algo estiver faltando</li>
+</ul>
+<h3 id="53-aiox-story">5.3 /aiox-story</h3>
+<p>Gerencia histórias de usuário.</p>
+<pre><code># Criar nova história a partir de um PRD
+/aiox-story create --from prd --name &quot;Login Social com OAuth2&quot;
+
+# Validar uma história existente
+/aiox-story validate docs/stories/HISTORIA-42.md
+
+# Listar todas as histórias
+/aiox-story list
+</code></pre>
+<h3 id="54-aiox-workflow">5.4 /aiox-workflow</h3>
+<p>Executa um workflow de desenvolvimento completo.</p>
+<pre><code># Ciclo completo de desenvolvimento
+/aiox-workflow development-cycle --story docs/stories/HISTORIA-42.md
+
+# Pipeline de especificação
+/aiox-workflow spec-pipeline --epic &quot;Gateway de Pagamento&quot;
+
+# Loop de QA
+/aiox-workflow qa-loop --story HISTORIA-42
+
+# Projeto greenfield fullstack
+/aiox-workflow greenfield-fullstack
+
+# Discovery de projeto brownfield
+/aiox-workflow brownfield-discovery --path ./app-legado
+</code></pre>
+<h3 id="55-loop-architect">5.5 /loop-architect</h3>
+<p>Ativa o modo <strong>Loop Engineering</strong> — ciclo auto-corretivo com roadmap, testes e lessons learned.</p>
+<pre><code>/loop-architect Estou na fase 2, vamos implementar o módulo X
+</code></pre>
+<p>O agente <code>@aiox-dev</code> segue o fluxo:</p>
+<ol>
+<li>Lê <code>roadmap.md</code>, <code>lessons.md</code> e <code>state.json</code> (cria se não existirem)</li>
+<li>Analisa a próxima tarefa ou o erro atual</li>
+<li>Codifica a solução</li>
+<li>Executa os testes automaticamente</li>
+<li>Se falhar: registra em <code>lessons.md</code>, refatora e retenta (máx 2x)</li>
+<li>Atualiza o roadmap e o state</li>
+</ol>
+<hr>
+<h2 id="5a-skills-especializadas">5a. Skills Especializadas</h2>
+<p>O projeto inclui <strong>11 skills</strong> do <a href="https://agent-skills.techleads.club/skills/">Tech Leads Club</a> em <code>.opencode/skills/</code>. Carregue-as com o comando <code>skill</code> para estender as capacidades dos agentes:</p>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Agente</th>
+<th>Quando usar</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tlc-spec-driven</code></td>
+<td>master/orchestrator</td>
+<td>Planejamento em 4 fases (especificar → desenhar → tasks → implementar)</td>
+</tr>
+<tr>
+<td><code>security-best-practices</code></td>
+<td>qa</td>
+<td>Revisão de segurança OWASP/CWE por linguagem</td>
+</tr>
+<tr>
+<td><code>playwright-skill</code></td>
+<td>qa</td>
+<td>Automação de testes E2E no navegador</td>
+</tr>
+<tr>
+<td><code>tactical-ddd</code></td>
+<td>architect</td>
+<td>DDD tático (aggregates, repositories, value objects)</td>
+</tr>
+<tr>
+<td><code>figma</code></td>
+<td>ux</td>
+<td>Design-to-code via integração Figma</td>
+</tr>
+<tr>
+<td><code>web-quality-audit</code></td>
+<td>qa</td>
+<td>Auditoria completa de qualidade web</td>
+</tr>
+<tr>
+<td><code>aws-advisor</code></td>
+<td>devops</td>
+<td>Arquitetura AWS (custo, segurança, performance)</td>
+</tr>
+<tr>
+<td><code>skill-architect</code></td>
+<td>master</td>
+<td>Criação de novas skills para o framework</td>
+</tr>
+<tr>
+<td><code>codenavi</code></td>
+<td>dev</td>
+<td>Navegação inteligente em codebases</td>
+</tr>
+<tr>
+<td><code>sentry</code></td>
+<td>devops</td>
+<td>Monitoramento e diagnóstico de erros</td>
+</tr>
+<tr>
+<td><code>loop-engineering</code></td>
+<td>dev</td>
+<td>Ciclo auto-corretivo (roadmap → código → teste → correção)</td>
+</tr>
+</tbody>
+</table>
+<p>Exemplo de uso:</p>
+<pre><code>@aiox-qa *load-skill security-best-practices
+@aiox-qa revise o código de autenticação com foco em OWASP
+</code></pre>
+<hr>
+<h2 id="6-fluxos-de-desenvolvimento-real">6. Fluxos de Desenvolvimento Real</h2>
+<h3 id="61-planejamento-completo-de-funcionalidade">6.1 Planejamento Completo de Funcionalidade</h3>
+<pre><code class="lang-bash"># 1. Analista pesquisa o mercado e concorrência
+@aiox-analyst realize-pesquisa-mercado para revisão de código com IA
+
+# 2. Gerente de Produto cria o PRD
+@aiox-pm crie-prd --name &quot;Funcionalidade de Revisão de Código com IA&quot;
+@aiox-pm levante-requisitos
+
+# 3. Arquiteto desenha a solução
+@aiox-architect avalie-complexidade para o épico de revisão de código com IA
+@aiox-architect crie-arquitetura-fullstack
+</code></pre>
+<h3 id="62-ciclo-de-desenvolvimento-de-uma-história">6.2 Ciclo de Desenvolvimento de uma História</h3>
+<pre><code class="lang-bash"># 1. Scrum Master cria a história
+@aiox-sm crie história a partir do PRD para &quot;Implementar endpoint da API de Revisão IA&quot;
+
+# 2. Dono do Produto valida
+@aiox-po validar-rascunho-historia docs/stories/HISTORIA-42.md
+
+# 3. Dev implementa
+@aiox-dev develop HISTORIA-42 --mode interactive
+
+# 4. Dev roda os testes
+@aiox-dev execute-os-testes
+
+# 5. QA revisa
+@aiox-qa revise HISTORIA-42
+
+# 6. DevOps faz deploy
+@aiox-devops push --branch feature/HISTORIA-42
+@aiox-devops criar-pr --story HISTORIA-42
+</code></pre>
+<h3 id="63-portão-de-qualidade-completo">6.3 Portão de Qualidade Completo</h3>
+<pre><code class="lang-bash"># QA executa o portão de qualidade completo
+@aiox-qa gate
+
+# Análise de risco
+@aiox-qa perfil-risco
+
+# Design de testes
+@aiox-qa design-testes
+
+# Verificação de segurança
+@aiox-qa verificacao-seguranca
+
+# Rastreabilidade
+@aiox-qa rastreie HISTORIA-42
+</code></pre>
+<h3 id="64-operações-de-banco-de-dados">6.4 Operações de Banco de Dados</h3>
+<pre><code class="lang-bash"># Modelagem
+@aiox-data-engineer modele-dominio para o domínio de cobrança por assinatura
+
+# Esquema + RLS
+@aiox-data-engineer crie-esquema para SaaS multi-inquilino
+@aiox-data-engineer crie-politicas-rls para isolamento de inquilinos
+
+# Migração
+@aiox-data-engineer execucao-seca adicionar-coluna-ciclo-cobranca
+@aiox-data-engineer aplique-migracao adicionar-coluna-ciclo-cobranca
+@aiox-data-engineer teste-fumaca
+
+# Performance
+@aiox-data-engineer analise-performance para a consulta de pedidos
+@aiox-data-engineer projete-indices para a tabela de usuários
+</code></pre>
+<h3 id="65-devops--infraestrutura">6.5 DevOps &amp; Infraestrutura</h3>
+<pre><code class="lang-bash"># Setup inicial
+@aiox-devops bootstrap-ambiente
+@aiox-devops configurar-github
+
+# CI/CD
+@aiox-devops configurar-ci
+
+# Isolamento com worktree
+@aiox-devops criar-worktree HISTORIA-45
+@aiox-devops listar-worktrees
+@aiox-devops mesclar-worktree HISTORIA-45
+
+# Ferramentas MCP
+@aiox-devops buscar-mcp database
+@aiox-devops adicionar-mcp --server supabase --url http://localhost:54321
+
+# Verificação de saúde
+@aiox-devops verificacao-saude
+</code></pre>
+<h3 id="66-pipeline-de-especificação-ade">6.6 Pipeline de Especificação (ADE)</h3>
+<pre><code class="lang-bash"># 1. PM levanta requisitos
+@aiox-pm levante-requisitos
+
+# 2. Arquiteto avalia complexidade
+@aiox-architect avalie-complexidade
+
+# 3. Analista pesquisa dependências
+@aiox-analyst pesquise-deps
+
+# 4. PM escreve a especificação
+@aiox-pm escreva-spec
+
+# 5. QA critica a especificação
+@aiox-qa critique-spec
+</code></pre>
+<h3 id="67-build-autônomo-ade">6.7 Build Autônomo (ADE)</h3>
+<pre><code class="lang-bash"># Build completo com isolamento de worktree
+@aiox-dev build HISTORIA-42
+
+# Build autônomo modo loop
+@aiox-dev build-autonomo HISTORIA-42
+
+# Verificar status
+@aiox-dev status-build
+
+# Retomar de checkpoint
+@aiox-dev retomar-build
+</code></pre>
+<h3 id="68-loop-engineering">6.8 Loop Engineering</h3>
+<p>O <strong>Loop Engineering</strong> é um ciclo auto-corretivo que segue: roadmap → código → testes → correção.</p>
+<pre><code class="lang-bash"># Ativar o modo loop via comando custom
+/loop-architect Estou na fase 3, vamos implementar o serviço X
+</code></pre>
+<p>Fluxo completo do loop:</p>
+<pre><code>┌─────────────────┐
+│   roadmap.md    │  ← tarefas pendentes
+│   lessons.md    │  ← histórico de erros
+│   state.json    │  ← estado atual
+└────────┬────────┘
+         ▼
+┌─────────────────┐
+│   Analisar      │  ← próxima tarefa ou erro
+└────────┬────────┘
+         ▼
+┌─────────────────┐
+│   Codificar     │  ← implementar solução
+└────────┬────────┘
+         ▼
+┌─────────────────┐
+│   Testar        │  ← npm test / pytest / dotnet test
+└────────┬────────┘
+         │
+    ┌────┴────┐
+    ▼         ▼
+ Passou    Falhou
+    │         │
+    │    ┌────▼────────┐
+    │    │ lessons.md  │ ← registrar erro
+    │    │ Refatorar   │ ← tentar correção (máx 2x)
+    │    └────┬────────┘
+    │         ▼
+    │    ┌─────────┐
+    │    │ Perguntar│ ← se 2x falhar
+    │    └─────────┘
+    ▼
+┌─────────────────┐
+│ Atualizar       │  ← roadmap.md, state.json
+└─────────────────┘
+</code></pre>
+<hr>
+<h2 id="7-workflows-orchestrated">7. Workflows Orchestrated</h2>
+<h3 id="71-ciclo-de-desenvolvimento-completo">7.1 Ciclo de Desenvolvimento Completo</h3>
+<p>O workflow <code>development-cycle</code> orquestra 6 fases automaticamente:</p>
+<pre><code>┌──────────┐    ┌──────────────┐    ┌──────────────┐
+│   PO     │───▶│   Executor   │───▶│ Auto-Correção│
+│ Valida   │    │   (Dinâmico) │    │ (se ativo)   │
+└──────────┘    └──────────────┘    └──────────────┘
+     │                                      │
+     │ ┌────────────────────────────────────┘
+     │ │
+     │ ▼
+┌──────────────┐    ┌──────────┐    ┌──────────────┐
+│ Portão Qual. │───▶│  DevOps  │───▶│  Checkpoint  │
+│  (≠ Executor)│    │   Push   │    │   (Humano)   │
+└──────────────┘    └──────────┘    └──────────────┘
+                                           │
+                          ┌────────────────┼────────────────┐
+                          │                │                │
+                          ▼                ▼                ▼
+                       [ GO ]          [ PAUSA ]       [ ABORTAR ]
+</code></pre>
+<pre><code class="lang-bash">/aiox-workflow development-cycle --story docs/stories/HISTORIA-42.md
+</code></pre>
+<h3 id="72-loop-de-garantia-de-qualidade">7.2 Loop de Garantia de Qualidade</h3>
+<pre><code class="lang-bash">/aiox-workflow qa-loop --story HISTORIA-42
+</code></pre>
+<h3 id="73-pipeline-de-especificação">7.3 Pipeline de Especificação</h3>
+<pre><code class="lang-bash">/aiox-workflow spec-pipeline --epic &quot;Integração de Gateway de Pagamento&quot;
+</code></pre>
+<h3 id="74-projeto-greenfield">7.4 Projeto Greenfield</h3>
+<pre><code class="lang-bash">/aiox-workflow greenfield-fullstack
+/aiox-workflow greenfield-service --name servico-notificacoes
+/aiox-workflow greenfield-ui
+</code></pre>
+<h3 id="75-discovery-brownfield">7.5 Discovery Brownfield</h3>
+<pre><code class="lang-bash">/aiox-workflow brownfield-discovery --path ./monolito-legado
+/aiox-workflow brownfield-fullstack
+</code></pre>
+<hr>
+<h2 id="8-dicas-e-boas-práticas">8. Dicas e Boas Práticas</h2>
+<h3 id="81-encadeamento-de-agentes">8.1 Encadeamento de Agentes</h3>
+<p>Você pode usar múltiplos agentes em sequência para um fluxo completo:</p>
+<pre><code>@aiox-architect desenhe a arquitetura do módulo de pagamentos
+# ... revisa o output ...
+@aiox-pm transforme isso em histórias de usuário
+# ... revisa as histórias ...
+@aiox-sm crie a primeira história para implementação
+# ... revisa ...
+@aiox-dev implemente a história HISTORIA-42
+# ... depois de implementar ...
+@aiox-qa revise o código implementado
+</code></pre>
+<h3 id="82-execução-de-tarefas-específicas">8.2 Execução de Tarefas Específicas</h3>
+<p>Cada agente pode executar tarefas específicas. Use <code>*help</code> para ver a lista completa dentro do agente:</p>
+<pre><code>@aiox-dev
+*help    # mostra todos os comandos disponíveis
+</code></pre>
+<h3 id="83-qualidade-e-segurança">8.3 Qualidade e Segurança</h3>
+<ul>
+<li>O <code>@aiox-devops</code> é o <strong>único</strong> autorizado a fazer <code>git push</code> — isso é forçado nas permissões</li>
+<li><code>@aiox-qa</code> deve ser sempre um agente <strong>diferente</strong> do executor da história</li>
+<li>Use <code>@aiox-devops verificacao-saude</code> para verificar a saúde do sistema</li>
+</ul>
+<h3 id="84-camada-de-memória-gotchas">8.4 Camada de Memória (Gotchas)</h3>
+<p>O agente <code>@aiox-dev</code> mantém uma memória de padrões e problemas recorrentes (gotchas):</p>
+<pre><code>@aiox-dev *gotchas                           # listar todos
+@aiox-dev *gotcha &quot;Evitar promises aninhadas&quot; # adicionar novo
+@aiox-dev *gotchas --category database       # filtrar por categoria
+</code></pre>
+<h3 id="85-sincronização">8.5 Sincronização</h3>
+<p>Se os agentes AIOX forem atualizados (nova versão do framework), sincronize as definições:</p>
+<pre><code class="lang-bash">node bin/opencode-integration.js sync
+</code></pre>
+<h3 id="86-combinar-com-recursos-nativos-do-opencode">8.6 Combinar com Recursos Nativos do OpenCode</h3>
+<p>A integração é transparente — você pode usar recursos do OpenCode junto com AIOX:</p>
+<pre><code class="lang-bash"># Usar /init do OpenCode para atualizar AGENTS.md
+/init
+
+# Usar Modo Plano (Tab) para revisar antes de executar
+# (aperte Tab para alternar para Modo Plano, depois Tab novamente para Build)
+
+# Usar /undo se o agente fizer algo errado
+/undo
+
+# Compartilhar sessão com o time
+/share
+</code></pre>
+<hr>
+<h2 id="9-referência-rápida">9. Referência Rápida</h2>
+<h3 id="todos-os-agentes">Todos os Agentes</h3>
+<table>
+<thead>
+<tr>
+<th>@-mention</th>
+<th>Nome</th>
+<th>Ícone</th>
+<th>Função</th>
+<th>Comandos Principais</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>@aiox-master</code></td>
+<td>Orion</td>
+<td>👑</td>
+<td>Orquestrador</td>
+<td><code>*status</code>, <code>*executar-workflow</code>, <code>*criar</code></td>
+</tr>
+<tr>
+<td><code>@aiox-orchestrator</code></td>
+<td>—</td>
+<td>🔄</td>
+<td>Workflows</td>
+<td><code>*orquestrar</code>, <code>*status-orquestracao</code></td>
+</tr>
+<tr>
+<td><code>@aiox-analyst</code></td>
+<td>Atlas</td>
+<td>🔍</td>
+<td>Análise</td>
+<td><code>*pesquisar-deps</code>, <code>*brainstorm</code></td>
+</tr>
+<tr>
+<td><code>@aiox-pm</code></td>
+<td>Morgan</td>
+<td>📋</td>
+<td>Produto</td>
+<td><code>*criar-prd</code>, <code>*levantar-requisitos</code></td>
+</tr>
+<tr>
+<td><code>@aiox-architect</code></td>
+<td>Aria</td>
+<td>🏛️</td>
+<td>Arquitetura</td>
+<td><code>*avaliar-complexidade</code>, <code>*criar-plano</code></td>
+</tr>
+<tr>
+<td><code>@aiox-ux</code></td>
+<td>Uma</td>
+<td>🎨</td>
+<td>Design</td>
+<td><code>*wireframe</code>, <code>*tokenizar</code>, <code>*verif-acessibilidade</code></td>
+</tr>
+<tr>
+<td><code>@aiox-sm</code></td>
+<td>River</td>
+<td>🌊</td>
+<td>Scrum</td>
+<td><code>*criar</code>, <code>*validacao-historia</code></td>
+</tr>
+<tr>
+<td><code>@aiox-dev</code></td>
+<td>Dex</td>
+<td>💻</td>
+<td>Desenvolvimento</td>
+<td><code>*develop</code>, <code>*build</code>, <code>*executar-testes</code></td>
+</tr>
+<tr>
+<td><code>@aiox-qa</code></td>
+<td>Quinn</td>
+<td>✅</td>
+<td>Qualidade</td>
+<td><code>*gate</code>, <code>*revisar</code>, <code>*verificacao-seguranca</code></td>
+</tr>
+<tr>
+<td><code>@aiox-po</code></td>
+<td>Pax</td>
+<td>🎯</td>
+<td>Dono do Produto</td>
+<td><code>*validar-rascunho-historia</code>, <code>*backlog-adicionar</code></td>
+</tr>
+<tr>
+<td><code>@aiox-data-engineer</code></td>
+<td>Dara</td>
+<td>📊</td>
+<td>Dados</td>
+<td><code>*criar-esquema</code>, <code>*aplicar-migracao</code></td>
+</tr>
+<tr>
+<td><code>@aiox-devops</code></td>
+<td>Gage</td>
+<td>⚡</td>
+<td>DevOps</td>
+<td><code>*push</code>, <code>*criar-pr</code>, <code>*configurar-ci</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="comandos-custom">Comandos Custom</h3>
+<table>
+<thead>
+<tr>
+<th>Comando</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/aiox-help</code></td>
+<td>Ajuda geral do ecossistema</td>
+</tr>
+<tr>
+<td><code>/aiox-init</code></td>
+<td>Verificar/instalar AIOX</td>
+</tr>
+<tr>
+<td><code>/aiox-story</code></td>
+<td>Gerenciar histórias</td>
+</tr>
+<tr>
+<td><code>/aiox-workflow</code></td>
+<td>Executar workflows</td>
+</tr>
+<tr>
+<td><code>/loop-architect</code></td>
+<td>Loop Engineering (roadmap → código → teste → fix)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="skills-disponíveis">Skills Disponíveis</h3>
+<table>
+<thead>
+<tr>
+<th>Skill</th>
+<th>Agente</th>
+<th>Categoria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tlc-spec-driven</code></td>
+<td>master/orchestrator</td>
+<td>Planejamento</td>
+</tr>
+<tr>
+<td><code>security-best-practices</code></td>
+<td>qa</td>
+<td>Segurança</td>
+</tr>
+<tr>
+<td><code>playwright-skill</code></td>
+<td>qa</td>
+<td>Automação</td>
+</tr>
+<tr>
+<td><code>tactical-ddd</code></td>
+<td>architect</td>
+<td>Arquitetura</td>
+</tr>
+<tr>
+<td><code>figma</code></td>
+<td>ux</td>
+<td>Design</td>
+</tr>
+<tr>
+<td><code>web-quality-audit</code></td>
+<td>qa</td>
+<td>Qualidade</td>
+</tr>
+<tr>
+<td><code>aws-advisor</code></td>
+<td>devops</td>
+<td>Cloud</td>
+</tr>
+<tr>
+<td><code>skill-architect</code></td>
+<td>master</td>
+<td>Criação</td>
+</tr>
+<tr>
+<td><code>codenavi</code></td>
+<td>dev</td>
+<td>Navegação</td>
+</tr>
+<tr>
+<td><code>sentry</code></td>
+<td>devops</td>
+<td>Monitoramento</td>
+</tr>
+<tr>
+<td><code>loop-engineering</code></td>
+<td>dev</td>
+<td>Ciclo auto-corretivo</td>
+</tr>
+</tbody>
+</table>
+<h3 id="workflows-disponíveis">Workflows Disponíveis</h3>
+<table>
+<thead>
+<tr>
+<th>Workflow</th>
+<th>Descrição</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>development-cycle</code></td>
+<td>Ciclo completo PO → Dev → QA → DevOps</td>
+</tr>
+<tr>
+<td><code>qa-loop</code></td>
+<td>Loop de qualidade</td>
+</tr>
+<tr>
+<td><code>spec-pipeline</code></td>
+<td>Pipeline de especificação</td>
+</tr>
+<tr>
+<td><code>greenfield-fullstack</code></td>
+<td>Projeto novo fullstack</td>
+</tr>
+<tr>
+<td><code>greenfield-service</code></td>
+<td>Novo serviço</td>
+</tr>
+<tr>
+<td><code>greenfield-ui</code></td>
+<td>Novo frontend</td>
+</tr>
+<tr>
+<td><code>brownfield-fullstack</code></td>
+<td>Projeto existente fullstack</td>
+</tr>
+<tr>
+<td><code>brownfield-discovery</code></td>
+<td>Discovery de legado</td>
+</tr>
+<tr>
+<td><code>auto-worktree</code></td>
+<td>Automação de worktree</td>
+</tr>
+<tr>
+<td><code>story-development-cycle</code></td>
+<td>Ciclo de história única</td>
+</tr>
+</tbody>
+</table>
+<h3 id="localização-dos-recursos">Localização dos Recursos</h3>
+<table>
+<thead>
+<tr>
+<th>Recurso</th>
+<th>Caminho</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Definições dos agentes</td>
+<td><code>.aiox-core/development/agents/</code></td>
+</tr>
+<tr>
+<td>Tarefas executáveis</td>
+<td><code>.aiox-core/development/tasks/</code> (215+)</td>
+</tr>
+<tr>
+<td>Workflows</td>
+<td><code>.aiox-core/development/workflows/</code></td>
+</tr>
+<tr>
+<td>Checklists</td>
+<td><code>.aiox-core/development/checklists/</code></td>
+</tr>
+<tr>
+<td>Templates</td>
+<td><code>.aiox-core/development/templates/</code></td>
+</tr>
+<tr>
+<td>Config</td>
+<td><code>.aiox-core/core-config.yaml</code></td>
+</tr>
+<tr>
+<td>Skills OpenCode</td>
+<td><code>.opencode/skills/aiox-core/SKILL.md</code></td>
+</tr>
+<tr>
+<td>Skills Tech Leads Club</td>
+<td><code>.opencode/skills/&lt;nome&gt;/SKILL.md</code> (11 skills)</td>
+</tr>
+<tr>
+<td>Loop Engineering skill</td>
+<td><code>.opencode/skills/loop-engineering/SKILL.md</code></td>
+</tr>
+<tr>
+<td>Script de sincronização</td>
+<td><code>bin/opencode-integration.js</code></td>
+</tr>
+<tr>
+<td>Sessões</td>
+<td><code>.aiox/sessions/</code></td>
+</tr>
+<tr>
+<td>Logs</td>
+<td><code>.aiox/logs/</code></td>
+</tr>
+</tbody>
+</table>
+<hr>
+<hr>
+<h2 id="10-exemplo-completo-criar-um-sistema-de-crm-do-zero">10. Exemplo Completo: Criar um Sistema de CRM do Zero</h2>
+<p>Este exemplo mostra o fluxo completo desde um diretório vazio até um sistema de CRM funcional, usando todos os agentes AIOX no OpenCode.</p>
+<h3 id="101-obter-o-projeto">10.1 Obter o Projeto</h3>
+<pre><code class="lang-bash"># Clone o fork com AIOX + integração OpenCode
+git clone https://github.com/marcelojrrangel/aiox-core.git crm-ia
+cd crm-ia
+
+# Instale as dependências
+npm install
+
+# Abra o OpenCode
+opencode
+</code></pre>
+<h3 id="102-verificar-o-ambiente">10.2 Verificar o Ambiente</h3>
+<pre><code># Dentro do OpenCode, verifique se está tudo pronto
+/aiox-init
+
+# Veja a ajuda do ecossistema
+/aiox-help
+</code></pre>
+<h3 id="103-levantar-requisitos-com-o-analista">10.3 Levantar Requisitos com o Analista</h3>
+<pre><code>@aiox-analyst realize uma sessão de discovery para um sistema de CRM
+que precisa de: gestão de contatos, pipeline de vendas, emissão de
+notas fiscais, relatórios e dashboard. Quero entender o mercado e
+os requisitos iniciais.
+</code></pre>
+<p>O Atlas vai pesquisar, fazer perguntas e gerar um briefing de projeto.</p>
+<h3 id="104-criar-o-prd-com-o-product-manager">10.4 Criar o PRD com o Product Manager</h3>
+<pre><code>@aiox-pm crie-prd --name &quot;Sistema de CRM Inteligente&quot;
+</code></pre>
+<p>O Morgan vai interagir com você para definir:</p>
+<ul>
+<li>Visão do produto</li>
+<li>Público-alvo</li>
+<li>Funcionalidades prioritárias (MoSCoW)</li>
+<li>Métricas de sucesso</li>
+<li>Roadmap inicial</li>
+</ul>
+<h3 id="105-desenhar-a-arquitetura-com-a-arquiteta">10.5 Desenhar a Arquitetura com a Arquiteta</h3>
+<pre><code>@aiox-architect avalie-complexidade para o épico de CRM
+</code></pre>
+<p>Após a avaliação:</p>
+<pre><code>@aiox-architect crie-arquitetura-fullstack
+</code></pre>
+<p>A Aria vai definir:</p>
+<ul>
+<li>Stack tecnológica (React + Node + PostgreSQL sugerido)</li>
+<li>Modelo de dados (entidades: Contato, Negócio, Usuário, NotaFiscal)</li>
+<li>API RESTful</li>
+<li>Estrutura de diretórios</li>
+<li>Estratégia de deploy</li>
+</ul>
+<h3 id="106-criar-o-design-system-com-a-ux">10.6 Criar o Design System com a UX</h3>
+<pre><code>@aiox-ux configure design system com Tailwind e shadcn/ui
+@aiox-ux wireframe --fidelidade alta para o dashboard do CRM
+@aiox-ux pesquise os padrões de UI para sistemas de gestão empresarial
+</code></pre>
+<h3 id="107-modelar-o-banco-de-dados">10.7 Modelar o Banco de Dados</h3>
+<pre><code>@aiox-data-engineer crie-esquema para o CRM com as tabelas:
+contatos (id, nome, email, telefone, empresa_id, criado_em),
+empresas (id, nome, cnpj, segmento),
+negocios (id, contato_id, valor, etapa, fechado_em),
+usuarios (id, nome, email, cargo),
+notas_fiscais (id, negocio_id, valor, emissao, status)
+
+@aiox-data-engineer crie-politicas-rls para isolamento por empresa
+
+@aiox-data-engineer semear --tabelas usuarios,empresas
+</code></pre>
+<h3 id="108-criar-o-épico-e-as-histórias-com-o-pm-e-scrum-master">10.8 Criar o Épico e as Histórias com o PM e Scrum Master</h3>
+<pre><code>@aiox-pm crie-epico --name &quot;Gestão de Contatos&quot;
+</code></pre>
+<p>Depois:</p>
+<pre><code>@aiox-sm crie história para &quot;CRUD de contatos com busca e filtros&quot;
+
+@aiox-sm crie história para &quot;Importação de contatos via CSV&quot;
+
+@aiox-sm crie história para &quot;Vinculação de contatos a empresas&quot;
+</code></pre>
+<h3 id="109-desenvolver-a-primeira-história">10.9 Desenvolver a Primeira História</h3>
+<pre><code>@aiox-po validar-rascunho-historia docs/stories/HISTORIA-1.md
+</code></pre>
+<p>Após aprovação:</p>
+<pre><code>@aiox-dev implemente a história HISTORIA-1 com testes
+</code></pre>
+<p>O Dex vai:</p>
+<ol>
+<li>Criar o modelo Contato no banco</li>
+<li>Implementar a API REST (GET, POST, PUT, DELETE)</li>
+<li>Criar a página de listagem com busca e filtros</li>
+<li>Escrever testes unitários e de integração</li>
+<li>Executar os testes</li>
+</ol>
+<pre><code>@aiox-dev execute-os-testes
+</code></pre>
+<h3 id="1010-revisar-a-qualidade">10.10 Revisar a Qualidade</h3>
+<pre><code>@aiox-qa revise a HISTORIA-1
+
+@aiox-qa gate
+
+@aiox-qa verificacao-seguranca
+</code></pre>
+<p>Se houver problemas, o Quinn gera um relatório com correções:</p>
+<pre><code>@aiox-dev aplique as correções solicitadas pelo QA
+@aiox-dev execute-os-testes
+</code></pre>
+<h3 id="1011-avançar-para-as-próximas-histórias">10.11 Avançar para as Próximas Histórias</h3>
+<pre><code class="lang-bash"># Pipeline de especificação para a segunda funcionalidade
+/aiox-workflow spec-pipeline --epic &quot;Pipeline de Vendas&quot;
+</code></pre>
+<pre><code>@aiox-sm crie a história para &quot;Kanban de pipeline de vendas com arrastar e soltar&quot;
+
+@aiox-po validar-rascunho-historia docs/stories/HISTORIA-2.md
+
+@aiox-dev implemente a história HISTORIA-2
+
+@aiox-qa revise a HISTORIA-2
+</code></pre>
+<h3 id="1012-entregar-com-devops">10.12 Entregar com DevOps</h3>
+<p>Após cada história aprovada:</p>
+<pre><code>@aiox-devops push --branch feature/HISTORIA-1
+@aiox-devops criar-pr --story HISTORIA-1
+
+# Quando o PR for aprovado no GitHub:
+@aiox-devops push --branch feature/HISTORIA-2
+@aiox-devops criar-pr --story HISTORIA-2
+</code></pre>
+<h3 id="1013-fluxo-contínuo-sprint">10.13 Fluxo Contínuo (Sprint)</h3>
+<pre><code class="lang-bash"># A cada ciclo de desenvolvimento:
+/aiox-workflow development-cycle --story docs/stories/HISTORIA-3.md
+</code></pre>
+<pre><code>@aiox-sm crie a história para &quot;Dashboard com gráficos de métricas de vendas&quot;
+@aiox-sm crie a história para &quot;Emissão de notas fiscais integrada&quot;
+@aiox-sm crie a história para &quot;Relatórios exportáveis (PDF/Excel)&quot;
+</code></pre>
+<p>Cada história segue o mesmo ciclo:
+PM/SM → PO (valida) → Dev (implementa) → QA (revisa) → DevOps (entrega)</p>
+<hr>
+<h3 id="resumo-do-fluxo-completo">Resumo do Fluxo Completo</h3>
+<pre><code>Discovery                    →  @aiox-analyst
+PRD e Estratégia             →  @aiox-pm
+Arquitetura                  →  @aiox-architect
+Design System + UX           →  @aiox-ux
+Modelagem de Dados           →  @aiox-data-engineer
+Épicos e Histórias           →  @aiox-pm → @aiox-sm
+Validação das Histórias      →  @aiox-po
+Implementação                →  @aiox-dev
+Revisão e Qualidade          →  @aiox-qa
+Entrega e Deploy             →  @aiox-devops
+</code></pre>
+<p>Em poucas horas você sai de um diretório vazio para um sistema de CRM funcional com testes, documentação e pipeline de entrega configurados.</p>
+<blockquote>
+<p><strong>Dica final:</strong> Sempre que entrar em um agente, digite <code>*help</code> para ver os comandos específicos daquele agente. Cada um tem dezenas de comandos especializados.</p>
+</blockquote>
+
+</article>
+
+        <div class="contribution d-print-none">
+          <a href="https://github.com/marcelojrrangel/corepulse-messaging/blob/main/docs/opencode-usage-guide.md/#L1" class="edit-link">Edit this page</a>
+        </div>
+
+        <div class="next-article d-print-none border-top" id="nextArticle"></div>
+
+      </div>
+
+      <div class="affix">
+        <nav id="affix"></nav>
+      </div>
+    </main>
+
+    <div class="container-xxl search-results" id="search-results"></div>
+
+    <footer class="border-top text-secondary">
+      <div class="container-xxl">
+        <div class="flex-fill">
+          <span>Made with <a href="https://dotnet.github.io/docfx">docfx</a></span>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>
