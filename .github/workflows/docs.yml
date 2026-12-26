@@ -7,10 +7,13 @@ on:
       - 'docs/**'
       - 'src/**/*.cs'
       - 'src/**/*.csproj'
+      - '.github/workflows/docs.yml'
 
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
