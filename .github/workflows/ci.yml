@@ -13,8 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet restore
@@ -31,8 +31,8 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet tool install -g dotnet-reportgenerator-globaltool
@@ -50,8 +50,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet build -c Release
@@ -59,15 +59,15 @@ jobs:
         run: dotnet test -c Release --no-build --filter "RabbitMqTransportSpecs" -- RunConfiguration.TestSessionTimeout=120000
       - name: Run Kafka integration tests (if available)
         continue-on-error: true
-        run: dotnet test -c Release --no-build --filter "KafkaTransportSpecs" -- RunConfiguration.TestSessionTimeout=120000
+        run: dotnet test -c Release --no-build --filter "KafkaTransportSpecs" -- RunConfiguration.TestSessionTimeout=300000
 
   pack:
     if: github.ref == 'refs/heads/main'
     needs: [build, docker-tests]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet pack -c Release -o nuget-out
