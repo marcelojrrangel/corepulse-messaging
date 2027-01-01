@@ -21,7 +21,7 @@ jobs:
       - run: dotnet build -c Release --no-restore
       - run: dotnet test -c Release --no-build --filter "FullyQualifiedName!~Kafka" --collect:"XPlat Code Coverage"
       - name: Upload coverage
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: '**/coverage.cobertura.xml'
@@ -36,11 +36,11 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet tool install -g dotnet-reportgenerator-globaltool
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: coverage
       - run: reportgenerator "-reports:**/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:Html
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: coverage-report
@@ -71,7 +71,7 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
       - run: dotnet pack -c Release -o nuget-out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: nuget-packages
           path: nuget-out/*.nupkg
